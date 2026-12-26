@@ -239,9 +239,9 @@ sequenceDiagram
     Ag->>Di: push batch (50K samples, tenant payments)
     Di->>Di: validate labels, check tenant series limit
     par replicate to 3 ingesters
-        Di->>I1: write samples for series on A
-        Di->>I2: write samples for series on B
-        Di->>I3: write samples for series on C
+        Di->>I1: write series replica 1
+        Di->>I2: write series replica 2
+        Di->>I3: write series replica 3
     end
     I1-->>Di: ok (WAL appended)
     I2-->>Di: ok
@@ -532,8 +532,8 @@ silent ones. Principles:
     histograms or mergeable sketches.
 
 ??? question "How does an alert fire within a minute if ingestion has a 30-second delay?"
-    Budget it: ~15 s scrape interval + up to ~15 s ingestion delay + 30 s evaluation interval = under a
-    minute in the worst case before the expression first turns true, then the `for:` duration (chosen
+    Budget it: ~15 s scrape interval + up to ~15 s ingestion delay + 30 s evaluation interval = about a
+    minute in the worst case (well under it on average) before the expression first turns true, then the `for:` duration (chosen
     deliberately), then group wait (~30 s). If that is too slow, shorten the evaluation interval for
     critical rules, or evaluate those rules close to the data (in the region, even in the agent).
 

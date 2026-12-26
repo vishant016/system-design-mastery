@@ -99,8 +99,8 @@ recipe:
 
 ### Ordering
 
-Total order across a whole topic requires a single writer and a single reader, which caps
-throughput at one machine. Real systems order a smaller scope:
+Total order across a whole topic requires funneling every message through one sequencer (a single
+partition, consumed by a single reader), which caps throughput at one machine. Real systems order a smaller scope:
 
 - **Per partition** (Kafka, Kinesis, Pulsar). All messages with the same key hash to the same
   partition, so all events for `account-42` are in order relative to each other.
@@ -124,7 +124,8 @@ Three things break ordering even when you think you have it:
 
 A **consumer group** is a set of processes sharing the work of one logical subscriber. In Kafka
 each partition is assigned to exactly one member of the group, so a group of 12 consumers on a
-24-partition topic has 2 partitions per consumer; a 25th consumer would sit idle.
+24-partition topic has 2 partitions per consumer; grow it to 24 consumers and each owns one, and
+a 25th consumer would sit idle.
 
 Each member periodically **commits** its offset (the next offset to read) to an internal topic.
 On restart, it resumes from the last committed offset. Everything between the last commit and the
@@ -157,7 +158,8 @@ stateDiagram-v2
 ```
 
 Choose the timeout from your p99 processing time, not the average: if p99 is 40 s and the timeout
-is 30 s, about 1% of messages are processed twice *concurrently*. For long jobs, extend the lease
+is 30 s, *more* than 1% of messages (every one slower than 30 s) are processed twice
+*concurrently*. For long jobs, extend the lease
 with a heartbeat (`ChangeMessageVisibility` in SQS, `modifyAckDeadline` in Pub/Sub) rather than
 setting a huge timeout, which would delay recovery from real crashes.
 
@@ -194,8 +196,8 @@ age of the oldest message. Lag in *time* (how old is the message I am processing
 that matters to users, because 1 million messages of lag might be 2 seconds or 2 hours depending
 on throughput.
 
-If arrival rate exceeds processing rate, lag grows without bound. Little's law tells you the
-time to drain: a backlog of 36 M messages with spare capacity of 2,000 msg/s takes
+If arrival rate exceeds processing rate, lag grows without bound. Time to drain is the backlog
+divided by your *spare* capacity (processing rate minus arrival rate): a backlog of 36 M messages with spare capacity of 2,000 msg/s takes
 \( 36 \times 10^6 / 2{,}000 = 18{,}000 \) s, or 5 hours. Ways to respond:
 
 - **Scale consumers**, up to the partition count. Autoscale on lag, not CPU.

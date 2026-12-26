@@ -55,7 +55,7 @@ scanning internals, billing.
 - **Write rate (metadata)**: 100M DAU × 20 file changes/day = 2 × 10^9 commits/day → \( 2 \times 10^9 / 10^5 = 20{,}000 \) commits/s average, ~60K/s peak.
 - **Upload bandwidth**: if the average change uploads 1 MB of new blocks after dedup and delta: 2 × 10^9 × 1 MB = **2 PB/day** ≈ 20 GB/s ≈ 160 Gbps average ingress.
 - **Download bandwidth**: each change propagates to ~1.5 other devices on average (user's other devices plus collaborators) → ~3 PB/day egress.
-- **Blocks**: at 4 MB blocks, 1.8 EB / 4 MB ≈ 4.5 × 10^11 unique blocks. A block index entry (32-byte hash + location + refcount ≈ 64 bytes) → ~29 TB of block index — needs a sharded key-value store, not one machine.
+- **Blocks**: at 4 MB blocks, 1.8 EB / 4 MB ≈ 4.5 × 10^11 blocks if every block were full. But the average file (5 GB / 2,000 ≈ 2.5 MB) is smaller than one block, so every small file costs a block of its own and the count is driven by file count: roughly 0.5–1 × 10^12 unique blocks after dedup. A block index entry (32-byte hash + location + refcount ≈ 64 bytes) → **~30–60 TB of block index** — needs a sharded key-value store, not one machine.
 - **Notification connections**: if 50% of 200M devices are online at peak → **100M concurrent long-poll connections**. At ~100K idle connections per server, that is ~1,000 notification servers.
 
 !!! info "Two different systems"
@@ -258,7 +258,8 @@ re-synchronize because they depend on local content, not offsets. The technique 
 
 ```python
 # Content-defined chunking with a gear rolling hash (illustrative)
-MASK = (1 << 20) - 1          # ~1 MiB average chunk
+MASK = ((1 << 20) - 1) << 44  # test the top 20 bits (~1 MiB average chunk); with a
+                              # gear hash the low bits depend only on the last few bytes
 MIN, MAX = 256 * 1024, 4 * 1024 * 1024
 
 def chunks(data: bytes, gear: list[int]):
@@ -352,13 +353,16 @@ Ordered from biggest to smallest win in practice:
 
 ```sql
 BEGIN;
-SELECT rev FROM files WHERE ns_id = 42 AND path_lc = '/photos/beach.jpg' FOR UPDATE;
+-- lock the namespace row first: serializes commits in this namespace and allocates
+-- the next journal id (a rollback undoes it, so the journal stays gap-free)
+UPDATE namespaces SET latest_journal_id = latest_journal_id + 1
+  WHERE ns_id = 42 RETURNING latest_journal_id;          -- :jid
+SELECT file_id, rev FROM files WHERE ns_id = 42 AND path_lc = '/photos/beach.jpg' FOR UPDATE;
 -- if rev != :parent_rev  -> ROLLBACK, return 409 conflict
+-- verify every hash in the block list exists in the block index (else need_blocks)
 INSERT INTO file_versions (file_id, rev, size, blocklist) VALUES (...);
 UPDATE files SET rev = :new_rev WHERE file_id = :fid;
-INSERT INTO journal (ns_id, journal_id, path, file_id, rev)
-  VALUES (42, (SELECT latest_journal_id + 1 FROM namespaces WHERE ns_id = 42 FOR UPDATE), ...);
-UPDATE namespaces SET latest_journal_id = latest_journal_id + 1 WHERE ns_id = 42;
+INSERT INTO journal (ns_id, journal_id, path, file_id, rev) VALUES (42, :jid, ...);
 COMMIT;
 ```
 

@@ -159,8 +159,9 @@ preference list, and returns success once W have acknowledged. Each replica appe
 updates its memtable and acknowledges.
 
 **Read path.** The coordinator sends a full read to the replica most likely to be fastest and digest
-reads to others, waits for R responses, and compares versions. If they agree it returns the value; if
-one is stale, it returns the newest (or all concurrent siblings) and asynchronously writes the newest
+reads to others, waits for R responses, and compares them. If they agree it returns the value. A digest
+mismatch only says "different", not "older", so the coordinator then fetches the full versions from the
+disagreeing replicas; it returns the newest (or all concurrent siblings) and asynchronously writes the newest
 back to the stale replica (**read repair**).
 
 ```mermaid

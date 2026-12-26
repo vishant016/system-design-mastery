@@ -73,7 +73,7 @@ The trade-off is best expressed as three **amplification factors**:
 
 | | B+tree (InnoDB, Postgres) | LSM, leveled compaction | LSM, tiered (size-tiered/universal) |
 |---|---|---|---|
-| Write amplification | High for small rows: a 100-byte change rewrites a whole 8–16 KB page eventually, plus WAL (and full-page images after checkpoints) | Moderate to high: each byte is rewritten roughly once per level per fan-out step, often 10–30× total | Lowest: data is merged fewer times |
+| Write amplification | High for small rows: a 100-byte change rewrites a whole 8–16 KB page eventually, plus WAL (and full-page images after checkpoints) | Moderate to high: pushing data from one level into the next rewrites the overlapping, ~10× larger files there, so bytes are rewritten many times on the way down, often 10–30× total | Lowest: data is merged fewer times |
 | Write pattern | Random page writes | Sequential appends and large merges | Sequential |
 | Point-read amplification | ~1 I/O (upper levels cached) | 1 I/O typical, thanks to Bloom filters | Several sorted runs to check |
 | Range-scan cost | Excellent: leaves are sorted and linked | Good: merge one run per level | Worse: more overlapping runs |
@@ -584,8 +584,9 @@ Related: [Ticket Booking](../case-studies/ticket-booking.md),
 
 ??? question "Why is LSM write amplification sometimes higher than a B-tree's, even though LSMs are called write-optimized?"
     LSMs turn random writes into sequential ones, which is what makes them fast on disks and
-    gentle on SSDs. But leveled compaction rewrites each byte once per level as data moves down,
-    often 10–30× in total. A B-tree rewrites a whole page per change, which is extreme for tiny
+    gentle on SSDs. But leveled compaction merges each file pushed into a level with the
+    overlapping data already there (that level is ~10× larger), so every byte is rewritten
+    several times at each level as it moves down, often 10–30× in total. A B-tree rewrites a whole page per change, which is extreme for tiny
     rows but can be lower for large rows or batched updates. "Write-optimized" refers to
     throughput and sequential I/O, not always to bytes written.
 

@@ -45,7 +45,8 @@ itself (see [search & inverted indexes](../building-blocks/search.md)).
 
 - **Search QPS**: 100M × 5 = 5 × 10^8/day → \( 5 \times 10^{8} / 10^{5} = 5{,}000 \) QPS average, **~15K QPS peak**.
   Each results page triggers several detail/photo fetches (served mostly by cache/CDN).
-- **Writes**: business updates of a few million per day → ~10–50 writes/s. Read:write ≈ 1,000:1.
+- **Writes**: business updates of 1–5 million per day → ~10–50 writes/s. Searches alone are ~100–500:1
+  read:write; counting detail-page and photo reads it is ~1,000:1 or more.
 - **Business records**: 200M × ~2 KB (name, address, hours, categories, attributes, coordinates) = **400 GB**
   — a sharded or large single primary relational DB with replicas.
 - **Spatial index**: per business, (business_id 8 B, geohash/cell id 8 B, lat/lng 16 B, a few filter bits) ≈
@@ -198,14 +199,14 @@ sequenceDiagram
 
 | Length | Cell size (approx.) | Use |
 |---|---|---|
-| 4 | 39 km × 19.5 km | Very large radius (rural search) |
-| 5 | 4.9 km × 4.9 km | Radius ~2–5 km |
-| 6 | 1.2 km × 0.61 km | Radius ~0.5–1 km (dense cities) |
-| 7 | 153 m × 153 m | Walking distance, map at high zoom |
+| 4 | 39 km × 19.5 km | Radius up to ~20 km (rural search) |
+| 5 | 4.9 km × 4.9 km | Radius up to ~4–5 km (less at high latitudes) |
+| 6 | 1.2 km × 0.61 km | Radius up to ~0.6 km (dense cities) |
+| 7 | 153 m × 153 m | Radius up to ~150 m; map at high zoom |
 | 8 | 38 m × 19 m | Too fine for search; used for dedup/snapping |
 
-Pick the precision whose cell size is comparable to the radius, query the **center cell plus its eight
-neighbors** (a point near the edge of a cell has nearby businesses in the adjacent cell, whose geohash prefix
+Pick the finest precision whose cell's **shorter side** (east–west width shrinks with cos(latitude)) is at
+least the radius, query the **center cell plus its eight neighbors** (a point near the edge of a cell has nearby businesses in the adjacent cell, whose geohash prefix
 may be completely different — the boundary problem), then filter by exact great-circle distance.
 
 **Quadtree** sizing for comparison: with leaves capped at 100 businesses, 200M businesses → ~2M leaves and
@@ -226,7 +227,7 @@ in v1 rather than writing your own.
 Users often want "the best 20 nearby", not "everything within 2 km". A fixed radius returns 2,000 results in
 Manhattan and zero in a small town. Algorithm:
 
-1. Start with the precision matching a small default radius (e.g. geohash 6, ~1 km).
+1. Start with the precision matching a small default radius (e.g. geohash 6, ~0.6 km).
 2. Fetch candidates from center + neighbors; apply filters.
 3. If fewer than K candidates (e.g. K = 50, enough for ranking), **drop one precision level** (geohash 5: cells
    ~32× larger in area), or expand ring by ring with S2/H3.
@@ -243,7 +244,7 @@ a 4.8 rating rather than the closest place at 200 m with a 3.1.
 Exact coordinates make poor cache keys — no two users stand on the same spot. Quantizing to a cell makes
 nearby users share entries:
 
-- **Result cache** key: `(geohash6, category, filters, ranking_version)` → ordered candidate ids (not final
+- **Result cache** key: `(geohash6, radius bucket, category, filters, ranking_version)` → ordered candidate ids (not final
   results; distance is re-computed for the exact user point, which is cheap). TTL ~1–5 minutes; "open now"
   needs short TTLs or time-bucketed keys.
 - **Business summary cache**: by id, invalidated by CDC events from the primary.
@@ -349,7 +350,8 @@ generator for those queries.
 ??? question "Why query the eight neighboring cells?"
     Because a user near the edge of a cell can be a few meters from a business in the adjacent cell, and
     geohash prefixes of adjacent cells may share nothing (e.g. across the equator or prime meridian). Querying
-    the 3×3 block around the user guarantees coverage of any radius up to one cell width.
+    the 3×3 block around the user guarantees coverage of any radius up to the cell's shorter side (for
+    geohash 6 that is ~0.6 km, not 1.2 km; and cells narrow toward the poles).
 
 ??? question "How do you serve a map viewport query?"
     Cover the bounding box with cells at a precision matching the zoom level (S2 region coverer does this

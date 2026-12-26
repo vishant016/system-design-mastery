@@ -52,11 +52,13 @@
   **150–300 connection servers**.
 - **Operation rate**: a typing user produces ~5 keystrokes/s, but clients batch ops every ~100–200 ms and users
   type only part of the time. Assume an average of 0.5 op batches/s per session → **7.5M ops/s** at peak
-  across the fleet. Per document it is tiny: a 5-person doc sees ~10 ops/s at most, which is why one server
-  can sequence a document easily.
+  across the fleet. Per document it is tiny: a 5-person doc averages ~2.5 op batches/s and only a few tens
+  per second even if all five type at once (one batch per 100–200 ms each), which is why one server can
+  sequence a document easily.
 - **Fan-out**: each op goes to the other N−1 sessions: with an average of 1.5 sessions, fan-out adds ~0.5×;
   a 100-editor doc at 50 ops/s fans out to 5,000 messages/s — still one server's job.
-- **Op log storage**: ~100 bytes per op batch (op + metadata) → 7.5M × 100 B = 750 MB/s ≈ **65 TB/day** raw.
+- **Op log storage**: ~100 bytes per op batch (op + metadata) → 7.5M × 100 B = 750 MB/s at peak. Over a
+  day, use the average (peak ≈ 2.5× average → ~3M batches/s): 300 MB/s × 10^5 s ≈ **30 TB/day** raw.
   That is why fine-grained ops are compacted: keep full-fidelity ops for a recent window, then retain
   snapshots and coarse revisions for older history.
 - **Documents at rest**: billions of documents × ~50 KB average compressed snapshot ≈ **hundreds of TB**,
@@ -291,7 +293,7 @@ forcing divergent histories.
 - **Version history** UI groups ops into sessions by author and time gap ("Alice, 3:05–3:40 PM"). Viewing a
   past version loads the nearest snapshot before it and replays forward.
 - **Compaction**: after a retention window (e.g. 30 days), fine-grained ops between retained revisions are
-  dropped, keeping periodic snapshots and named versions. This turns ~65 TB/day of raw ops into a manageable
+  dropped, keeping periodic snapshots and named versions. This turns ~30 TB/day of raw ops into a manageable
   long-term footprint.
 - **Restore** never rewrites history: it creates a new op (or a sequence of ops) at the head that transforms
   the current state into the old one. Collaborators see it as a normal edit and it can itself be undone.

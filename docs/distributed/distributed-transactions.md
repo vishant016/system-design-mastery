@@ -61,8 +61,10 @@ sequenceDiagram
 If the coordinator crashes before sending the decision, the participant is **in doubt**: it cannot
 commit (someone may have voted no) and cannot abort (the coordinator may have committed and told
 others). It must hold its locks until the coordinator recovers and reads its log. Rows stay locked for
-minutes or hours; other transactions pile up behind them. Asking other participants helps only if one
-of them already received the decision.
+minutes or hours; other transactions pile up behind them. Asking other participants (the cooperative
+termination protocol) helps only if one of them already knows the outcome: it received the decision,
+or it voted no or has not voted yet, in which case aborting is safe. If every reachable participant
+is also prepared and in doubt, everyone waits.
 
 Other costs:
 
@@ -298,9 +300,11 @@ timeout with an unknown outcome:
 
 ```sql
 -- One local transaction: claim the key, do the work, store the response.
+BEGIN;
 INSERT INTO idempotency_keys (key, request_hash, status)
 VALUES ($1, $2, 'in_progress');          -- unique violation => replay or conflict
 UPDATE accounts SET balance = balance - 2000 WHERE id = $3 AND balance >= 2000;
+-- if 0 rows updated: store an "insufficient funds" response instead of the ledger entry
 INSERT INTO ledger_entries (...) VALUES (...);
 UPDATE idempotency_keys SET status = 'done', response = $4 WHERE key = $1;
 COMMIT;
@@ -340,6 +344,7 @@ sequenceDiagram
     O->>P: capture (key s1-capture) - pivot step
     P->>X: capture with key s1-capture
     X-->>P: captured
+    P-->>O: captured
     O->>S: create shipment (retriable until success)
     O-->>U: order confirmed
     Note over O,S: If capture fails - void authorization, release inventory (compensations)

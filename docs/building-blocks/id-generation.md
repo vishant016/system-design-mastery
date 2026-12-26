@@ -176,8 +176,10 @@ sequenceDiagram
 - IDs are **unique and roughly increasing** but not strictly ordered across nodes, and a node crash
   wastes the rest of its segment (gaps are fine; IDs need not be dense).
 
-Capacity example: 50,000 IDs/s with `step = 100,000` costs **one database write every 2 seconds**,
-and a 10-minute database outage is survivable if each node buffers enough (or the step is raised).
+Capacity example: 50,000 IDs/s with `step = 100,000` costs **one database write every 2 seconds**.
+That step only buffers about 2 seconds of traffic, though: surviving a 10-minute database outage
+needs about \( 50{,}000 \times 600 = 3 \times 10^7 \) IDs already in hand across the nodes, so raise
+the step (which is why adaptive steps aim for segments that last minutes).
 
 ### K-sortable IDs and B-tree index locality
 

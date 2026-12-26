@@ -222,7 +222,7 @@ $$
 | $0.005 (very large commit) | $10,000 |
 
 Average throughput: \( 2 \times 10^{15} \times 8 \,/\, 2.5 \times 10^{6}\,\text{s} \approx 6.4\,\text{Gbps} \), with
-peaks of roughly 15–20 Gbps at 2–3× average. Commit levels are usually sized on the 95th-percentile
+peaks of roughly 13–19 Gbps at 2–3× average. Commit levels are usually sized on the 95th-percentile
 peak, so peak shape matters as much as total bytes.
 
 **Hit ratio is the multiplier on origin cost.** Origin traffic = total × (1 − hit ratio). Going from

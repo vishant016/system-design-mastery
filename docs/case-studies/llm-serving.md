@@ -126,7 +126,9 @@ token. At batch 128 it reads the same weights and produces 128 tokens. Decode's 
 is roughly *B* FLOPs per byte of weights read. An H100-class GPU has a ratio of about
 \(1{,}000\ \text{TFLOPS} / 3.35\ \text{TB/s} \approx 300\) FLOPs/byte, so decode stays memory-bound
 until the batch reaches a few hundred sequences. **Larger batches are almost free throughput, until KV
-memory runs out.** That is why the KV cache, not compute, limits throughput.
+memory runs out.** (Only the weight reads are shared: each sequence's KV cache is still read on every
+step, so step time grows with batch × context, as the 3.2 ms KV term above shows.) That is why the KV
+cache, not compute, limits throughput.
 
 ### 3.4 Prefill speed: compute bound
 

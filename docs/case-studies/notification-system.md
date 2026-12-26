@@ -264,10 +264,12 @@ There are three different kinds of duplicates; each needs its own mechanism.
    the producer's maximum retry window (72 hours here).
 2. **Duplicate processing** (the queue redelivers after a worker crash; queues are at-least-once). Before
    calling a provider, the worker does a conditional insert into the **send ledger** keyed by
-   `(notification_id, user_id, channel, device_id)`. If the row exists, someone already sent it; skip.
-   The gap: if the worker crashes *after* the provider accepted but before recording success, a retry
-   cannot know. Record "attempting" in the ledger before the call and, on retry of an attempting row,
-   prefer provider-side dedup where it exists (collapse identifiers make a repeated push replace rather
+   `(notification_id, user_id, channel, device_id)` with state `attempting` and a timestamp, and updates
+   it to `sent` once the provider accepts (or deletes it on a clear, retryable failure such as a `503`).
+   If a `sent` row exists, skip. If an `attempting` row is younger than the provider call timeout, another
+   worker is still in flight (a redelivery overlapping a slow worker); requeue rather than send. The gap:
+   if a worker crashes *after* the provider accepted but before recording `sent`, the retry finds a stale
+   `attempting` row and cannot know the outcome. For that case prefer provider-side dedup where it exists (collapse identifiers make a repeated push replace rather
    than stack on the device) and otherwise accept a rare duplicate for push, but not automatically for
    SMS: re-sending an SMS whose first attempt is in an unknown state requires checking the provider's
    message status API first.

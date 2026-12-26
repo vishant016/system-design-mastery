@@ -91,7 +91,7 @@ A stream processor runs continuously over an unbounded input, typically a Kafka 
 | [Kafka Streams](https://kafka.apache.org/documentation/streams/) | A library inside your service; scales with Kafka partitions | Local RocksDB, backed up to Kafka changelog topics | No separate cluster; natural for Kafka-in, Kafka-out services |
 | [Apache Flink](https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/) | A dedicated cluster (job manager plus task managers) | Large keyed state (RocksDB) with distributed checkpoints | Rich event-time semantics, very large state, low latency |
 | [Spark Structured Streaming](https://spark.apache.org/docs/latest/structured-streaming-programming-guide.html) | Micro-batches (or continuous mode) on a Spark cluster | Checkpointed state store | Same API as batch; good when latency of seconds is fine |
-| Managed (Google Dataflow, Kinesis Data Analytics) | Fully managed | Managed | Less ops; vendor coupling |
+| Managed (Google Dataflow, Amazon Managed Service for Apache Flink) | Fully managed | Managed | Less ops; vendor coupling |
 
 #### Event time vs processing time
 

@@ -61,7 +61,10 @@ flowchart TB
 
 The left branch (serializable and below) is about **transactions**: groups of operations over many
 objects. The right branch (linearizable and below) is about **single-object operations** across
-replicas. Strict serializability sits on top of both.
+replicas. Strict serializability sits on top of both. One subtlety: the arrow from serializable to
+snapshot isolation follows Jepsen's generalized (Adya-style) definition of SI. Under the classic
+definition, where the snapshot is taken at the transaction's start time, SI and serializability are
+*incomparable*: SI allows write skew, and serializability allows histories SI forbids.
 
 ### Linearizability
 
@@ -220,7 +223,7 @@ level's name.
 | Model | Mechanism | Per-operation cost |
 |---|---|---|
 | Linearizable write | Leader appends to a replicated log and waits for a majority | 1 quorum round trip + fsync |
-| Linearizable read | Leader confirms it is still leader (ReadIndex heartbeat round) or holds a time-based lease; or a quorum read with read repair | 0 extra round trips (lease) to 1 quorum round trip |
+| Linearizable read | Leader confirms it is still leader (ReadIndex heartbeat round) or holds a time-based lease; or, leaderless, a quorum read that synchronously writes the latest value back to a quorum before returning (ABD) | 0 extra round trips (lease) to 1 quorum round trip (2 for the ABD read with write-back) |
 | Strict serializable (global) | Timestamps with real-time meaning: TrueTime commit wait, or one timestamp oracle | Commit wait ~ clock uncertainty (a few ms in Spanner) or an extra RTT to the oracle |
 | Serializable | Two-phase locking, optimistic validation, or SSI | Lock waits and aborts under contention |
 | Snapshot isolation | Multi-version storage with start and commit timestamps | Version storage and garbage collection; aborts on write-write conflicts |

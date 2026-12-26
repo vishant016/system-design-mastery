@@ -318,7 +318,7 @@ event-loop proxies can hold huge numbers of connections.
 | L4 software LB per node | Millions of packets/s with XDP or kernel bypass (line rate at 10–100 Gbps) |
 | Consistent hashing remap on change | ~1/N of keys |
 | `mod N` hashing remap on change | ~(N−1)/N of keys |
-| P2C max load vs random | ~ln ln n / ln 2 vs ~ln n / ln ln n above average |
+| Max load, n requests on n servers: P2C vs random | ~ln ln n / ln 2 vs ~ln n / ln ln n (average is 1) |
 | Typical HTTP/2 connection lifetime cap for rebalancing | 5–30 minutes (`max_connection_age`) |
 
 ## Failure modes and gotchas

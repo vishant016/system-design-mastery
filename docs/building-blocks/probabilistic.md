@@ -254,7 +254,7 @@ flowchart TB
 | Bloom filter (same m, k, hashes) | Bitwise OR | Yes (equals filter of the union) |
 | HyperLogLog (same p) | Register-wise max | Yes |
 | Count-Min Sketch (same d, w, hashes) | Element-wise add | Yes |
-| Space-Saving / Misra-Gries | Combine counters, keep top k | Yes, with error bounds that add |
+| Space-Saving / Misra-Gries | Combine counters, keep top k | No: the result differs from a summary of the union, but its error stays bounded |
 | t-digest | Re-cluster centroids | Approximate |
 | DDSketch | Add bucket counts | Yes |
 | MinHash signatures | Element-wise min | Yes (signature of the union) |

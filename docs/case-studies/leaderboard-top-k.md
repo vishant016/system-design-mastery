@@ -162,9 +162,13 @@ flowchart LR
 ### (a) Write and read path
 
 1. The game server finishes a match and calls `POST /scores` with `match_id`.
-2. The API dedupes on `match_id` (a `SET NX` with TTL in Redis, or a unique key in the durable
-   store), appends the event to Kafka, and applies `ZINCRBY` (cumulative) or `ZADD ... GT` (best score,
-   Redis 6.2+) to the live sorted set.
+2. The API appends the event to Kafka first (a duplicate append is harmless, because the score writer
+   is idempotent on `match_id`). It then runs **one Lua script** that does `SET dedupe:{match_id} NX`
+   with a TTL and, only if the key was new, applies `ZINCRBY` (cumulative), `ZADD ... GT` (best score,
+   Redis 6.2+) or the composite-score update from section 7.1. Because the dedupe check and the
+   mutation are a single atomic script, a retry after a crash at any step neither loses nor
+   double-counts points. (Setting the dedupe key in a separate command *before* the mutation would
+   lose the points if the API crashed in between, since the retry would be treated as a duplicate.)
 3. It returns the new score and `ZREVRANK`, so the player sees their rank immediately.
 4. A consumer writes durable season scores asynchronously. If Redis is lost, rebuild the sorted set
    from the durable table, or replay Kafka.
@@ -189,16 +193,16 @@ sequenceDiagram
     participant W as Score writer
     participant D as Durable store
     G->>A: POST score delta 35, match m_77120
-    A->>R: SET dedupe:m_77120 NX EX 86400
+    A->>K: append score event (acks=all, idempotent on match_id)
+    A->>R: Lua script - SET dedupe:m_77120 NX EX 86400, apply score only if new
     alt first time seen
-        A->>K: append score event (acks=all)
-        A->>R: ZINCRBY lb:season12 composite_delta p_8812
-        A->>R: ZREVRANK lb:season12 p_8812
-        R-->>A: rank 18233
-        A-->>G: score 4120, rank 18233
+        R-->>A: applied, score 4120
     else duplicate retry
-        A-->>G: previous result, no change
+        R-->>A: already applied, no change
     end
+    A->>R: ZREVRANK lb:season12 p_8812
+    R-->>A: rank 18233
+    A-->>G: score 4120, rank 18233
     K->>W: consume event
     W->>D: upsert season score (idempotent on match_id)
 ```

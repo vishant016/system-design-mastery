@@ -78,7 +78,7 @@ $$
 No sane system starts 10M jobs in one second. This one number drives a major design decision:
 **spread the load**, either by adding deterministic jitter to cron jobs that don't need exact
 alignment or by accepting that "due at 00:00:00" means "started between 00:00:00 and 00:00:30". Plan
-for peaks of roughly 20–50x the average, about 500K–1M fires/s for short bursts, and a dispatch path
+for peaks of roughly 20–50x the average, about 400K–1M fires/s for short bursts, and a dispatch path
 that absorbs bursts into a queue.
 
 **Storage**
@@ -293,8 +293,9 @@ sequenceDiagram
 
 === "Redis sorted set"
     `ZADD due <fire_ts> <job_id>`. Schedulers call `ZRANGEBYSCORE due -inf now LIMIT 0 500` and claim
-    items atomically with a Lua script that removes and returns them. Each operation is O(log N) and
-    the latency is excellent. **Costs:** durability depends on AOF and replication settings, so an
+    items atomically with a Lua script that removes and returns them. `ZADD` is O(log N); a range read
+    of M items is O(log N + M) and removing them is O(M log N), so latency stays excellent for small
+    batches. **Costs:** durability depends on AOF and replication settings, so an
     asynchronous failover can lose recent ZADDs or resurrect claimed items. One sorted set is also one
     hot key, so you shard into `due:{shard}` keys. Use it as a cache of the near horizon, not as the
     system of record.
@@ -346,7 +347,10 @@ owner has started firing the same jobs. See [Failure Modes](../distributed/failu
 zxid works). The scheduler writes its epoch into the firing transaction, and the job store rejects the
 write when a higher epoch has already been seen for that shard. In practice you keep a `shard_owner`
 row `(shard, epoch)` and the transaction does `UPDATE shard_owner SET epoch = :e WHERE shard = :s AND
-epoch <= :e`. The zombie's write fails and it learns that it lost ownership.
+epoch <= :e` and aborts unless exactly one row was updated. The zombie's write fails and it learns that
+it lost ownership. The new owner writes its epoch as soon as it acquires the lease. Because every fire
+in a shard touches that one row, fire due entries **in batches** (hundreds per transaction) so the row
+lock does not cap a shard at a few hundred fires per second during the :00 spike.
 
 **Layer 3: a natural idempotency key.** `EXECUTION(job_id, scheduled_time)` has a unique constraint.
 Even if two schedulers race past the first two layers, only one insert succeeds. This layer cannot be
@@ -389,7 +393,7 @@ what should happen to an hourly job that missed 3 runs, or a job that runs every
 | Catch-up policy | Behavior | Good for | Real-world equivalent |
 |---|---|---|---|
 | `SKIP` | Drop missed occurrences and resume at the next future time | Heartbeat or health jobs, cache warmers | Kubernetes `startingDeadlineSeconds` exceeded |
-| `LATEST_ONLY` | Run once for the most recent missed occurrence | Report refresh, sync-to-latest jobs | Kubernetes after >100 missed schedules starts only the latest. Airflow with `catchup=False`. |
+| `LATEST_ONLY` | Run once for the most recent missed occurrence | Report refresh, sync-to-latest jobs | Kubernetes CronJob's default: after missed schedules it starts one Job for the most recent one (and records a warning if more than 100 were missed). Airflow with `catchup=False`. |
 | `ALL` (bounded) | Run every missed occurrence, oldest first, up to a cap or window | Data pipelines where each interval's data must be processed | Airflow `catchup=True`, Temporal schedule catchup window |
 | Deadline | Run only if still within X of the scheduled time | "Backup at 02:00, useless after 10:00" | Kubernetes `startingDeadlineSeconds` |
 

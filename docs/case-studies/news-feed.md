@@ -75,8 +75,10 @@ $$
 150{,}000 \text{ loads/s} \times 200 = 3 \times 10^7 \text{ author-timeline reads/s at peak}
 $$
 
-Even if author timelines are cached, 30M reads/s with a 200-way scatter-gather per request blows the
-300 ms latency budget at p99 (the slowest of 200 parallel calls sets the latency).
+Even if author timelines are cached, that is 30M reads/s, and each feed load waits for the slowest of
+200 parallel calls. If each call has a 1% chance of a slow response, \( 1 - 0.99^{200} \approx 87\% \) of
+feed loads hit at least one, so the per-call p99 becomes the typical feed latency and the 300 ms p99
+budget is hard to hold.
 
 **Feed cache memory.** Store, per user, the most recent ~500 entries of `(post_id 8 B, author_id 8 B,
 timestamp/score 4 B)` ≈ 20 B each, for users active in the last 30 days (~1B):
@@ -106,10 +108,10 @@ GET /v1/feed?mode=ranked&limit=20&cursor=eyJzIjoiZjoxOTI4IiwibyI6NDB9
   "items": [ { "post_id": "...", "author": {...}, "text": "...", "media": [...],
                "counts": { "likes": 1204, "replies": 88 }, "reason": "followed" } ],
   "next_cursor": "eyJzIjoiZjoxOTI4IiwibyI6NjB9",
-  "new_items_token": "w:1767173700"
+  "new_items_token": "w:1798280100"
 }
 
-GET /v1/feed/new-count?since=w:1767173700     -> { "count": 7 }
+GET /v1/feed/new-count?since=w:1798280100     -> { "count": 7 }
 POST   /v1/follows    { "followee_id": "u_42" }
 DELETE /v1/follows/u_42
 POST   /v1/media/uploads  -> { "media_id", "upload_url" }   // direct upload to object storage

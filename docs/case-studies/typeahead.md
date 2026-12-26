@@ -56,7 +56,8 @@ in depth, ads in suggestions.
 - **Index size**: the number of distinct prefixes is bounded by total characters of candidates but heavily
   shared. Cap stored prefix length at ~25 characters and only store prefixes with traffic; assume ~500M
   prefix entries across all locales. Each entry holds 10 (query_id, score) pairs ≈ 10 × 12 bytes = 120 bytes,
-  plus key and overhead ≈ 150 bytes:
+  plus key and overhead ≈ 150 bytes (conservative — the compact layout in 7.3, 4-byte ids and 2-byte
+  scores, roughly halves the list part):
 
 $$
 5 \times 10^{8} \times 150\ \text{B} \approx 75\ \text{GB}
@@ -264,7 +265,7 @@ baseline from the daily index. A query whose short-window rate is many times its
   for approximate counts plus a heavy-hitters structure for candidates, as in [leaderboard & top-K](leaderboard-top-k.md).
 - The output is small (thousands of trending queries per locale), so it is published as an overlay:
   prefix → [(query, boost)] for each prefix of each trending query.
-- Merge at query time: final score = base score × boost, re-sort the union of the shard's top-10 and the overlay.
+- Merge at query time: re-sort the union of the shard's top-10 and the overlay. A pure multiplier (base score × boost) is not enough: a brand-new query like "earthquake" has a near-zero base score, so give overlay entries a score derived from their short-window rate, e.g. final = max(base, base × boost, trend score), calibrated so a strong trend can enter the top-k.
 - **Trending is the most abuse-prone path**: coordinated groups can push a phrase. Require diversity of users,
   regions and networks before boosting, and send trending candidates through the strictest policy filter —
   arguably with human review for some categories.

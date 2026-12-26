@@ -20,7 +20,7 @@ and the clock theory in [time, clocks and ordering](../distributed/time-clocks.m
 | Size? | 64-bit signed integer (fits `BIGINT`, primary keys, compact indexes) | Rules out 128-bit UUIDs |
 | Ordering? | Roughly time-ordered: IDs from the same node strictly increase; across nodes ordered within clock skew | Enables time-sorted indexes, pagination by ID |
 | Throughput? | 10K+ IDs/s per node sustained; bursts much higher; ~1M IDs/s fleet-wide | Sequence bits |
-| How many generators? | Up to ~1,000 concurrent processes across 3 regions | Worker ID bits |
+| How many generators? | Up to ~100 concurrent processes per region, 3 regions today, room for a few more regions (well under 1,000 in total) | Worker ID bits |
 | Lifetime? | At least 50 years | Timestamp bits and epoch |
 | Must IDs be unguessable? | No; they are internal keys. Public-facing tokens use a different scheme | Allows a predictable structure |
 | Strictly sequential (no gaps)? | No; gaps are fine | Rules out a single counter |
@@ -58,8 +58,11 @@ $$
 41 bits gives ~70 years from a custom epoch (for example, the launch date of the system, not 1970,
 which would waste 56 years of range).
 
-**Worker bits.** Up to ~1,000 concurrent generators: \( 2^{10} = 1{,}024 \) workers. If you also encode the
-region, split it as 3 region bits + 7 worker bits (8 regions x 128 workers), or 2 + 8.
+**Worker bits.** Up to ~1,000 generators in total fits in \( 2^{10} = 1{,}024 \) workers. If you also encode
+the region, split it as 3 region bits + 7 worker bits (8 regions x 128 workers), or 2 + 8 (4 regions x
+256 workers). The binding limit is then per region: 3 + 7 caps each region at 128 concurrent generators,
+which covers today's ~100 with modest headroom. This design uses 3 + 7 and alerts on headroom
+(section 9).
 
 **Sequence bits.** The remaining bits: \( 64 - 1 \text{ (sign)} - 41 - 10 = 12 \), so 4,096 IDs per
 millisecond per worker:
@@ -71,8 +74,8 @@ $$
 That is 400x the 10K/s requirement. Fleet-wide ceiling: \( 1{,}024 \times 4.1\text{M} \approx 4 \times 10^9 \)
 IDs/s, far beyond need.
 
-**Coordination traffic.** Worker leases renewed every ~3 seconds by 1,000 processes: ~330 writes/s to
-the coordination store. Trivial for etcd or ZooKeeper, but worth noting because those systems are
+**Coordination traffic.** ~300 processes each renewing a lease and writing their last timestamp every
+~3 seconds: ~100 keepalives/s plus ~100 small writes/s to the coordination store. Trivial for etcd or ZooKeeper, but worth noting because those systems are
 sized for small, steady loads.
 
 ## 4. API design
@@ -93,12 +96,13 @@ functions with no stable identity):
 ```http
 POST /v1/ids?count=100
 200 OK
-{ "ids": ["7281937465012345856", "7281937465012345857", ...] }
+{ "ids": ["130175082102161408", "130175082102161409", ...] }
 ```
 
 !!! warning "Serialize 64-bit IDs as strings in JSON"
     JavaScript numbers are IEEE 754 doubles and represent integers exactly only up to \( 2^{53} \).
-    A Snowflake ID near \( 2^{62} \) silently loses its low bits when parsed by a browser, so two
+    With 22 bits below the timestamp, every Snowflake ID minted more than \( 2^{31} \) ms (about 25
+    days) after the epoch exceeds \( 2^{53} \) and silently loses its low bits when parsed by a browser, so two
     different IDs become the same number on the client. Always send IDs as strings in JSON APIs, even
     though they are integers in storage.
 
@@ -229,7 +233,7 @@ sequenceDiagram
     end
     P->>E: get last_ts/42
     E-->>P: 1767301234567
-    P->>P: wait until local clock is past last_ts/42
+    P->>P: wait until local clock is past last_ts/42 plus TTL
     P->>P: enable generation with worker 42
     loop every 3 s
         P->>E: keepalive lease L
@@ -249,9 +253,11 @@ Rules that make this safe:
    monotonic clock. Brief coordination outages therefore pause ID generation only after several seconds;
    pick the TTL to balance outage tolerance against how long a crashed worker's ID stays unavailable.
 3. **Last-timestamp handoff.** A new holder of worker 42 must not generate IDs with a timestamp at or
-   below what the previous holder used. Reading `last_ts/42` and waiting past it guarantees that, even if
-   the new host's clock is behind the old host's.
-4. **Random starting offset** when scanning for free IDs avoids a thundering herd of 500 pods all trying
+   below what the previous holder used. The previous holder may have kept generating for up to the
+   self-fence window after its last `last_ts` write, so read `last_ts/42` and wait until the local clock
+   is past `last_ts + TTL` (10 s here). That holds even if the new host's clock is behind the old
+   host's.
+4. **Random starting offset** when scanning for free IDs avoids a thundering herd of a hundred pods all trying
    worker 0 at deploy time.
 
 ### 7.4 Clock skew and rollback
@@ -320,7 +326,7 @@ the conditions, not just the happy path:
 | v1 | One database | `BIGSERIAL` / auto-increment | Sharding: IDs collide across shards |
 | v2 | A few shards | Per-shard sequences with offset and step, or IDs generated in the database with a shard component | Adding shards; IDs encode the shard |
 | v3 | Hundreds of services | Snowflake library with static worker IDs from config | Autoscaling and cloned VMs produce duplicate worker IDs |
-| v4 | Thousands of pods, 3 regions | Leased worker IDs, region bits, clock guards, production duplicate detector | Running out of 41-bit time in ~70 years (a problem for your successors, documented) |
+| v4 | Hundreds of generator pods, 3 regions | Leased worker IDs, region bits, clock guards, production duplicate detector | Running out of 41-bit time in ~70 years (a problem for your successors, documented) |
 
 ## 9. Failure modes and mitigations
 
@@ -384,7 +390,8 @@ the conditions, not just the happy path:
 
 ??? question "How do you guarantee IDs are increasing across restarts on the same host?"
     Persist the last timestamp per worker ID in the coordination store every few seconds and, at startup,
-    wait until the clock is past it (plus the persist interval as margin). Monotonic anchoring does not
+    wait until the clock is past it plus a margin covering how long the process could have kept
+    generating after its last write (the lease TTL is a safe bound). Monotonic anchoring does not
     survive restarts, so persistence is needed.
 
 ??? question "Can I use these IDs to order messages in a chat conversation?"

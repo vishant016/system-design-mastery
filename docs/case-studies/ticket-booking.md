@@ -70,7 +70,7 @@
   queue, adjusted dynamically by observed conversion and inventory left.
 - Waiting room traffic: 2M queued users polling status every 15 s ≈ 130K RPS of cheap, static-ish requests
   that can be served from the edge.
-- The remaining 1.995M users must be told, as early as possible, that inventory is gone — a feature, not an
+- The remaining ~1.98M users (only ~20K are admitted over the whole sale) must be told, as early as possible, that inventory is gone — a feature, not an
   afterthought.
 
 !!! info "The core insight"
@@ -159,14 +159,16 @@ erDiagram
         bigint event_id
         string seat_id
         string order_id
+        string status
     }
 ```
 
 - **SEAT** rows are the inventory for reserved seating: one row per (event, seat) with status
   `AVAILABLE | HELD | SOLD`, the owning hold and expiry, and a version for optimistic concurrency.
 - **GA_INVENTORY** is a counter per price tier for general admission.
-- **TICKET** has a **unique constraint on (event_id, seat_id)** — the last line of defense against double
-  selling even if application logic is wrong.
+- **TICKET** has a **unique constraint on (event_id, seat_id) among active tickets** — a partial unique index
+  `WHERE status = 'ACTIVE'`, so a refunded seat (old ticket voided) can be resold — the last line of defense
+  against double selling even if application logic is wrong.
 - **Store choice**: a relational database (or a strongly consistent distributed SQL store) partitioned by
   `event_id`, so all of an event's inventory and its transactions live on one shard. An event's 50K rows are
   tiny; co-location makes every hold a single-shard transaction. See
@@ -283,7 +285,9 @@ Three mechanisms, all of which work for this load; the differences are contentio
     ```
 
     Runs inside a transaction so a multi-seat hold is all-or-nothing. The database's row locks are held only
-    for the duration of this statement — milliseconds. The same pattern maps to DynamoDB
+    until the immediate commit — milliseconds. Sort `seat_ids` (or lock with `SELECT ... ORDER BY seat_id
+    FOR UPDATE` first) so two overlapping multi-seat holds always lock rows in the same order and cannot
+    deadlock. The same pattern maps to DynamoDB
     [condition expressions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html)
     for single items (with `TransactWriteItems` for multi-seat holds).
 
@@ -311,8 +315,8 @@ Three mechanisms, all of which work for this load; the differences are contentio
     Works well at low contention; under on-sale contention, retry storms waste work, which is why the
     conditional write (which needs no prior read) is usually better.
 
-**Defense in depth**: the unique constraint on `ticket(event_id, seat_id)` guarantees that even a buggy path
-cannot issue two tickets for one seat. See [consistency models](../distributed/consistency-models.md).
+**Defense in depth**: the partial unique index on `ticket(event_id, seat_id) WHERE status = 'ACTIVE'`
+guarantees that even a buggy path cannot issue two live tickets for one seat. See [consistency models](../distributed/consistency-models.md).
 
 **Hot rows and best-available.** When thousands of admitted users all want "2 best available in the floor
 section", row-level contention concentrates on the same few rows. Two mitigations:

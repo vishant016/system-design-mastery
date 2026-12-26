@@ -44,7 +44,10 @@ After analysis (lowercase, stem, drop stop words) the index looks like:
 | invert | 3 (1) [3] |
 | kafka | 1 (1) [0] |
 | log | 1 (1) [4], 2 (1) [3] |
+| need | 2 (1) [2] |
 | search | 3 (1) [0] |
+| system | 2 (1) [1] |
+| use | 3 (1) [1] |
 
 Parts of a real index:
 
@@ -78,8 +81,8 @@ Postings dominate index size, so they are aggressively compressed:
 1. **Delta encoding.** Store gaps instead of IDs: `[1000, 1003, 1010]` becomes `[1000, 3, 7]`.
    Common terms have small gaps.
 2. **Bit packing / Frame of Reference.** Group gaps into blocks (Lucene uses 128), find the max
-   bit width in the block, and pack every value at that width. Twenty-eight gaps that all fit in
-   5 bits take 5 bits each instead of 32.
+   bit width in the block, and pack every value at that width. A block of 128 gaps that all fit in
+   5 bits takes 80 bytes (5 bits each) instead of 512 bytes (32 bits each).
 3. **Variable-byte** encoding for tails, and roaring bitmaps for cached filters (dense sets become
    bitmaps, sparse sets become sorted arrays).
 
@@ -227,9 +230,10 @@ Consequences you must know:
 - **Tail latency is the max across shards.** With 50 shards, a query's latency is the slowest of
   50; a single GC pause on one node shows up in p99. Replicas plus adaptive replica selection
   help route around slow copies.
-- **Deep pagination is quadratic-ish.** Page 1,000 with size 10 asks each shard for its top
-  10,010, so the coordinator merges `shards x 10,010` entries. Elasticsearch caps `from + size`
-  at 10,000 by default; use `search_after` cursors for deep scrolling.
+- **Deep pagination is quadratic-ish.** Page 1,000 with size 10 (`from = 9,990`) asks each shard
+  for its top 10,000, so the coordinator merges `shards x 10,000` entries to return 10 hits.
+  Elasticsearch caps `from + size` at 10,000 by default (`index.max_result_window`), so this is
+  the deepest page you can reach; use `search_after` cursors for deep scrolling.
 - **Scores are per-shard.** IDF is computed from each shard's local statistics, which skews ranking
   on small or uneven shards. `dfs_query_then_fetch` gathers global statistics first, at the cost of
   an extra round trip.
@@ -384,10 +388,11 @@ Index 1B product reviews, average 2 KB of source each, 2,000 QPS peak.
    target utilization, about 1,280 cores, or about 40 nodes of 32 cores.
 4. Replicas: with 1 replica (2 copies of 2.5 TB = 5 TB), 40 nodes hold about 125 GB each, which fits
    in a mix of page cache and SSD. Add replicas if QPS rises; reconsider shard count if per-query
-   fan-out dominates (custom routing or fewer, larger shards can halve the CPU).
+   fan-out dominates (custom routing or fewer, larger shards can cut the CPU substantially).
 
-The lesson: in search, **fan-out multiplies CPU**. Doubling shards doubles per-query work at the
-same QPS; doubling replicas doubles QPS capacity.
+The lesson: in search, **fan-out multiplies CPU**. Doubling shards doubles the number of
+shard-level requests, and their fixed per-shard overhead, for every query (each shard holds less
+data, but the overhead does not shrink); doubling replicas doubles QPS capacity.
 
 ## Failure modes and gotchas
 

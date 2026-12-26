@@ -139,7 +139,7 @@ A plan that works for most engineers with 6–10 weeks of evenings:
 
     ---
 
-    35 classic decisions: when to choose each side and the phrase that shows you understand it.
+    38 classic decisions: when to choose each side and the phrase that shows you understand it.
 
     [:octicons-arrow-right-24: Read](tradeoffs-cheatsheet.md)
 

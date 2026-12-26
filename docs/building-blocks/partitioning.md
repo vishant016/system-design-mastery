@@ -234,8 +234,8 @@ flowchart TB
 - Reads by the indexed attribute must **scatter to all P partitions and gather**. Tail latency
   compounds. If each partition's p99 is 10 ms and a query touches 100 partitions, the chance
   that all 100 respond faster than their p99 is \( 0.99^{100} \approx 0.37 \). So **63% of
-  queries see at least one p99-slow partition**, and the query's median latency approaches the
-  partitions' p99.
+  queries see at least one p99-slow partition**, so the query's *median* latency is already
+  above a single partition's p99.
 - Used by Cassandra secondary indexes, DynamoDB LSIs, MongoDB indexes on sharded collections,
   and Elasticsearch shards.
 
@@ -298,10 +298,10 @@ flowchart LR
    coordinates a quorum). Nodes learn the ring through **gossip**. Used by Cassandra and Dynamo.
    It is simple for clients but adds a hop.
 2. **Routing tier.** A proxy layer holds the partition map: MongoDB's `mongos`, Vitess's VTGate,
-   Twemproxy or mcrouter for caches, Figma's DBProxy. Clients stay simple. The tier is another
+   Twemproxy or mcrouter for caches, Figma's DBProxy, DynamoDB's request routers. Clients stay simple. The tier is another
    hop and another service to scale and keep highly available.
 3. **Partition-aware client.** The client library caches the map and connects directly to the
-   owner: Redis Cluster clients, Kafka clients, DynamoDB's internal request routers. The latency
+   owner: Redis Cluster clients, Kafka clients. The latency
    is lowest, but every client in every language must implement the logic. Stale maps are
    handled by **redirects**: Redis replies `MOVED` or `ASK`, and the client refreshes its map.
 

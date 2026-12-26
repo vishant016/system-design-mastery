@@ -119,7 +119,7 @@ Cardinality
 :   The number of distinct values of something, such as unique users or unique metric label combinations. High-cardinality metric labels (like user ID) can explode the storage of a time-series database. See [Observability](../operations/observability.md) and [Metrics & Monitoring](../case-studies/metrics-monitoring.md).
 
 Causal consistency
-:   A guarantee that operations that are causally related (one could have influenced the other) are seen by everyone in the same order, while concurrent operations may be seen in different orders. The strongest model that remains available under partitions. See [Consistency Models](../distributed/consistency-models.md).
+:   A guarantee that operations that are causally related (one could have influenced the other) are seen by everyone in the same order, while concurrent operations may be seen in different orders. Roughly the strongest model that can stay available during network partitions. See [Consistency Models](../distributed/consistency-models.md).
 
 CDC (change data capture)
 :   Streaming every committed change from a database's log to downstream consumers (caches, search indexes, warehouses). It avoids dual writes and keeps derived stores in sync. See [Event-Driven, CQRS & Event Sourcing](../patterns/event-driven.md).
@@ -167,7 +167,7 @@ Consistent hashing
 :   Mapping both keys and nodes onto a hash ring so that adding or removing a node moves only about 1/N of the keys. See [Partitioning & Consistent Hashing](../building-blocks/partitioning.md) and the [lab](../labs/consistent-hashing.md).
 
 Consistent prefix reads
-:   A guarantee that a reader sees writes in an order that respects causality, never a reply before the message it answers. See [Consistency Models](../distributed/consistency-models.md).
+:   A guarantee that if a sequence of writes happens in a certain order, any reader sees them in that order (some prefix of the history), so never a reply before the message it answers. See [Consistency Models](../distributed/consistency-models.md).
 
 Constant work
 :   Designing a system to do the same amount of work regardless of load or failure (for example, always pushing full configuration), so it has no mode switch that can surprise you under stress. See [Amazon](../real-world/amazon.md).
@@ -721,7 +721,7 @@ Sequential consistency
 :   All operations appear in one total order consistent with each client's program order, but not necessarily with real time. Weaker than linearizability. See [Consistency Models](../distributed/consistency-models.md).
 
 Serializability
-:   The strongest isolation level: the outcome of concurrent transactions equals some serial (one-at-a-time) order. Implemented with two-phase locking, serializable snapshot isolation, or actual serial execution. See [Relational Databases](../building-blocks/databases-relational.md).
+:   The strongest of the standard isolation levels: the outcome of concurrent transactions equals some serial (one-at-a-time) order. Implemented with two-phase locking, serializable snapshot isolation, or actual serial execution. See [Relational Databases](../building-blocks/databases-relational.md).
 
 Server-sent events (SSE)
 :   A simple HTTP mechanism for a server to stream events to a client over one long-lived response. One-directional, but easy to proxy. See [Networking](../foundations/networking.md).
@@ -801,7 +801,7 @@ Thundering herd
 :   Many clients waking or retrying at the same moment (after an outage, a cache expiry or a scheduled job) and overwhelming a resource. Mitigate with jitter, coalescing and admission control. See [Resilience Patterns](../patterns/resilience.md).
 
 Throughput
-:   Work completed per unit time (requests per second, MB/s). Throughput and latency trade off: batching raises one and the other. See [Concurrency & Queueing](../foundations/concurrency-queueing.md).
+:   Work completed per unit time (requests per second, MB/s). Throughput and latency often trade off: batching raises throughput but adds latency per item. See [Concurrency & Queueing](../foundations/concurrency-queueing.md).
 
 Tiered storage
 :   Moving older or colder data to cheaper, slower storage (from SSD to object storage to archive) automatically. See [Object & Blob Storage](../building-blocks/object-storage.md).

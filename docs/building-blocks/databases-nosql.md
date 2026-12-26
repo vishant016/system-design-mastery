@@ -325,7 +325,9 @@ a recombination of familiar parts:
 Notice that "NoSQL" does not mean "eventually consistent". DynamoDB replicates each partition
 with a Paxos-elected leader and offers strongly consistent reads
 ([DynamoDB, USENIX ATC '22](https://www.usenix.org/conference/atc22/presentation/elhemali)).
-MongoDB with majority concerns is linearizable per document. Cassandra at `QUORUM` behaves very
+MongoDB with `w: "majority"` writes and `linearizable` read concern gives linearizable
+single-document reads (plain `majority` read concern is weaker: it can return data that is
+already superseded). Cassandra at `QUORUM` behaves very
 differently from Cassandra at `ONE`.
 
 ### A big comparison table
@@ -404,8 +406,8 @@ usually derived views fed from a system of record, rather than the system of rec
   index) hits every node. It works in testing on 3 nodes and fails on 300.
 - **Cardinality explosions in TSDBs.** One label with unbounded values (user ID, URL with IDs)
   multiplies series count. Enforce label allowlists at ingestion.
-- **Using search as the source of truth.** Elasticsearch can lose acknowledged writes in some
-  failure scenarios, and mappings cannot be changed in place. Rebuild indexes from the system of
+- **Using search as the source of truth.** Elasticsearch has historically lost acknowledged writes
+  in some network-partition scenarios, its durability guarantees are weaker than a database's, and mappings cannot be changed in place. Rebuild indexes from the system of
   record.
 - **Polyglot persistence pitfalls.** Writing to a database and then to a search index (or cache,
   or queue) from application code is a **dual write**. If the second write fails or happens in
@@ -517,7 +519,8 @@ Related case studies: [Chat System](../case-studies/chat-system.md),
 
 ??? question "Is 'NoSQL' the same as 'eventually consistent'? Give counterexamples."
     No. DynamoDB offers strongly consistent reads per partition via a Paxos-elected leader.
-    MongoDB with majority write and read concerns gives strong per-document guarantees. HBase and
+    MongoDB with majority write concern and `linearizable` read concern gives linearizable
+    single-document reads. HBase and
     Bigtable give strong per-row consistency. Cassandra's guarantees depend on the consistency
     level you choose per query.
 

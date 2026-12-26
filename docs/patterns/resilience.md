@@ -53,9 +53,9 @@ uses a false-timeout rate such as 0.1%, which means setting the timeout near the
 then adding padding when the distribution is tight or the network is variable.
 
 Example: a dependency has p50 = 8 ms, p99 = 40 ms, p99.9 = 120 ms. A 1-second timeout (a common
-default) means a request can wait 25 times longer than p50 before you give up; under a slowdown,
-every one of your threads sits there for a full second. A 150 ms timeout bounds the damage and still
-falsely times out only about 0.1% of healthy calls.
+default) means a request can wait 125 times longer than p50 (25 times p99) before you give up; under
+a slowdown, every one of your threads sits there for a full second. A 150 ms timeout bounds the damage
+and still falsely times out fewer than 0.1% of healthy calls (it sits above p99.9).
 
 Use **separate connect and request timeouts**. Connection establishment in the same datacenter takes
 about a millisecond; a connect timeout of 100–250 ms catches dead hosts quickly, while the request
@@ -169,13 +169,15 @@ stateDiagram-v2
     [*] --> Closed
     Closed --> Open: failure rate over threshold (with minimum volume)
     Open --> HalfOpen: wait duration elapsed
-    HalfOpen --> Closed: N trial calls succeed
-    HalfOpen --> Open: any trial call fails
+    HalfOpen --> Closed: trial calls mostly succeed
+    HalfOpen --> Open: trial failure rate over threshold
 ```
 
 - **Closed**: calls pass through; outcomes are recorded in a sliding window (count- or time-based).
 - **Open**: calls fail immediately (or go to a fallback) without touching the dependency.
 - **Half-open**: a limited number of trial calls are allowed; their results decide the next state.
+  Simple breakers (Fowler's description) reopen on a single failed trial; Resilience4j instead
+  evaluates the failure rate over the permitted trial calls against the same threshold.
 
 Tuning knobs (names follow [Resilience4j](https://resilience4j.readme.io/docs/circuitbreaker)):
 
@@ -465,8 +467,8 @@ Where do these patterns physically live?
     deadlines propagate, and what the product does when each dependency is gone. They insist that
     overload behavior is tested (load tests past saturation, not just to target), because systems that
     have never been driven into overload almost always collapse rather than degrade. They also price
-    resilience: static stability means paying for 50% idle capacity in a 3-zone design; hedging costs
-    a few percent of fleet; each fallback is code that must be exercised. And they watch for
+    resilience: static stability means provisioning 50% above peak in a 3-zone design (a third of the
+    fleet idle at peak); hedging costs a few percent of fleet; each fallback is code that must be exercised. And they watch for
     *metastable failures*: states where the system stays broken after the trigger is gone because
     retries, cold caches or backlogs keep it overloaded; the cure is designing for the recovery path,
     not just the failure.

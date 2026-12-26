@@ -175,7 +175,7 @@
       "#lab-progress .pg-sec li{margin:.15rem 0;break-inside:avoid;}",
       "#lab-progress .pg-sec li label{cursor:pointer;}",
       "#lab-progress .pg-done a{text-decoration:line-through;opacity:.7;}",
-      "#lab-progress textarea{width:100%;min-height:7rem;font-family:var(--md-code-font-family);font-size:.65rem;background:var(--md-default-bg-color);color:var(--md-default-fg-color);border:1px solid var(--md-default-fg-color--lighter);border-radius:4px;padding:.4rem;}",
+      "#lab-progress textarea{width:100%;box-sizing:border-box;min-height:7rem;font-family:var(--md-code-font-family);font-size:.65rem;background:var(--md-default-bg-color);color:var(--md-default-fg-color);border:1px solid var(--md-default-fg-color--lighter);border-radius:4px;padding:.4rem;}",
       "#lab-progress .pg-count{text-align:right;font-family:var(--md-code-font-family);}"
     ].join("\n"));
 

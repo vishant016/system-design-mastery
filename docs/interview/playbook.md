@@ -349,7 +349,7 @@ The last five minutes are disproportionately memorable. Interviewers often write
 immediately afterward, and recency bias is real.
 
 1. **Summarize** in under a minute: shape of the design, two or three key decisions, the biggest
-   risk. "We have a stateless API tier with regional range-based ID allocation, a read-through
+   risk. "We have a stateless API tier with regional range-based ID allocation, a cache-aside
    cache in front of a replicated key-value store, and an async click log feeding pre-aggregated
    counters. The key trade-off is eventual consistency on analytics in exchange for keeping
    redirects off the analytics write path. The biggest risk is hot keys on viral links."

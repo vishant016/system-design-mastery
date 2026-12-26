@@ -25,7 +25,7 @@
 
 **Formulas.** QPS ≈ daily requests ÷ 10^5 (dividing by the exact 86,400 gives the ~12 RPS per
 million/day above; either is fine as long as you are consistent). Storage/year = writes/day × object size × 365 ×
-replication. Bandwidth = QPS × payload size. Cache size ≈ 20% of the daily hot set (the
+replication. Bandwidth = QPS × payload size. Cache size ≈ 20% of the data read per day (the
 80/20 rule). Servers = peak QPS ÷ per-server QPS × headroom (1.5–2×). Little's law:
 \( L = \lambda W \), so concurrency = RPS × latency in seconds. See
 [Estimation](../foundations/estimation.md) and the [Estimation lab](../labs/estimation-calculator.md).
@@ -112,7 +112,7 @@ See [The Design Framework](../start/framework.md) and [The 45-Minute Playbook](.
 |---|---|
 | Linearizable | Every operation appears to happen at one instant between call and return; everyone sees the latest write. |
 | Sequential | One global order that respects each client's own order, but not real time. |
-| Causal | Causally related operations are seen in order by all; concurrent ones may differ. Available under partition. |
+| Causal | Causally related operations are seen in order by all; concurrent ones may differ. Can stay available during a network partition. |
 | Read-your-writes | You always see your own updates. |
 | Monotonic reads | You never see time go backwards. |
 | Consistent prefix | You never see an answer before its question. |

@@ -288,7 +288,11 @@ Making the owner safe:
   increasing epoch. Writes carry the epoch; the store rejects writes with stale epochs (or the owner
   conditionally writes `last_seq` with compare-and-set). A paused old owner cannot write duplicate seqs.
   See [consensus](../distributed/consensus.md).
-- **Recovery.** A new owner reads `last_seq` from the conversation row before accepting writes.
+- **Recovery.** A new owner reads `last_seq` from the conversation row *and* the highest seq actually
+  present in the newest message bucket, and resumes after the larger, before accepting writes. The old
+  owner may have crashed between writing a message and updating `last_seq`; reusing that seq would, in a
+  Cassandra-like store, silently overwrite the stored message (writes to the same primary key are
+  upserts).
 - **Gap detection.** A device that receives seq 1845 after 1842 knows it missed 1843–1844 and fetches
   them, which turns any lost delivery into a cheap repair.
 - **Hot conversations.** A 1,000-member group in a busy moment funnels through one owner. One owner can

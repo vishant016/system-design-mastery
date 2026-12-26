@@ -147,7 +147,7 @@ lifetimes, or prefer a richer API for high-churn environments.
 |---|---|---|---|---|
 | Consistency | CP (ZAB consensus) | CP (Raft) | CP catalog (Raft) + gossip for membership | AP (peer replication, eventual) |
 | Liveness mechanism | Ephemeral znodes tied to session | Leases with TTL | Agent health checks + gossip failure detection | Client heartbeats, lease expiry |
-| Change notification | Watches (one-shot) | Watch streams | Blocking queries, DNS | Clients poll every 30 s by default |
+| Change notification | Watches (one-shot; persistent watches since 3.6) | Watch streams | Blocking queries, DNS | Clients poll every 30 s by default |
 | Behavior in a network partition | Minority side cannot write; clients may lose sessions | Minority side cannot write | Servers need quorum; agents keep serving local cache | Keeps serving possibly stale data; "self-preservation" stops mass eviction |
 | Typical use | Hadoop/Kafka (legacy) ecosystems, coordination | Kubernetes backing store | Multi-platform service discovery, KV, mesh | Spring Cloud / Netflix OSS stacks |
 
@@ -166,9 +166,9 @@ In Kubernetes, discovery is built in:
    **EndpointSlices**, each holding up to 100 endpoints by default. Slices replaced the single
    Endpoints object because updating one huge object for a 5,000-pod service on every pod change
    generated enormous API-server and network traffic.
-3. **kube-proxy** on every node watches slices and programs iptables, IPVS or (with Cilium) eBPF rules
-   so that traffic to the ClusterIP is load-balanced to a pod IP: server-side discovery without an
-   actual proxy hop.
+3. **kube-proxy** on every node watches slices and programs iptables, IPVS or nftables rules (or a
+   replacement such as Cilium does the same with eBPF) so that traffic to the ClusterIP is
+   load-balanced to a pod IP: server-side discovery without an actual proxy hop.
 4. **Headless Services** (`clusterIP: None`) return pod IPs directly from DNS, for client-side load
    balancing and stateful sets.
 
@@ -251,8 +251,9 @@ What it costs:
 - **Complexity**: another distributed system to upgrade, debug and secure. "Is it my app or the mesh?"
   becomes a common incident question; misconfigured policies cause outages that look like network
   failures.
-- **Double retries**: if the application and the mesh both retry 3 times, a failing call becomes 9
-  (or more across layers). Decide which layer owns retries.
+- **Double retries**: if the application and the mesh each make up to 3 attempts, a failing call
+  becomes 9 backend attempts (16 if each layer makes 1 try plus 3 retries, and more across further
+  layers). Decide which layer owns retries.
 
 **Sidecarless designs** reduce these costs. **Istio ambient mode** splits the data plane: a per-node
 **ztunnel** (written in Rust) handles L4 concerns (mTLS, identity, L4 authorization, telemetry) for all
@@ -385,8 +386,8 @@ Sample questions:
     bottleneck and a distributed monolith. Business rules belong in a domain service; the gateway should
     only route, authenticate, limit and observe.
 
-??? question "Your app retries 3 times and the mesh retries 3 times. What happens when a backend fails?"
-    Each user request can produce up to 9 backend attempts (more if the gateway also retries), multiplying
+??? question "Your app makes up to 3 attempts and the mesh makes up to 3 attempts. What happens when a backend fails?"
+    Each user request can produce up to 3 x 3 = 9 backend attempts (more if the gateway also retries), multiplying
     load on a backend that is already failing and turning a partial failure into a full outage. Pick one
     layer to own retries, use retry budgets (for example at most 10% extra load), and only retry idempotent
     operations.

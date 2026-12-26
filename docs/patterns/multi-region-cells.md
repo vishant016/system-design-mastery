@@ -73,9 +73,9 @@ $$
 \text{write latency} \approx \text{local work} + \text{RTT}_{\text{nearest quorum peer}}
 $$
 
-Placing replicas in Virginia, Ohio and Oregon gives roughly 10–15 ms for a Virginia leader (Ohio is close)
-but a full continental round trip if Virginia and Ohio fail together. Placement is a latency-versus-correlated-failure
-trade-off. See [replication](../building-blocks/replication.md) and [consensus](../distributed/consensus.md).
+Placing replicas in Virginia, Ohio and Oregon gives roughly 10–15 ms for a Virginia leader (Ohio is close),
+but a full continental round trip (to Oregon) whenever Ohio is down, and no quorum at all if one event takes
+out both Virginia and Ohio. Placement is a latency-versus-correlated-failure trade-off. See [replication](../building-blocks/replication.md) and [consensus](../distributed/consensus.md).
 
 **Managed global databases** package these choices:
 

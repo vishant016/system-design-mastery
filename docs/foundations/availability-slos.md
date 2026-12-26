@@ -76,7 +76,7 @@ $$
 0.999^{10} \approx 0.990 \quad\Rightarrow\quad 99.0\%
 $$
 
-Ten "three nines" dependencies give you **two nines** — ~7.3 hours of downtime a month instead of 43
+Ten "three nines" dependencies give you **two nines** — ~7.2 hours of downtime a month instead of 43
 minutes. For small unavailabilities, a handy approximation is to **add the unavailabilities**:
 \( 10 \times 0.1\% = 1\% \).
 
@@ -306,7 +306,8 @@ reach**, plus regular restore tests.
 ## Designing for availability
 
 1. **Redundancy at every layer.** N+1 or N+2 instances per tier, spread across zones. Size so that
-   losing a zone leaves enough capacity (with 3 zones, each must run at ≤ 66% of total need).
+   losing a zone leaves enough capacity (with 3 zones, each zone must be able to carry 50% of peak
+   load, so in normal operation it runs at no more than ~67% of its own capacity).
 2. **Isolation and blast-radius reduction.** Failure domains (zones, cells, shards) so a failure hits a
    fraction of users. See [multi-region and cell-based architecture](../patterns/multi-region-cells.md).
 3. **Fast, automated recovery.** Health checks, automatic failover, one-click rollback, feature flags
@@ -356,7 +357,7 @@ user's ISP and phone are together ~99.5% available, a 99.999% backend is indisti
   certificate renewal. List them all; each multiplies in.
 - **Failover that was never tested.** An untested failover path has unknown availability. Exercise it
   regularly (game days, chaos tests).
-- **Retry amplification.** Five layers each retrying 3 times turn one failure into \( 3^5 = 243 \)
+- **Retry amplification.** Five layers each making up to 3 attempts turn one failure into \( 3^5 = 243 \)
   backend calls, converting a blip into an outage. Retry at one layer, with budgets.
 - **Error budget as a target.** Teams "spending" budget deliberately or gaming SLIs. The budget is a
   ceiling for risk, not a quota to consume.

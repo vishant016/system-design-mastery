@@ -139,7 +139,7 @@ minute tells you where the deep dive will be.
 | 61 | Design a distributed cache ([case study](../case-studies/distributed-cache.md)) | Medium | Consistent hashing, hot keys, replication vs none, eviction |
 | 62 | Design a distributed message queue ([case study](../case-studies/distributed-message-queue.md)) | Hard | Partitioned log, replication with ISR, consumer groups, retention; see [Kafka](../papers/kafka.md) |
 | 63 | Design an S3-like object store ([case study](../case-studies/object-store.md)) | Hard | Metadata vs data planes, erasure coding, durability math, listing at scale |
-| 64 | Design a distributed job scheduler ([case study](../case-studies/job-scheduler.md)) | Hard | Exactly-one execution via leases, time-bucketed scanning, retries; see [Borg](../papers/borg.md) |
+| 64 | Design a distributed job scheduler ([case study](../case-studies/job-scheduler.md)) | Hard | One owner per run via leases and fencing, idempotent jobs (effectively-once), time-bucketed scanning, retries; see [Borg](../papers/borg.md) |
 | 65 | Design a web crawler ([case study](../case-studies/web-crawler.md)) | Medium | URL frontier with politeness, dedup with Bloom filters, DNS caching |
 | 66 | Design a distributed lock service | Hard | Consensus-backed leases, fencing tokens, session expiry; see [Chubby & ZooKeeper](../papers/chubby-zookeeper.md) |
 | 67 | Design a service discovery system | Medium | Registration and health, CP vs AP registry trade-off, client caching |

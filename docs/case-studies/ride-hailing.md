@@ -52,8 +52,8 @@ $$
 $$
 
 - Payload ~100 bytes (driver_id, lat, lng, heading, speed, accuracy, timestamp, status) → 25 MB/s ingest.
-- History for ETAs, fraud, receipts and disputes: 25 MB/s × 10^5 s ≈ **2.5 TB/day**, appended to a log and
-  then cold storage.
+- History for ETAs, fraud, receipts and disputes: 25 MB/s is the peak; averaged over the day (peak ≈ 2.5×
+  average) it is ~10 MB/s × 10^5 s ≈ **1 TB/day**, appended to a log and then cold storage.
 - The **live index is tiny**: 1M drivers × ~200 bytes ≈ **200 MB**. It fits on one machine. You shard it
   for write throughput, availability and locality — not for memory.
 
@@ -71,8 +71,9 @@ $$
 - Riders with the app open see nearby cars refreshing every ~5 s. If 5M riders have the app open at peak,
   that is **1M "nearby cars" reads/s** — larger than the write rate. These are approximate and cacheable per
   map cell for a second or two.
-- During trips, each party receives the other's location: 2 × active trips (say 1M at peak) every 4 s ≈ 500K
-  pushes/s over persistent connections.
+- During trips, each party receives the other's location. Active trips: 20M trips × ~20 min (pickup + ride)
+  / 1,440 min ≈ 280K on average, ~700K at peak (consistent with most, not all, of the 1M online drivers
+  being busy). 2 × 700K every 4 s ≈ **350K pushes/s** over persistent connections.
 
 !!! info "Two workloads, two consistency levels"
     Location: 250K writes/s, lossy is fine, last-write-wins, in memory. Dispatch: hundreds of transactions/s,
@@ -280,7 +281,9 @@ UPDATE driver_dispatch
 Equivalent mechanisms: DynamoDB conditional writes, etcd/ZooKeeper transactions, or routing all dispatch
 decisions for a driver to a single-threaded owner (an actor per driver, partitioned by `driver_id`) — the
 single-writer principle. The same pattern guards the trip side: a trip moves `MATCHING → DRIVER_ASSIGNED`
-only via a conditional write, so a late accept from a timed-out offer fails cleanly (`409 offer_expired`).
+only via a conditional write, and the accept CAS checks `offer_id = :offer AND offer_expires_at > now()`
+(not just the status), so a late accept from a timed-out offer fails cleanly (`409 offer_expired`) even if
+the sweeper has not yet released it.
 
 Why not use the geo index's status? Because it is eventually consistent and lossy by design. The geo index
 says who is *probably* available (for candidate generation); the dispatch state store decides who *is*. This

@@ -77,7 +77,8 @@ raw, ~135 TB usable at 70% fill):
 Storage wins by ~3x: you would run ~20 brokers mostly to hold old data that nobody reads. That
 observation motivates **tiered storage** (section 7.6): keep ~12 hours locally and the rest in object
 storage. Local storage drops to \( 300 \text{ TB/day} \times 0.5 = 150 \text{ TB} \), so network
-becomes the constraint again, and you run ~10–12 brokers (7 plus failure and rebalancing headroom).
+becomes the constraint again (segment uploads add ~1–2 GB/s of egress, so ~8 brokers' worth), and you
+run ~10–12 brokers (8 plus failure and rebalancing headroom).
 
 **Page cache.** Spreading peak writes of 6 GB/s over 12 brokers gives 0.5 GB/s per broker. With
 ~128 GB of page cache, each broker keeps the last ~4 minutes in memory. Consumers within 4 minutes of
@@ -196,8 +197,8 @@ waits until all **in-sync replicas** have fetched it before acknowledging when `
 
 **Read path.** A consumer asks the group coordinator which partitions it owns, fetches its committed
 offsets, then issues long-poll Fetch requests. The broker reads from the page cache (or disk) and ships
-bytes with `sendfile()` straight to the socket. Consumers may only read up to the **high watermark**: the
-offset that all in-sync replicas have. Optionally (rack-aware fetching), a consumer reads from the
+bytes with `sendfile()` straight to the socket. Consumers may only read below the **high watermark**:
+the boundary up to which all in-sync replicas have the data. Optionally (rack-aware fetching), a consumer reads from the
 follower in its own zone to save cross-zone transfer cost.
 
 ```mermaid
@@ -283,8 +284,8 @@ the leader using Fetch. The leader tracks for each replica its **log end offset 
 - **ISR (in-sync replicas):** replicas that have caught up to the leader's LEO within
   `replica.lag.time.max.ms` (30 s by default in recent versions). A replica that falls behind is removed;
   when it catches up it rejoins.
-- **High watermark (HW):** the highest offset replicated to every ISR member. Only offsets below HW are
-  "committed" and visible to consumers. A record above HW may disappear if the leader fails.
+- **High watermark (HW):** one past the last offset replicated to every ISR member (the next offset
+  to commit). Only offsets below HW are "committed" and visible to consumers. A record above HW may disappear if the leader fails.
 - **Why not majority quorum?** A Raft-style majority with RF=3 tolerates 1 failure. ISR with RF=3 and
   `min.insync.replicas=2` also tolerates 1 failure for writes, but a partition can keep serving from a
   single in-sync replica if two die (with `min.insync.replicas=1`), and leader election chooses from the ISR
@@ -344,6 +345,7 @@ sequenceDiagram
     M1->>GC: JoinGroup with owned partitions 0-5
     GC-->>M1: you are leader, members M1 M2
     M1->>GC: SyncGroup with plan M1 gets 0-2, M2 gets 3-5
+    M2->>GC: SyncGroup (follower, no plan)
     GC-->>M2: assignment 3-5
     M2->>GC: OffsetFetch for 3-5
     GC-->>M2: committed offsets 9120, 4410, 7781
@@ -478,7 +480,8 @@ latency-tolerant, high-volume pipelines. See [queues, pub/sub and logs](../build
     per-topic flush policies.
 
 ??? question "What is the high watermark and why can't consumers read past it?"
-    It is the highest offset replicated to all in-sync replicas. Records above it exist only on some
+    It is the boundary of the committed log: every offset below it has been replicated to all in-sync
+    replicas (the HW itself is the next offset to commit). Records at or above it exist only on some
     replicas and may be truncated if the leader fails and a follower without them becomes leader. If
     consumers read them, they could see records that later vanish, which breaks the log's immutability
     promise.

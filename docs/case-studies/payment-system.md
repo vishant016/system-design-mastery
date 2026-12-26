@@ -60,9 +60,9 @@ Peak ≈ 3× average = **600/s**; sale-day spikes at 10× = **2,000/s**. Each at
 (create, confirm, status reads) plus 2–3 PSP webhooks, so the API tier sees ~10K RPS at the worst peak.
 That is small for stateless services. The constraint is the ledger and the PSPs, not the web tier.
 
-**Ledger writes.** A captured marketplace payment produces one journal transaction with ~4 entries
-(debit buyer-funds clearing, credit seller payable, credit platform fee revenue, debit PSP fee expense
-and credit the clearing account). Authorizations, captures, refunds, fees and payouts add more journals. Say
+**Ledger writes.** A captured marketplace payment produces ~5 entries across two journals
+(debit PSP receivable, credit seller payable, credit platform fee revenue; then debit PSP fee expense
+and credit PSP receivable — see the worked example in section 7.4). Authorizations, captures, refunds, fees and payouts add more journals. Say
 ~6 entries per payment lifecycle:
 
 $$
@@ -410,9 +410,11 @@ HTTP 500 after the request was sent). The unknown case is where double charges a
 mark the attempt `unknown`, return `202 processing`, and let a **resolver** settle it:
 
 1. The resolver scans `unknown` attempts with exponential backoff (5 s, 30 s, 2 min, 10 min, …).
-2. It queries the PSP by our reference (or re-sends the same idempotent request, which returns the
-   stored outcome).
-3. If the PSP has no record after the dedup window, the authorization never happened; mark it failed.
+2. It queries the PSP by our reference (or, only while the PSP still retains the idempotency key,
+   typically 24 hours or more, re-sends the same idempotent request, which returns the stored outcome;
+   after the key expires a re-send would be a brand-new charge).
+3. If the PSP's status lookup has no record of the attempt once its reporting has caught up, the
+   authorization never happened; mark it failed.
 4. If it is still unknown after hours, a human queue picks it up, and the **settlement file** is the
    final arbiter (section 7.5).
 
@@ -475,7 +477,8 @@ both see $90 available and each withdraw $90. Options:
 
 === "Single relational primary"
     Simplest and strongly consistent. Row locks on account balances serialize conflicting postings.
-    Good to roughly 5K–10K journals/s. Plan the next step before you get there.
+    Good to roughly 1K–3K journals/s (each journal is ~3–5 entry inserts plus balance-row updates,
+    so that is already 5K–15K row writes/s). Plan the next step before you get there.
 
 === "Partition by account"
     Shard accounts across N databases. A journal touching accounts on two shards needs either a

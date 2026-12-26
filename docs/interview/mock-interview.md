@@ -370,7 +370,7 @@ downstream system with a hard capacity, I'd enforce a conservative local limit t
 **Interviewer:** What happens if the regional Redis for rate limiting goes down?
 
 **Candidate:** Fail open, with a safety net. The gateway falls back to an in-memory token bucket per
-instance, with the limit divided by the number of instances in the region. It's approximate, but it
+instance, with the region's share of the limit divided by the number of instances in the region. It's approximate, but it
 prevents a rate-limiter outage from becoming a creation outage. For redirect abuse protection, also
 fail open, since the redirect's availability target is 99.99% and the abuse limits are
 best-effort.
@@ -411,9 +411,11 @@ hot keys by orders of magnitude.
 
 The stream processor consumes from the log, partitioned by code, and aggregates into one-minute
 windows by country, referrer and device. Delivery is at-least-once, so a processor crash can
-double-count a window. Since the requirement is about 1% accuracy, I'd make the sink writes
-idempotent by writing each window's aggregate with a deterministic key, `(code, minute, dimension,
-partition, offset range)`, rather than incrementing. Replays overwrite instead of double-adding.
+double-count a window, and a doubled window blows well past the 1% accuracy budget. So I'd make
+the sink writes idempotent: because the log is partitioned by code, one processor owns each code's
+window, and it writes the window's full aggregate under a deterministic key, `(code, minute,
+dimension)`, rather than incrementing. A replay recomputes the same value from the same offsets and
+overwrites instead of double-adding.
 
 Aggregates are written to the analytics store per region. The stats API queries all three regions
 and merges, or we replicate aggregates to a single global analytics store. I'd replicate
@@ -632,7 +634,8 @@ without being cut off. Three changes would likely have moved this interview over
 ## Practice with this transcript
 
 - Redo the interview yourself without reading the candidate's answers, then compare.
-- Rewrite the rate-limiting section to fit in five minutes instead of seven.
+- Rewrite the rate-limiting section to fit in four minutes and end with your own time check
+  instead of an interviewer cut.
 - Write the 60-second SLO and cost section the candidate was missing.
 - Swap the twist: instead of editable destinations, the interviewer asks for **per-link click
   limits** ("this link stops working after 10,000 clicks"). How does that change the redirect
@@ -658,6 +661,7 @@ without being cut off. Three changes would likely have moved this interview over
     capacity-bound downstream system, a conservative local limit would be added.
 
 ??? question "How do idempotent window writes give effectively-once analytics on an at-least-once pipeline?"
-    Each window aggregate is written with a deterministic key derived from the code, window,
-    dimension and the input offset range. A replay after a crash recomputes the same aggregate
-    and overwrites it instead of incrementing, so duplicates don't inflate counts.
+    Each window aggregate is written with a deterministic key derived from the code, window and
+    dimension, and since the log is partitioned by code, a single processor computes each
+    window in full. A replay after a crash re-reads the same offsets, recomputes the same
+    aggregate and overwrites it instead of incrementing, so duplicates don't inflate counts.

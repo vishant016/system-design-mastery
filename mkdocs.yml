@@ -4,6 +4,10 @@ site_description: >-
   building blocks, distributed systems theory, 25 case studies, classic papers,
   real-world architectures, interview playbook and interactive labs.
 site_author: System Design Mastery
+site_url: https://vishant016.github.io/system-design-mastery/
+repo_url: https://github.com/vishant016/system-design-mastery
+repo_name: vishant016/system-design-mastery
+edit_uri: edit/main/docs/
 copyright: Built for learning. Content is original study material with links to primary sources.
 
 theme:

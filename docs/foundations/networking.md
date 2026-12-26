@@ -400,7 +400,7 @@ identifier in it) or migrated connections land on the wrong host.
 | US coast-to-coast RTT | ~60–80 ms |
 | Cross-continent / transoceanic RTT | ~70–150 ms (200+ ms for, e.g., India ↔ US East) |
 | Speed of light in fiber | ~200,000 km/s → ~1 ms RTT per 100 km of fiber path |
-| Cold HTTPS (TCP + TLS 1.3) before first response byte | 3 RTTs; HTTP/3: 2 RTTs; 0-RTT resumption: 1 RTT |
+| Cold HTTPS (TCP + TLS 1.3) before first response byte | 3 RTTs; HTTP/3: 2 RTTs; HTTP/3 with 0-RTT resumption: 1 RTT |
 | TLS 1.2 full handshake | 2 RTTs (vs 1 for TLS 1.3) |
 | Linux TCP initial cwnd | 10 segments ≈ 14.6 KB |
 | Linux TIME_WAIT | 60 s |
@@ -418,8 +418,9 @@ identifier in it) or migrated connections land on the wrong host.
 - **Ephemeral port / NAT port exhaustion.** Intermittent connect failures under load, often only from
   one AZ (the one behind the busiest NAT). Mitigation: pooling, more NAT IPs, VPC endpoints for cloud APIs.
 - **Idle-timeout mismatch.** The client reuses a connection the load balancer already closed → 502 or reset on
-  the first request after idle. Mitigation: client idle timeout < server idle timeout < LB idle timeout,
-  plus retrying idempotent requests on connection-reset errors.
+  the first request after idle. Mitigation: on every hop the caller must give up on an idle connection
+  before the callee does, so client idle timeout < LB idle timeout < backend keep-alive timeout, plus
+  retrying idempotent requests on connection-reset errors.
 - **Retry storms through layers.** A client, a proxy and a service each retry 3× → 27× amplification
   at the bottom. Retry at one layer, with budgets. See [Resilience Patterns](../patterns/resilience.md).
 - **MTU black holes.** A path with a smaller MTU drops large packets, and ICMP "fragmentation needed"

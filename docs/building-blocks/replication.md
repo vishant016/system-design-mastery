@@ -77,8 +77,8 @@ operation. This page is about getting the failover path right.
     reconciled. Constraints such as uniqueness and "balance ≥ 0" cannot be enforced globally
     without coordination.
 
-    **Examples:** multi-region active-active setups with MySQL Group Replication in multi-primary
-    mode, Postgres BDR-style extensions, CouchDB, DynamoDB global tables (last-writer-wins
+    **Examples:** multi-region active-active setups with bidirectional MySQL replication,
+    Postgres BDR-style extensions, CouchDB, DynamoDB global tables (last-writer-wins
     across regions), and offline-first clients (each device is a leader). Collaborative editors
     are the extreme case.
 

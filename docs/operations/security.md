@@ -664,8 +664,8 @@ Sample questions:
     If a permission is revoked and then new content is added, a check evaluated against a stale
     replica might still grant the revoked user access to the new content. Zanzibar returns a zookie
     (a consistency token encoding a timestamp) when content is modified; later checks for that
-    content are evaluated at a snapshot at least as fresh as the zookie, so the revocation is always
-    seen before the new content is protected.
+    content are evaluated at a snapshot at least as fresh as the zookie, so any check on the new
+    content always sees the revocation that preceded it.
 
 ??? question "Pool, silo or bridge for a B2B SaaS with 5,000 small customers and 10 banks?"
     Typically bridge in a tiered way: pool the small customers on shared infrastructure with strong

@@ -300,13 +300,11 @@ through: replicate the log, not the pages.
    through "old AND new" quorums (as Raft's joint consensus does) so changes never block I/O.
 
 !!! tip "Principal's lens"
-    Aurora is an argument about where to put complexity. It moves redo processing, backup, repair and
-    page materialization into a shared, multi-tenant storage service run by a specialist team, so the
-    database engine and every customer get simpler. That is the platform bet: centralize hard
-    problems once. The costs are new failure coupling (many databases share a storage fleet, so its
-    bugs have a huge blast radius, which is why cells, careful deployment and AZ isolation matter so
-    much), and new economics (I/O is now a metered network service). When you propose disaggregation,
-    present both: the efficiency and operability gains, and the blast-radius and cost-model changes.
+    Aurora is an argument about where to put complexity: redo processing, backup, repair and page
+    materialization move into a shared storage service run by specialists, so every database gets
+    simpler. The costs are failure coupling (many databases share one storage fleet, so its bugs have
+    a huge blast radius) and new economics (I/O becomes a metered network service). When you propose
+    disaggregation, present both the gains and these changes.
 
 ## Where it shows up in interviews
 
@@ -318,13 +316,10 @@ through: replicate the log, not the pages.
   zones?" Derive from overlap (\( W + R > N \), \( 2W > N \)) and from the failure model. Contrast
   with leaderless quorums in [Dynamo](dynamo.md) and Paxos-replicated storage in
   [Spanner](spanner.md).
-- **Designing storage systems:** the [key-value store](../case-studies/key-value-store.md) and
-  [object store](../case-studies/object-store.md) case studies benefit from Aurora's segment sizing and
-  repair-time argument.
-- **Cloud-native architecture discussions:** separation of compute and storage, read replicas sharing
-  storage, fast failover, and the trade-off of cross-AZ commit latency. Connect to
-  [multi-region and cell-based architecture](../patterns/multi-region-cells.md) for what changes across
-  regions.
+- **Storage system designs** such as the [key-value store](../case-studies/key-value-store.md) and
+  [object store](../case-studies/object-store.md) benefit from the segment-size and repair-time
+  argument; for cross-region concerns see
+  [multi-region and cell-based architecture](../patterns/multi-region-cells.md).
 
 ## Check yourself
 

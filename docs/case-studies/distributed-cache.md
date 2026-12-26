@@ -76,7 +76,7 @@ A one-point drop in hit ratio doubles database load. That is why **cold starts, 
 are the real design problems**, and why the cache's availability is part of the database's availability.
 
 **Hot key.** A celebrity profile read 300K times per second at 1 KB is 300 MB/s (2.4 Gbps) and 300K ops/s
-on one shard: 4x what that node can serve. Hashing does not help; the key lives on one node.
+on one shard: roughly 3x what a ~100K ops/s node can serve, on top of its normal load. Hashing does not help; the key lives on one node.
 
 ## 4. API design
 
@@ -459,7 +459,8 @@ See [caching](../building-blocks/caching.md) for the general patterns and
     token, and the reader's set with an invalid token is rejected. Versioned CAS sets are an alternative.
 
 ??? question "What happens when a cache node in a 100-node cluster dies?"
-    1% of keys miss. With replicas, a replica is promoted within seconds (detection timeout plus election),
+    1% of keys miss. With replicas, a replica is promoted within seconds to tens of seconds (detection
+    timeout, e.g. Redis Cluster's `cluster-node-timeout` of 15 s by default, plus election),
     and the miss spike is small. Without replicas, those requests go to the database (1% of 5M = 50K/s
     extra, which may be the whole DB's headroom) until a gutter pool or replacement warms. Size the
     database for at least one node's misses, or have replicas.

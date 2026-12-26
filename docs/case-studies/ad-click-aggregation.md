@@ -73,10 +73,12 @@ item), but **a false positive here silently drops a real click**, which is an un
 filters only as a fast "definitely new" pre-check in front of exact state, never as the final answer.
 See [Probabilistic Data Structures](../building-blocks/probabilistic.md).
 
-**Aggregate rows.** At most 600K clicks per minute at peak, so at most that many `(ad, minute, dims)`
-rows. Assume ~300K distinct rows per minute on average: \(300\text{K} \times 1{,}440 \approx 4.3 \times 10^8\)
-rows/day. At ~50 B per row in a columnar store, about 20 GB/day at minute granularity, or ~2 TB for
-90 days. Hourly rollups are ~60x smaller.
+**Aggregate rows.** ~600K clicks per minute on average (3M at peak), so at most that many
+`(ad, minute, dims)` rows per minute. Many clicks share a row, so assume ~300K distinct rows per minute
+on average: \(300\text{K} \times 1{,}440 \approx 4.3 \times 10^8\) rows/day. At ~50 B per row in a
+columnar store, about 20 GB/day at minute granularity, or ~2 TB for 90 days. Hourly rollups are
+several times smaller (up to 60x for ads that get a click every minute; less for the long tail, whose
+rows do not merge).
 
 **Query load.** ~100K advertisers, dashboards auto-refreshing, plus internal reporting: ~1K QPS at peak
 against the OLAP store, with p99 < 1 s.

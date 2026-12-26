@@ -51,7 +51,7 @@ anti-spam internals.
 - Pages: 5 × 10^10. Average extracted text ~10 KB (HTML is larger; markup, scripts and boilerplate are stripped).
 - Raw text: 5 × 10^10 × 10 KB = **500 TB**.
 - Inverted index: postings with delta-encoded doc ids, term frequencies and positions compress to roughly
-  25–50% of raw text → **~150–250 TB**. Call it 200 TB.
+  25–50% of raw text → **~125–250 TB**. Call it 200 TB.
 - Document store (compressed text for snippets, plus per-doc features): ~200 TB.
 - Per serving replica of the full index: ~400 TB. Much of it is on SSD with hot postings in RAM.
 
@@ -380,7 +380,7 @@ See [caching](../building-blocks/caching.md) and the [cache eviction lab](../lab
 | A few leaf replicas slow (GC, disk) | Query latency tail | Per-replica latency | Hedged requests, probation, deadlines with partial results |
 | Whole shard unavailable (all replicas) | Small recall loss | Coverage metric per query | Return partial results with flag; replicas across failure domains |
 | Bad index version published | Relevance collapse or crashes | Pre-publish validation, canary leaves, relevance probes | Versioned shards, staged rollout, instant rollback to previous version |
-| Query of death (pathological query crashes leaves) | Cascading crash across all shards | Crash correlation with query | Run on canary leaves first, blacklist the query fingerprint, leaf-side resource limits |
+| Query of death (pathological query crashes leaves) | Cascading crash across all shards | Crash correlation with query | Run on canary leaves first, blocklist the query fingerprint, leaf-side resource limits |
 | Result cache cold after restart | Load spike on leaves | Cache hit ratio | Warm from logs, stagger restarts, keep capacity headroom |
 | Crawler falls behind | Stale results | Freshness metrics per tier | Prioritize recrawl by change rate and importance |
 | Link spam inflates PageRank | Spam ranks high | Spam classifiers, rater evaluations | Demote link farms, discount suspicious links, manual actions |

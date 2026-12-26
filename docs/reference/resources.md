@@ -78,7 +78,7 @@ These are where you learn how real systems behave under load and failure.
 | [Jepsen analyses](https://jepsen.io/analyses) | Kyle Kingsbury's tests of what databases actually guarantee under network partitions and clock faults. The best antidote to marketing claims about [consistency](../distributed/consistency-models.md). |
 | [High Scalability](https://highscalability.com/) | Long-running collection of architecture write-ups of real systems. Older posts are a useful history of how today's patterns emerged. |
 | [Papers We Love](https://github.com/papers-we-love/papers-we-love) | A community-curated repository of important computer science papers, organized by topic. |
-| [The Paper Trail reading list](https://www.the-paper-trail.org/page/reading-list) | Henry Robinson's distributed systems reading list, ordered to build understanding step by step. |
+| [The Paper Trail reading list](https://www.the-paper-trail.org/page/reading-list) | Henry Robinson's reading list of distributed systems, storage engine and database papers, grouped by topic. |
 | [All Things Distributed](https://www.allthingsdistributed.com/) | Werner Vogels (Amazon CTO) on architecture at Amazon; home of the original Dynamo paper PDF. |
 | [Martin Fowler](https://martinfowler.com/) | Clear definitions of architecture patterns (strangler fig, CQRS, event sourcing) and the distributed systems pattern catalog. |
 | [Dan Luu](https://danluu.com/) | Data-driven essays on latency, hardware, postmortems and how systems fail in practice. |

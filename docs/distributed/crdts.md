@@ -192,7 +192,9 @@ every element a **unique, immutable identifier** and express inserts relative to
 
 **RGA** (replicated growable array) as an example:
 
-- Each character gets an id `(counter, replica_id)`, ordered by counter, then replica id.
+- Each character gets an id `(counter, replica_id)`, ordered by counter, then replica id. The counter
+  is a Lamport timestamp (greater than any id the replica has seen), so an insert always has a larger
+  id than the elements that existed when it was made.
 - An insert says "insert this character after the element with id X".
 - When two replicas insert after the same X concurrently, the one with the greater id goes first,
   a deterministic rule all replicas apply identically.

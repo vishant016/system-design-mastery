@@ -362,7 +362,9 @@ contracts differ.
 
 **Compute.** Load testing shows one 4-vCPU instance meets the p99 SLO at 500 RPS; plan at 60%, so
 300 RPS each. Peak needs 9,000 / 300 = 30 instances; zone redundancy makes it 30 × 1.5 = 45.
-Off-peak (3,000 RPS) needs 10 × 1.5 = 15. Over the day the fleet averages about 25 instances:
+Keep a warm floor of 15 instances (the 3,000 RPS daily average needs 10, × 1.5 for zone
+redundancy) so the overnight trough never scales below it. Because the autoscaler scales out early
+and scales in slowly, assume the fleet averages about 25 instances over the day:
 25 × 730 h ≈ 18,250 instance-hours per month.
 
 | Item | Calculation | Monthly cost |

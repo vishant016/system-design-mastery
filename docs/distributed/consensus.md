@@ -51,7 +51,10 @@ FLP does not mean consensus is impossible in practice. It means you must give up
 - **Partial synchrony:** assume the network is *eventually* timely. Paxos and Raft are always safe and
   make progress once delays settle. This is what everyone does.
 - **Randomization:** protocols like Ben-Or terminate with probability 1.
-- **Failure detectors:** abstract oracles that eventually suspect only crashed processes.
+- **Unreliable failure detectors** (Chandra and Toueg): oracles that may wrongly suspect live
+  processes but are eventually accurate enough; consensus with a majority of correct processes needs
+  only that crashed processes are eventually suspected and some correct process is eventually never
+  suspected.
 
 The practical lesson: a consensus system can stall (no leader, no progress) during network turbulence,
 and tuning timeouts is how you trade false failovers against slow recovery.
@@ -235,7 +238,9 @@ majority of C_old and a separate majority of C_new could both elect leaders. Raf
 **joint consensus**: the leader first commits a transitional configuration C_old,new in which every
 decision needs separate majorities of *both* C_old and C_new, then commits C_new. Ongaro's
 dissertation later recommends a simpler scheme: change **one server at a time**, because majorities
-of configurations that differ by a single server always overlap. Production systems also add new
+of configurations that differ by a single server always overlap. (A subtle safety bug in the original
+single-server scheme, reported by Ongaro in 2015, is fixed by forbidding a new leader from proposing a
+configuration change until it has committed an entry from its own term.) Production systems also add new
 servers as non-voting **learners** first, so a fresh node catches up on the log before it counts
 toward quorum. Adding a voter before it has caught up can stall commits.
 
@@ -266,7 +271,7 @@ partitioned away may not know it has been deposed, and could serve stale data.
 | Read path | How it works | Cost | Safe? |
 |---|---|---|---|
 | Log read | Put the read through the log like a write | Full quorum write latency, log growth | Linearizable |
-| ReadIndex | Leader records its commit index, confirms it is still leader with one heartbeat round to a majority, waits until it has applied up to that index, then serves locally | One quorum round trip, no disk write | Linearizable |
+| ReadIndex | Leader (once it has committed an entry in its current term, e.g. its no-op) records its commit index, confirms it is still leader with one heartbeat round to a majority, waits until it has applied up to that index, then serves locally | One quorum round trip, no disk write | Linearizable |
 | Lease read | Leader assumes no other leader can exist until its lease (shorter than the election timeout) expires, and serves locally without a round trip | Zero extra round trips | Linearizable only if clock drift is bounded and processes do not pause unexpectedly |
 | Follower read with ReadIndex | Follower asks the leader for the current commit index, waits until applied, serves | One RTT to leader, offloads read CPU | Linearizable |
 | Stale follower read | Follower serves whatever it has | Local | Not linearizable; often bounded-staleness |
@@ -351,7 +356,7 @@ election timeouts of seconds.
 | Log holes | Allowed (slots decided independently) | Not allowed (contiguous log) | Not allowed | N/A |
 | Write latency | 1 RTT to majority (steady state) | 1 RTT to majority | 1 RTT to majority | 1 RTT to W replicas |
 | Linearizable? | Yes | Yes | Writes yes, reads need `sync` | No |
-| Used by | Chubby, Spanner, Megastore | etcd, Consul, CockroachDB, TiKV, KRaft | ZooKeeper | Cassandra, Riak, DynamoDB storage nodes (with Paxos internally for leaders) |
+| Used by | Chubby, Spanner, Megastore | etcd, Consul, CockroachDB, TiKV, KRaft | ZooKeeper | Cassandra, Riak, ScyllaDB (not Amazon DynamoDB, which despite the name replicates each partition with a Multi-Paxos leader) |
 
 The deeper research view (Howard and Mortier, *Paxos vs Raft: Have we reached consensus on
 distributed consensus?*) is that Raft and Multi-Paxos differ mostly in how leader election is

@@ -40,7 +40,7 @@ build it. Pair this page with [latency numbers](latency-numbers.md); try the
 
 Also handy: 2^16 = 65,536 (ports, small IDs); 2^32 ≈ 4.3 billion (32-bit IDs and IPv4 run out
 here); 2^64 ≈ 1.8 × 10^19 (64-bit IDs effectively never run out). The difference between 2^10 and
-10^3 is 2.4%, and it compounds to ~13% at 2^60 — irrelevant for estimates.
+10^3 is 2.4%, and it compounds to ~15% at 2^60 — irrelevant for estimates.
 
 ### Standard constants (used on every page of this site)
 
@@ -60,8 +60,9 @@ here); 2^64 ≈ 1.8 × 10^19 (64-bit IDs effectively never run out). The differe
 | Cached key-value server | ~10K–100K simple RPS |
 | Relational primary | ~5K–20K writes/s; tens of thousands of simple reads/s |
 
-Using 10^5 instead of 86,400 inflates per-second rates by ~14%, which is acceptable and makes mental
-arithmetic trivial. If you want to be conservative, it errs in the safe direction for averages.
+Using 10^5 instead of 86,400 understates per-second rates by ~14% (10 RPS instead of ~11.6 per million
+requests/day), which is acceptable and makes mental arithmetic trivial. Because it errs low, round
+loads up and let the 2–3x peak factor absorb the difference when you size capacity.
 
 ### Typical object sizes
 
@@ -221,7 +222,7 @@ average delivered bitrate of 2.5 Mbps. Keep everything.
   average**, **12–18 Tbps at peak**.
 - Even at a heavily discounted, illustrative $0.005/GB: 7.5 × 10^7 GB/day × $0.005 ≈ **$375K/day**.
 
-**So what?** Egress is ~250x the ingress and dominates both architecture and cost. This is why large
+**So what?** Egress is ~750x the upload ingress (6 Tbps vs 8 Gbps) and dominates both architecture and cost. This is why large
 video platforms build their own CDN and place caches inside ISP networks (Netflix's
 [Open Connect](https://openconnect.netflix.com/) is the public example), and why codec efficiency
 (each 20% bitrate saving is 20% of the largest bill) is a strategic investment. See the
@@ -339,8 +340,8 @@ assumption, then plan capacity from telemetry.
 
 ## In the real world
 
-- Google's SRE book chapter on [demand forecasting and capacity planning](https://sre.google/sre-book/software-engineering-in-sre/)
-  describes Auxon, an intent-based capacity planning tool — estimation formalized at fleet scale.
+- The [Software Engineering in SRE](https://sre.google/sre-book/software-engineering-in-sre/) chapter of
+  Google's SRE book describes Auxon, an intent-based capacity planning tool — estimation formalized at fleet scale.
 - Facebook's [Gorilla paper (VLDB 2015)](http://www.vldb.org/pvldb/vol8/p1816-teller.pdf) shows how a
   compression estimate (16 bytes to ~1.4 bytes per sample) made an in-memory time-series database
   feasible.

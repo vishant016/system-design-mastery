@@ -327,8 +327,8 @@ if the row is not found, which covers replication lag for read-your-writes) → 
   partitioning metadata by `paste_id` hash only past ~100x.
 - **Failures:** object storage slow → serve from cache/CDN, fail writes fast with a retryable error;
   primary down → automatic failover (writes unavailable ~30 s, reads continue from replicas); cache
-  down → origin load rises 10x (300 → 3K RPS) — the DB and object store can absorb that, which is worth
-  verifying.
+  down → origin load rises ~10x at a 90% hit rate (~30 → ~300 RPS at peak, more if a viral paste
+  misses the CDN) — the DB and object store can absorb that, which is worth verifying.
 - **SLOs:** read availability 99.9% and p99 < 200 ms measured at the load balancer; write success 99.9%.
 - **Summary:** stateless API, metadata in Postgres, content in object storage, CDN for immutable reads,
   random IDs for privacy, lazy-plus-sweeper expiry. The main trade-offs: two-hop reads hidden by caching,

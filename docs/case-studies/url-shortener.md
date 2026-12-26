@@ -248,14 +248,16 @@ collision handling and predictability.
 
 === "Hash the URL"
 
-    Compute `SHA-256(long_url + salt)`, take the first ~42 bits, base62-encode to 7 characters.
+    Compute `SHA-256(long_url + salt)`, reduce it modulo \( 62^7 \) (about 41.7 bits), and
+    base62-encode the result to 7 characters.
     Insert with put-if-absent; on collision, change the salt (or append a counter) and retry.
 
     - Pros: no shared state, any node can mint a code; deterministic per input if you want dedup.
     - Cons: collisions grow as the table fills. The probability that a *new* key collides is about
       the fill ratio \( n / 62^7 \). After 10 years, \( 3.65 \times 10^{11} / 3.5 \times 10^{12} \approx 10\% \)
       of first attempts collide, and each collision costs an extra round trip to the store. Truncating
-      a hash also throws away the hash's uniformity guarantees you would otherwise rely on.
+      a hash to ~42 bits keeps its output uniform but throws away its collision resistance: by the
+      birthday bound, collisions start appearing after only a few million links.
 
 === "Counter + base62"
 
@@ -284,7 +286,7 @@ collision handling and predictability.
 `n` (in a 41-bit domain, \( 2^{41} \approx 2.2 \times 10^{12} \), which fits in 7 base62 characters and
 covers about 60 years at our rate), and pass it through a small format-preserving permutation, such as
 a 4-round [Feistel network](https://en.wikipedia.org/wiki/Feistel_cipher) with a secret key, over that
-41-bit domain. A permutation is a bijection: distinct inputs give distinct outputs, so you keep the
+41-bit domain (41 is odd, so use an unbalanced 20/21-bit split). A permutation is a bijection: distinct inputs give distinct outputs, so you keep the
 counter's "no collisions, no retries" property while the output looks random. Without the key, an
 attacker cannot predict neighbors.
 

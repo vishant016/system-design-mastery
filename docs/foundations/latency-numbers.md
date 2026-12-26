@@ -3,7 +3,7 @@
 !!! abstract "In one minute"
     Every design decision is a bet on where time goes. A memory reference costs about 100 ns, an
     NVMe random read about 20–100 µs, a round trip inside a datacenter about 0.5 ms, and a round
-    trip across a continent 70–150 ms: each step is roughly **100–1,000x** the one before it. These
+    trip across a continent 70–150 ms: each step is roughly **10–1,000x** the one before it. These
     ratios, not the exact values, explain why we cache, batch, colocate, replicate asynchronously
     across regions and avoid chatty protocols. Memorize the orders of magnitude, know which ones
     changed in the last fifteen years (SSDs, networks) and which ones never will (the speed of light).
@@ -55,7 +55,7 @@ ranges.
 | Send 1 KB over a 10 Gbps link (serialization only) | ~1 µs | 1 Gbps: ~10 µs; 100 Gbps: ~0.1 µs |
 | Thread context switch | ~1–5 µs | Plus cache pollution afterward |
 | Read 4 KB randomly from NVMe SSD | ~20–100 µs | Cloud network-attached block storage: ~0.5–2 ms |
-| Read 1 MB sequentially from memory | ~10–50 µs | Single core; depends on memory bandwidth |
+| Read 1 MB sequentially from memory | ~30–100 µs | Single core at ~10–30 GB/s; depends on memory bandwidth |
 | Round trip within a rack (kernel TCP) | ~10–50 µs | RDMA/kernel-bypass: a few µs |
 | Round trip within a datacenter / zone | ~0.2–0.5 ms | Use **0.5 ms** in estimates |
 | Read 1 MB sequentially from NVMe SSD | ~0.15–0.3 ms | At ~3–7 GB/s |
@@ -82,7 +82,7 @@ matter, and they are not reciprocals once you add parallelism.
 
 | Resource | Approximate throughput | What it means |
 |---|---|---|
-| Memory bandwidth, one core | ~10–30 GB/s | Scanning 1 GB in memory takes ~50–100 ms on one core |
+| Memory bandwidth, one core | ~10–30 GB/s | Scanning 1 GB in memory takes ~35–100 ms on one core |
 | Memory bandwidth, whole socket (DDR5) | ~150–400 GB/s | Shared by all cores; memory-bound code stops scaling |
 | NVMe SSD sequential read (PCIe 4.0/5.0) | ~3–14 GB/s per drive | A few drives saturate a 100 GbE NIC |
 | NVMe SSD random 4 KB reads | ~500K–1.5M IOPS per drive (at high queue depth) | At queue depth 1, ~10K–50K IOPS: latency-bound |
@@ -159,7 +159,8 @@ flowchart LR
     HDD --> WAN["Another continent<br/>~70-150 ms RTT"]
 ```
 
-Each arrow is roughly a 10x–1,000x step. Good designs keep the hot path on the left side of this
+The big jumps (cache → DRAM → NVMe → datacenter → another continent) are each roughly 10x–1,000x;
+the zone and HDD steps sit within a few x of the datacenter round trip. Good designs keep the hot path on the left side of this
 chain and push work rightward only when they must.
 
 ## How it works under the hood
