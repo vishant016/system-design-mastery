@@ -1,0 +1,256 @@
+site_name: System Design Mastery
+site_description: >-
+  A principal-architect-grade, hands-on curriculum for system design: foundations,
+  building blocks, distributed systems theory, 25 case studies, classic papers,
+  real-world architectures, interview playbook and interactive labs.
+site_author: System Design Mastery
+copyright: Built for learning. Content is original study material with links to primary sources.
+
+theme:
+  name: material
+  language: en
+  icon:
+    logo: material/sitemap
+    repo: fontawesome/brands/github
+  favicon: assets/favicon.svg
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - navigation.tracking
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.tabs.link
+    - content.tooltips
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: deep orange
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: deep orange
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  font:
+    text: Inter
+    code: JetBrains Mono
+
+plugins:
+  - search
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+  - pymdownx.arithmatex:
+      generic: true
+      inline_syntax: [round]
+      block_syntax: [dollar, square]
+  - pymdownx.betterem
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.smartsymbols
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+
+extra_css:
+  - stylesheets/extra.css
+  - stylesheets/labs.css
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
+  - javascripts/labs/common.js
+  - javascripts/labs/consistent-hashing.js
+  - javascripts/labs/estimation-calculator.js
+  - javascripts/labs/availability.js
+  - javascripts/labs/queueing.js
+  - javascripts/labs/load-balancer.js
+  - javascripts/labs/rate-limiter.js
+  - javascripts/labs/cache-eviction.js
+  - javascripts/labs/quorum.js
+  - javascripts/labs/raft.js
+  - javascripts/labs/bloom-filter.js
+  - javascripts/practice/flashcards.js
+  - javascripts/practice/progress.js
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Home: index.md
+  - Start Here:
+      - start/index.md
+      - Learning Roadmap: start/roadmap.md
+      - The Design Framework: start/framework.md
+  - Foundations:
+      - foundations/index.md
+      - Latency Numbers: foundations/latency-numbers.md
+      - Back-of-the-Envelope Estimation: foundations/estimation.md
+      - Availability, SLIs, SLOs & SLAs: foundations/availability-slos.md
+      - Networking for Architects: foundations/networking.md
+      - API Design: foundations/api-design.md
+      - Concurrency & Queueing Theory: foundations/concurrency-queueing.md
+  - Building Blocks:
+      - building-blocks/index.md
+      - Load Balancing: building-blocks/load-balancing.md
+      - CDN & Edge: building-blocks/cdn.md
+      - Caching: building-blocks/caching.md
+      - Relational Databases & Storage Engines: building-blocks/databases-relational.md
+      - NoSQL Databases: building-blocks/databases-nosql.md
+      - Replication: building-blocks/replication.md
+      - Partitioning & Consistent Hashing: building-blocks/partitioning.md
+      - Queues, Pub/Sub & Logs: building-blocks/messaging.md
+      - Search & Inverted Indexes: building-blocks/search.md
+      - Object & Blob Storage: building-blocks/object-storage.md
+      - Rate Limiting: building-blocks/rate-limiting.md
+      - Unique ID Generation: building-blocks/id-generation.md
+      - Probabilistic Data Structures: building-blocks/probabilistic.md
+      - API Gateway, Service Discovery & Mesh: building-blocks/gateway-discovery.md
+  - Distributed Systems:
+      - distributed/index.md
+      - CAP & PACELC: distributed/cap-pacelc.md
+      - Consistency Models: distributed/consistency-models.md
+      - Time, Clocks & Ordering: distributed/time-clocks.md
+      - Consensus (Paxos, Raft): distributed/consensus.md
+      - Distributed Transactions: distributed/distributed-transactions.md
+      - Failure Modes & Detection: distributed/failure-modes.md
+      - CRDTs & Conflict Resolution: distributed/crdts.md
+  - Patterns:
+      - patterns/index.md
+      - Monoliths, Microservices & DDD: patterns/microservices.md
+      - Event-Driven, CQRS & Event Sourcing: patterns/event-driven.md
+      - Resilience Patterns: patterns/resilience.md
+      - Multi-Region & Cell-Based Architecture: patterns/multi-region-cells.md
+      - Data Pipelines (Batch & Streaming): patterns/data-pipelines.md
+  - Operations:
+      - operations/index.md
+      - Observability: operations/observability.md
+      - SRE Practices: operations/sre.md
+      - Deployment & Release Engineering: operations/deployment.md
+      - Capacity, Performance & Cost: operations/capacity-cost.md
+      - Security Architecture: operations/security.md
+  - Case Studies:
+      - case-studies/index.md
+      - Classics:
+          - URL Shortener: case-studies/url-shortener.md
+          - Distributed Rate Limiter: case-studies/rate-limiter.md
+          - Key-Value Store: case-studies/key-value-store.md
+          - Unique ID Generator: case-studies/unique-id-generator.md
+          - Web Crawler: case-studies/web-crawler.md
+          - Notification System: case-studies/notification-system.md
+          - News Feed: case-studies/news-feed.md
+          - Chat System: case-studies/chat-system.md
+      - Media & Content:
+          - Video Streaming Platform: case-studies/video-streaming.md
+          - File Sync & Storage: case-studies/file-sync.md
+          - Search Autocomplete: case-studies/typeahead.md
+          - Web Search Engine: case-studies/search-engine.md
+          - Collaborative Editor: case-studies/collaborative-editor.md
+      - Location & Marketplace:
+          - Ride Hailing: case-studies/ride-hailing.md
+          - Proximity Service: case-studies/proximity-service.md
+          - Ticket Booking: case-studies/ticket-booking.md
+          - Payment System: case-studies/payment-system.md
+      - Infrastructure:
+          - Distributed Message Queue: case-studies/distributed-message-queue.md
+          - Metrics & Monitoring: case-studies/metrics-monitoring.md
+          - Distributed Cache: case-studies/distributed-cache.md
+          - Object Store (S3-like): case-studies/object-store.md
+          - Distributed Job Scheduler: case-studies/job-scheduler.md
+      - Data & AI:
+          - Leaderboard & Top-K: case-studies/leaderboard-top-k.md
+          - Ad Click Aggregation: case-studies/ad-click-aggregation.md
+          - LLM Inference Platform: case-studies/llm-serving.md
+  - Papers:
+      - papers/index.md
+      - GFS & MapReduce: papers/gfs-mapreduce.md
+      - Bigtable: papers/bigtable.md
+      - Dynamo: papers/dynamo.md
+      - Cassandra: papers/cassandra.md
+      - Spanner: papers/spanner.md
+      - Kafka: papers/kafka.md
+      - Chubby & ZooKeeper: papers/chubby-zookeeper.md
+      - Borg: papers/borg.md
+      - TAO & Memcache at Facebook: papers/tao-memcache.md
+      - Aurora: papers/aurora.md
+  - Real World:
+      - real-world/index.md
+      - Netflix: real-world/netflix.md
+      - Uber: real-world/uber.md
+      - Discord: real-world/discord.md
+      - Stripe: real-world/stripe.md
+      - Amazon Builders' Library: real-world/amazon.md
+      - Shopify: real-world/shopify.md
+      - WhatsApp: real-world/whatsapp.md
+      - Figma: real-world/figma.md
+      - Slack: real-world/slack.md
+  - Interview:
+      - interview/index.md
+      - The 45-Minute Playbook: interview/playbook.md
+      - Signals by Level: interview/level-signals.md
+      - Trade-off Cheat Sheet: interview/tradeoffs-cheatsheet.md
+      - Common Mistakes: interview/common-mistakes.md
+      - Question Bank: interview/question-bank.md
+      - Mock Interview Transcript: interview/mock-interview.md
+      - Thinking Like a Staff+ Architect: interview/staff-principal.md
+  - Labs:
+      - labs/index.md
+      - Consistent Hashing: labs/consistent-hashing.md
+      - Estimation Calculator: labs/estimation-calculator.md
+      - Availability Calculator: labs/availability.md
+      - Queueing & Latency: labs/queueing.md
+      - Load Balancer Algorithms: labs/load-balancer.md
+      - Rate Limiter Algorithms: labs/rate-limiter.md
+      - Cache Eviction: labs/cache-eviction.md
+      - Quorum Explorer: labs/quorum.md
+      - Raft Leader Election: labs/raft.md
+      - Bloom Filter: labs/bloom-filter.md
+  - Practice:
+      - practice/index.md
+      - Flashcards: practice/flashcards.md
+      - Progress Tracker: practice/progress.md
+  - Reference:
+      - reference/index.md
+      - Glossary: reference/glossary.md
+      - Resources: reference/resources.md
+      - One-Page Cheat Sheet: reference/cheatsheet.md

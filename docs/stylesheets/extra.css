@@ -1,0 +1,16 @@
+:root { --md-text-font: "Inter"; }
+.md-typeset h1 { font-weight: 800; letter-spacing: -0.02em; }
+.md-typeset h2 { font-weight: 700; border-bottom: 1px solid var(--md-default-fg-color--lightest); padding-bottom: 0.2em; }
+.md-typeset table:not([class]) { font-size: 0.72rem; }
+.md-typeset table:not([class]) th { white-space: nowrap; }
+.md-typeset .mermaid { text-align: center; margin: 1.2em 0; }
+.md-typeset .grid.cards > ul > li { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.md-typeset .grid.cards > ul > li:hover { transform: translateY(-2px); }
+.sd-hero { padding: 1.5rem 0 0.5rem; }
+.sd-hero h1 { font-size: 2.3rem; margin-bottom: 0.3rem; }
+.sd-hero p.sd-tagline { font-size: 0.95rem; opacity: 0.85; max-width: 46rem; }
+.sd-badges { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.8rem 0 1rem; }
+.sd-badges span {
+  font-size: 0.65rem; padding: 0.15rem 0.6rem; border-radius: 999px;
+  border: 1px solid var(--md-primary-fg-color); color: var(--md-primary-fg-color);
+}

@@ -1,0 +1,342 @@
+# Case Studies
+
+!!! abstract "In one minute"
+    Twenty-five end-to-end designs, each written as the answer a strong senior candidate would give in
+    a 45-minute interview, plus the layer a principal architect adds on top: migration paths, cost,
+    blast radius, and the decisions that are expensive to reverse. Every case study follows the same
+    eleven-step skeleton, so after a few you will be able to run the skeleton on a problem you have
+    never seen. Do not read them like blog posts. Attempt each one yourself first, then compare.
+
+## How to use these case studies
+
+Reading a polished design gives you the feeling of understanding without the ability to produce one.
+The skill an interviewer tests is generative: given a vague prompt, can you choose what matters, size
+it, and defend a design under pressure? You only build that by struggling first.
+
+Use this loop for every case study:
+
+1. **Attempt it cold for 45 minutes.** Set a timer. Use a blank page or whiteboard and follow
+   [the design framework](../start/framework.md): clarify, requirements, estimates, API, data model,
+   high-level diagram, two deep dives, failure modes. Say your reasoning out loud; it feels strange
+   and it is exactly what the interview requires.
+2. **Write down the three decisions you were least sure about.** These are your learning targets.
+3. **Read the case study.** Compare section by section. Where you diverged, decide whether your
+   choice was wrong or just different. Many choices are legitimately different; the test is
+   whether you named the trade-off.
+4. **Read the linked building-block pages** for any mechanism you could not explain from first
+   principles (for example, why a token bucket needs atomic read-modify-write, or why a quorum of
+   `R + W > N` gives read-your-writes only under certain failure conditions).
+5. **Answer the interview follow-ups without peeking**, then expand the answers.
+6. **Re-attempt the problem one week later** in 30 minutes. Spaced repetition is what converts a
+   design you have read into a design you own. Track this on the
+   [progress tracker](../practice/progress.md).
+
+!!! tip "What each case study gives you"
+    - A **clarification script**: the questions worth asking and the assumptions to state.
+    - **Estimates with the arithmetic shown**, using the shared constants from
+      [back-of-the-envelope estimation](../foundations/estimation.md) (1 day ≈ 10^5 s, peak ≈ 2–3x
+      average).
+    - **Diagrams**: an architecture flowchart and at least one sequence diagram.
+    - **Deep dives** where options are compared in a table and a decision is made, with the
+      condition under which you would switch.
+    - A **failure-mode table** (failure, impact, detection, mitigation).
+    - A **Principal's lens** box: what separates a staff/principal answer from a senior one.
+    - **Interview follow-ups** with collapsible answers.
+
+## Suggested order
+
+If you are new to system design interviews, start with the **Classics** in order: they introduce the
+building blocks (hashing, caching, queues, quorums, fan-out, persistent connections) that every later
+case study reuses. After that, pick sections by the roles you are targeting: infrastructure roles
+lean on the **Infrastructure** set, product roles on **Media & Content** and **Location &
+Marketplace**, and ML-platform roles on **Data & AI**.
+
+A good four-week plan for someone with a job:
+
+| Week | Case studies | Focus skill |
+|---|---|---|
+| 1 | URL shortener, unique ID generator, rate limiter, key-value store | Estimation, key design, partitioning, quorums |
+| 2 | Notification system, news feed, chat system, web crawler | Fan-out, queues, persistent connections, politeness |
+| 3 | Two from Media & Content, two from Location & Marketplace | Blob pipelines, geo-indexing, correctness under contention |
+| 4 | Two from Infrastructure, two from Data & AI, then mock interviews | Platform thinking, streaming aggregation, GPU economics |
+
+## Difficulty and topic matrix
+
+Difficulty reflects how much a typical 45-minute interview expects you to cover well, not how hard the
+real system is to build (all of them are hard at scale). "Where it shows up" describes the kind of
+company where the problem *type* is common; no claim is made about any specific company's question
+bank.
+
+| Case study | Difficulty | Key concepts tested | Where the problem type commonly shows up |
+|---|---|---|---|
+| [URL shortener](url-shortener.md) | Easy | Key generation, base62, read-heavy caching, 301 vs 302, TTL cleanup | Almost everywhere; common as a first or screening design round |
+| [Distributed rate limiter](rate-limiter.md) | Medium | Token bucket vs sliding window, atomic counters in Redis, fail-open, multi-region | API platforms, cloud providers, payments and developer-tool companies |
+| [Key-value store](key-value-store.md) | Hard | Consistent hashing, N/R/W quorums, hinted handoff, vector clocks, LSM trees, gossip | Infrastructure and database teams at large tech companies |
+| [Unique ID generator](unique-id-generator.md) | Easy | Snowflake layout, clock skew, worker-ID leasing, ordering guarantees | Common warm-up or sub-problem at large consumer tech companies |
+| [Web crawler](web-crawler.md) | Medium | URL frontier, politeness, dedup with Bloom filters and SimHash, recrawl scheduling | Search, ads and data-platform companies |
+| [Notification system](notification-system.md) | Medium | Multi-channel fan-out, preferences, idempotency, provider failover, scheduling | Consumer apps, marketplaces, fintech |
+| [News feed](news-feed.md) | Medium | Fan-out on write vs read, celebrity problem, ranking pipeline, cursor pagination | Social and content platforms; very common at large consumer tech companies |
+| [Chat system](chat-system.md) | Hard | WebSocket gateways, session registry, per-conversation ordering, presence, E2EE | Messaging, collaboration and social companies |
+| [Video streaming platform](video-streaming.md) | Hard | Upload pipeline, transcoding DAG, adaptive bitrate, CDN strategy | Media and streaming companies, large consumer platforms |
+| [File sync and storage](file-sync.md) | Hard | Chunking, content-addressed dedup, metadata vs blob split, sync conflicts | Productivity and cloud storage companies |
+| [Search autocomplete](typeahead.md) | Medium | Tries, top-K precomputation, latency budget, freshness vs cost | Search, e-commerce and consumer apps |
+| [Web search engine](search-engine.md) | Hard | Inverted index, sharding by document vs term, ranking, serving tree | Search and large consumer tech companies |
+| [Collaborative editor](collaborative-editor.md) | Hard | OT vs CRDTs, presence, document sessions, offline edits | Productivity and design-tool companies |
+| [Ride hailing](ride-hailing.md) | Hard | Geo-indexing, location ingestion, matching, state machines, surge | Mobility, delivery and logistics companies |
+| [Proximity service](proximity-service.md) | Medium | Geohash, quadtrees, S2 cells, read-heavy geo queries | Local search, maps, delivery and travel companies |
+| [Ticket booking](ticket-booking.md) | Medium | Inventory holds, contention on hot events, idempotency, virtual waiting rooms | Travel, ticketing and e-commerce companies |
+| [Payment system](payment-system.md) | Hard | Idempotency keys, double-entry ledger, reconciliation, exactly-once effects | Fintech, payments and e-commerce companies |
+| [Distributed message queue](distributed-message-queue.md) | Hard | Partitioned log, replication and ISR, consumer groups, delivery semantics | Infrastructure and cloud companies |
+| [Metrics and monitoring](metrics-monitoring.md) | Medium | Time-series storage, downsampling, cardinality control, alerting pipeline | Infrastructure, observability and cloud companies |
+| [Distributed cache](distributed-cache.md) | Medium | Sharding, replication, eviction, hot keys, cache stampede | Almost everywhere; common for backend and infra roles |
+| [Object store (S3-like)](object-store.md) | Hard | Metadata service, erasure coding, durability math, multipart upload | Cloud providers and storage teams |
+| [Distributed job scheduler](job-scheduler.md) | Medium | Leasing, exactly-once-ish execution, time wheels, retries, fairness | Infrastructure, data-platform and SaaS companies |
+| [Leaderboard and top-K](leaderboard-top-k.md) | Medium | Sorted sets, count-min sketch, approximate vs exact top-K, windowing | Gaming, social and analytics companies |
+| [Ad click aggregation](ad-click-aggregation.md) | Hard | Stream processing, windowing, exactly-once, late data, reconciliation | Ads, analytics and large consumer tech companies |
+| [LLM inference platform](llm-serving.md) | Hard | GPU scheduling, batching, KV cache, token streaming, cost per token | AI labs, cloud providers and companies shipping AI features |
+
+!!! note "Calibrating difficulty to level"
+    The same prompt is asked at every level; the bar moves. A mid-level candidate passes the URL
+    shortener with a clean high-level design. A senior candidate is expected to drive the deep dives
+    without prompting. A staff or principal candidate is expected to frame the problem in business
+    terms, size the cost, propose a phased rollout and say which decisions are one-way doors. See
+    [signals by level](../interview/level-signals.md).
+
+## Classics
+
+<div class="grid cards" markdown>
+
+-   :material-link-variant:{ .lg .middle } **URL Shortener**
+
+    ---
+
+    Key generation strategies, base62, redirects and analytics, hot-link caching, abuse defense.
+
+    [:octicons-arrow-right-24: Read](url-shortener.md)
+
+-   :material-speedometer:{ .lg .middle } **Distributed Rate Limiter**
+
+    ---
+
+    Algorithms, Redis with Lua, local plus global limits, fail-open vs fail-closed, sub-millisecond budget.
+
+    [:octicons-arrow-right-24: Read](rate-limiter.md)
+
+-   :material-database:{ .lg .middle } **Key-Value Store**
+
+    ---
+
+    A Dynamo-style store: consistent hashing, quorums, hinted handoff, vector clocks, LSM storage.
+
+    [:octicons-arrow-right-24: Read](key-value-store.md)
+
+-   :material-identifier:{ .lg .middle } **Unique ID Generator**
+
+    ---
+
+    64-bit time-ordered IDs without coordination; worker leasing and clock rollback handling.
+
+    [:octicons-arrow-right-24: Read](unique-id-generator.md)
+
+-   :material-spider-web:{ .lg .middle } **Web Crawler**
+
+    ---
+
+    A billion pages a month: URL frontier, politeness, dedup, recrawl scheduling, spider traps.
+
+    [:octicons-arrow-right-24: Read](web-crawler.md)
+
+-   :material-bell-ring:{ .lg .middle } **Notification System**
+
+    ---
+
+    Push, SMS, email and in-app with preferences, idempotency, provider failover and campaigns.
+
+    [:octicons-arrow-right-24: Read](notification-system.md)
+
+-   :material-newspaper-variant-multiple:{ .lg .middle } **News Feed**
+
+    ---
+
+    Fan-out on write vs read, the celebrity problem, ranking pipeline and cursor pagination.
+
+    [:octicons-arrow-right-24: Read](news-feed.md)
+
+-   :material-chat:{ .lg .middle } **Chat System**
+
+    ---
+
+    WebSocket gateways, per-conversation ordering, multi-device delivery, presence and E2EE.
+
+    [:octicons-arrow-right-24: Read](chat-system.md)
+
+</div>
+
+## Media & Content
+
+<div class="grid cards" markdown>
+
+-   :material-play-box:{ .lg .middle } **Video Streaming Platform**
+
+    ---
+
+    Upload and transcoding pipeline, adaptive bitrate streaming and CDN economics.
+
+    [:octicons-arrow-right-24: Read](video-streaming.md)
+
+-   :material-folder-sync:{ .lg .middle } **File Sync & Storage**
+
+    ---
+
+    Chunking, content-addressed dedup, metadata service and conflict handling across devices.
+
+    [:octicons-arrow-right-24: Read](file-sync.md)
+
+-   :material-form-textbox:{ .lg .middle } **Search Autocomplete**
+
+    ---
+
+    Prefix lookups in tens of milliseconds, top-K precomputation and freshness trade-offs.
+
+    [:octicons-arrow-right-24: Read](typeahead.md)
+
+-   :material-magnify:{ .lg .middle } **Web Search Engine**
+
+    ---
+
+    Inverted indexes, sharding strategies, ranking and the serving tree.
+
+    [:octicons-arrow-right-24: Read](search-engine.md)
+
+-   :material-file-document-edit:{ .lg .middle } **Collaborative Editor**
+
+    ---
+
+    Operational transformation vs CRDTs, document sessions, presence and offline edits.
+
+    [:octicons-arrow-right-24: Read](collaborative-editor.md)
+
+</div>
+
+## Location & Marketplace
+
+<div class="grid cards" markdown>
+
+-   :material-car:{ .lg .middle } **Ride Hailing**
+
+    ---
+
+    Location ingestion, geo-indexing, matching, trip state machines and surge pricing.
+
+    [:octicons-arrow-right-24: Read](ride-hailing.md)
+
+-   :material-map-marker-radius:{ .lg .middle } **Proximity Service**
+
+    ---
+
+    Geohash, quadtrees and S2 cells for "what is near me" at read-heavy scale.
+
+    [:octicons-arrow-right-24: Read](proximity-service.md)
+
+-   :material-ticket:{ .lg .middle } **Ticket Booking**
+
+    ---
+
+    Seat holds, hot-event contention, idempotent checkout and virtual waiting rooms.
+
+    [:octicons-arrow-right-24: Read](ticket-booking.md)
+
+-   :material-credit-card-outline:{ .lg .middle } **Payment System**
+
+    ---
+
+    Idempotency, double-entry ledgers, PSP integration and reconciliation.
+
+    [:octicons-arrow-right-24: Read](payment-system.md)
+
+</div>
+
+## Infrastructure
+
+<div class="grid cards" markdown>
+
+-   :material-tray-full:{ .lg .middle } **Distributed Message Queue**
+
+    ---
+
+    A Kafka-like partitioned log: replication, consumer groups and delivery semantics.
+
+    [:octicons-arrow-right-24: Read](distributed-message-queue.md)
+
+-   :material-chart-line:{ .lg .middle } **Metrics & Monitoring**
+
+    ---
+
+    Time-series ingestion and storage, downsampling, cardinality and alerting.
+
+    [:octicons-arrow-right-24: Read](metrics-monitoring.md)
+
+-   :material-memory:{ .lg .middle } **Distributed Cache**
+
+    ---
+
+    Sharding, replication, eviction, hot keys and stampede protection.
+
+    [:octicons-arrow-right-24: Read](distributed-cache.md)
+
+-   :material-bucket:{ .lg .middle } **Object Store (S3-like)**
+
+    ---
+
+    Metadata service, erasure coding, durability math and multipart uploads.
+
+    [:octicons-arrow-right-24: Read](object-store.md)
+
+-   :material-calendar-clock:{ .lg .middle } **Distributed Job Scheduler**
+
+    ---
+
+    Leases, retries, time wheels, fairness and at-least-once execution.
+
+    [:octicons-arrow-right-24: Read](job-scheduler.md)
+
+</div>
+
+## Data & AI
+
+<div class="grid cards" markdown>
+
+-   :material-trophy:{ .lg .middle } **Leaderboard & Top-K**
+
+    ---
+
+    Sorted sets, approximate heavy hitters, windowed rankings at scale.
+
+    [:octicons-arrow-right-24: Read](leaderboard-top-k.md)
+
+-   :material-cursor-default-click:{ .lg .middle } **Ad Click Aggregation**
+
+    ---
+
+    Streaming aggregation with exactly-once results, late events and reconciliation.
+
+    [:octicons-arrow-right-24: Read](ad-click-aggregation.md)
+
+-   :material-robot:{ .lg .middle } **LLM Inference Platform**
+
+    ---
+
+    GPU scheduling, continuous batching, KV cache management and token streaming.
+
+    [:octicons-arrow-right-24: Read](llm-serving.md)
+
+</div>
+
+## Before you start
+
+- Read [the design framework](../start/framework.md) and [the 45-minute playbook](../interview/playbook.md);
+  every case study follows that structure.
+- Keep the [estimation calculator](../labs/estimation-calculator.md) and
+  [latency numbers](../foundations/latency-numbers.md) open while you practice.
+- After each attempt, scan [common mistakes](../interview/common-mistakes.md) and check whether you
+  made any of them.
