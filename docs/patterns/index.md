@@ -6,8 +6,10 @@
     load, consistency, latency, money). This section covers the five pattern families that show up in
     nearly every large system: how you split a system into services, how services talk through events,
     how they survive each other's failures, how they survive the loss of a whole region, and how data
-    flows from transactional systems into analytics. Learn each one as "what problem it solves, what it
-    costs, and the signal that tells you it is time."
+    flows from transactional systems into analytics. Two further pages cover how SaaS platforms isolate
+    many customers on shared infrastructure, and when serverless and edge compute beat long-running
+    services. Learn each one as "what problem it solves, what it costs, and the signal that tells you
+    it is time."
 
 ## Why this section matters
 
@@ -56,6 +58,10 @@ the mechanism and the cost.
 | One bad deploy or noisy tenant hurts every customer | One big shared fleet | Cell-based architecture, shuffle sharding | [Multi-Region & Cells](multi-region-cells.md) |
 | Analytics queries slow down the production database | OLTP and OLAP on the same store | CDC into a lake/warehouse | [Data Pipelines](data-pipelines.md) |
 | Dashboards are hours stale; the business wants minutes | Batch-only pipeline | Stream processing with event-time windows | [Data Pipelines](data-pipelines.md) |
+| One customer's data showed up in another customer's account | Tenant isolation enforced only in application code | Tenant context from auth, row-level security, tenant-scoped keys | [Multi-Tenancy](multi-tenancy.md) |
+| One large customer degrades every other customer | Pooled resources without per-tenant limits | Per-tenant quotas, fair scheduling, dedicated cells for whales | [Multi-Tenancy](multi-tenancy.md) |
+| Paying for servers that sit idle most of the day | Always-on capacity for spiky or low traffic | Serverless functions with queues, scale to zero | [Serverless & Edge](serverless-edge.md) |
+| Global users wait on cross-ocean round trips for simple logic | All request handling in one region | Edge functions for stateless request shaping | [Serverless & Edge](serverless-edge.md) |
 
 ## Suggested reading order
 
@@ -65,7 +71,9 @@ those services cooperate without tight coupling. [Resilience](resilience.md) is 
 interview-relevant page here: almost every case study ends with "what happens when X is slow?".
 [Multi-Region & Cells](multi-region-cells.md) scales the resilience ideas from a process to a
 datacenter. [Data Pipelines](data-pipelines.md) closes the loop on what happens to all those events
-afterwards.
+afterwards. [Multi-Tenancy](multi-tenancy.md) applies isolation and cells to SaaS customers, and
+[Serverless & Edge](serverless-edge.md) covers the compute model at both ends of the spectrum, from
+scale-to-zero functions to code running in CDN locations.
 
 Before this section, make sure you are comfortable with
 [replication](../building-blocks/replication.md), [messaging](../building-blocks/messaging.md) and
@@ -118,6 +126,24 @@ constantly.
     lakehouse table formats, Parquet, backfills.
 
     [:octicons-arrow-right-24: Read](data-pipelines.md)
+
+-   :material-domain:{ .lg .middle } **Multi-Tenancy (SaaS Architecture)**
+
+    ---
+
+    Silo, pool and bridge models, tenant isolation per layer, row-level security, noisy neighbors,
+    whale tenants, tenant moves, deletion and per-tenant keys.
+
+    [:octicons-arrow-right-24: Read](multi-tenancy.md)
+
+-   :material-cloud-outline:{ .lg .middle } **Serverless & Edge Computing**
+
+    ---
+
+    Functions as a service, cold starts, concurrency limits, cost break-even versus containers,
+    durable workflows, edge isolates and data consistency at the edge.
+
+    [:octicons-arrow-right-24: Read](serverless-edge.md)
 
 </div>
 

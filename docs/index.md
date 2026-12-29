@@ -13,8 +13,8 @@ the building blocks, the trade-offs, the failure modes, and the judgment. Built 
 dangerous in a design review and calm in a system design interview.</p>
 
 <div class="sd-badges">
-<span>110+ pages</span><span>25 case studies</span><span>10 classic papers</span>
-<span>9 real-world architectures</span><span>10 interactive labs</span><span>Spaced-repetition flashcards</span>
+<span>140+ pages</span><span>37 case studies</span><span>14 classic papers</span>
+<span>12 real-world architectures</span><span>13 interactive labs</span><span>260+ spaced-repetition flashcards</span>
 </div>
 
 [Start here :material-arrow-right:](start/index.md){ .md-button .md-button--primary }
@@ -61,7 +61,8 @@ flowchart LR
     ---
 
     Load balancers, CDNs, caches, relational and NoSQL stores, replication, partitioning,
-    messaging, search, object storage, rate limiting, IDs, sketches, gateways.
+    messaging, search, object storage, rate limiting, IDs, sketches, gateways, geospatial
+    indexes, distributed locks.
 
     [:octicons-arrow-right-24: Building blocks](building-blocks/index.md)
 
@@ -79,7 +80,7 @@ flowchart LR
     ---
 
     Microservices and DDD, event-driven design, resilience patterns, multi-region and cells,
-    data pipelines.
+    data pipelines, multi-tenancy, serverless and edge.
 
     [:octicons-arrow-right-24: Patterns](patterns/index.md)
 
@@ -95,7 +96,7 @@ flowchart LR
 
     ---
 
-    25 end-to-end designs, from URL shorteners to payment systems and LLM inference platforms,
+    37 end-to-end designs, from URL shorteners to stock exchanges, payment systems and RAG platforms,
     each with estimates, APIs, data models, deep dives and failure tables.
 
     [:octicons-arrow-right-24: Case studies](case-studies/index.md)
@@ -105,7 +106,7 @@ flowchart LR
     ---
 
     GFS, MapReduce, Bigtable, Dynamo, Cassandra, Spanner, Kafka, Chubby, ZooKeeper, Borg,
-    TAO, Aurora: what they solved and the lessons you can reuse.
+    TAO, Aurora, Raft, Percolator, Dremel, Zanzibar: what they solved and the lessons you can reuse.
 
     [:octicons-arrow-right-24: Papers](papers/index.md)
 
@@ -113,7 +114,8 @@ flowchart LR
 
     ---
 
-    How Netflix, Uber, Discord, Stripe, Amazon, Shopify, WhatsApp, Figma and Slack built
+    How Netflix, Uber, Discord, Stripe, Amazon, Shopify, WhatsApp, Figma, Slack, LinkedIn,
+    Airbnb and Cloudflare built
     their systems, from their own engineering write-ups.
 
     [:octicons-arrow-right-24: Real world](real-world/index.md)
@@ -132,7 +134,7 @@ flowchart LR
     ---
 
     Interactive simulations: consistent hashing, queueing, load balancing, rate limiters,
-    cache eviction, quorums, Raft, Bloom filters and more.
+    cache eviction, quorums, Raft, Bloom filters, retry storms, geohashes, logical clocks and more.
 
     [:octicons-arrow-right-24: Play with the labs](labs/index.md)
 

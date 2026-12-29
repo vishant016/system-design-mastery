@@ -25,6 +25,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      - name: Progress tracker matches nav
+        run: python scripts/sync_progress_pages.py --check
       - run: mkdocs build --strict
       - uses: actions/upload-pages-artifact@v4
         if: github.event_name != 'pull_request'

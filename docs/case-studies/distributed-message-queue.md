@@ -508,7 +508,7 @@ latency-tolerant, high-volume pipelines. See [queues, pub/sub and logs](../build
 ## References
 
 - Kreps, Narkhede, Rao — [Kafka: a Distributed Messaging System for Log Processing (NetDB 2011)](https://notes.stephenholiday.com/Kafka.pdf)
-- Jay Kreps — [The Log: What every software engineer should know about real-time data's unifying abstraction](https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying)
+- Jay Kreps — [The Log: What every software engineer should know about real-time data's unifying abstraction](https://web.archive.org/web/2023/https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying)
 - Apache Kafka documentation — [Design section](https://kafka.apache.org/documentation/#design)
 - [KIP-500: Replace ZooKeeper with a self-managed metadata quorum](https://cwiki.apache.org/confluence/display/KAFKA/KIP-500%3A+Replace+ZooKeeper+with+a+Self-Managed+Metadata+Quorum)
 - [KIP-98: Exactly once delivery and transactional messaging](https://cwiki.apache.org/confluence/display/KAFKA/KIP-98+-+Exactly+Once+Delivery+and+Transactional+Messaging)

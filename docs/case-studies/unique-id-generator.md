@@ -172,7 +172,7 @@ the next holder of this worker ID knows where it left off.
 | [MongoDB ObjectId](https://www.mongodb.com/docs/manual/reference/method/ObjectId/) | 96 bits | Seconds | None | High | Not 64-bit; second granularity |
 | Snowflake (41/10/12) | 64 bits | Yes (ms, k-sorted) | Only at startup (worker ID) | 4M/s per worker | Clock dependency; worker ID management |
 | [Sonyflake](https://github.com/sony/sonyflake) (39-bit time in 10 ms units, 8-bit sequence, 16-bit machine) | 64 bits | Yes (10 ms) | Startup only | ~25.6K/s per worker | Lower per-worker rate, more workers |
-| [Instagram style](https://instagram-engineering.com/sharding-ids-at-instagram-1cf5a71e5a5c) (time + logical shard + sequence, generated in the database) | 64 bits | Yes | None beyond the DB write itself | Per shard | Ties IDs to the database's logical shard |
+| [Instagram style](https://medium.com/instagram-engineering/sharding-ids-at-instagram-1cf5a71e5a5c) (time + logical shard + sequence, generated in the database) | 64 bits | Yes | None beyond the DB write itself | Per shard | Ties IDs to the database's logical shard |
 
 **Decision: Snowflake layout as an embedded library**, because it is the only option meeting all four
 requirements (64-bit, time-ordered, 10K+/s per node, no hot-path coordination). The UUIDv7 family is the
@@ -408,7 +408,7 @@ the conditions, not just the happy path:
 
 - [Twitter Snowflake (archived repository)](https://github.com/twitter-archive/snowflake) and the original
   [announcement post](https://blog.twitter.com/engineering/en_us/a/2010/announcing-snowflake).
-- [Instagram Engineering: Sharding & IDs at Instagram](https://instagram-engineering.com/sharding-ids-at-instagram-1cf5a71e5a5c)
+- [Instagram Engineering: Sharding & IDs at Instagram](https://medium.com/instagram-engineering/sharding-ids-at-instagram-1cf5a71e5a5c)
   — 64-bit IDs generated in PostgreSQL with a logical shard component.
 - [Sonyflake](https://github.com/sony/sonyflake) — a Snowflake variant with a different bit allocation.
 - [RFC 9562: Universally Unique IDentifiers (UUIDs)](https://www.rfc-editor.org/rfc/rfc9562) — defines

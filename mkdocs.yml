@@ -111,6 +111,9 @@ extra_javascript:
   - javascripts/labs/quorum.js
   - javascripts/labs/raft.js
   - javascripts/labs/bloom-filter.js
+  - javascripts/labs/retry-storm.js
+  - javascripts/labs/geohash.js
+  - javascripts/labs/logical-clocks.js
   - javascripts/practice/flashcards.js
   - javascripts/practice/progress.js
 
@@ -150,6 +153,8 @@ nav:
       - Unique ID Generation: building-blocks/id-generation.md
       - Probabilistic Data Structures: building-blocks/probabilistic.md
       - API Gateway, Service Discovery & Mesh: building-blocks/gateway-discovery.md
+      - Geospatial Indexing: building-blocks/geospatial.md
+      - Distributed Locks & Leases: building-blocks/distributed-locks.md
   - Distributed Systems:
       - distributed/index.md
       - CAP & PACELC: distributed/cap-pacelc.md
@@ -166,6 +171,8 @@ nav:
       - Resilience Patterns: patterns/resilience.md
       - Multi-Region & Cell-Based Architecture: patterns/multi-region-cells.md
       - Data Pipelines (Batch & Streaming): patterns/data-pipelines.md
+      - Multi-Tenancy (SaaS Architecture): patterns/multi-tenancy.md
+      - Serverless & Edge Computing: patterns/serverless-edge.md
   - Operations:
       - operations/index.md
       - Observability: operations/observability.md
@@ -190,21 +197,34 @@ nav:
           - Search Autocomplete: case-studies/typeahead.md
           - Web Search Engine: case-studies/search-engine.md
           - Collaborative Editor: case-studies/collaborative-editor.md
+          - Live Streaming & Live Comments: case-studies/live-streaming.md
+          - Photo Sharing (Instagram-like): case-studies/photo-sharing.md
+          - Email Service: case-studies/email-service.md
       - Location & Marketplace:
           - Ride Hailing: case-studies/ride-hailing.md
           - Proximity Service: case-studies/proximity-service.md
+          - Maps & Navigation: case-studies/maps-navigation.md
+          - Food Delivery: case-studies/food-delivery.md
           - Ticket Booking: case-studies/ticket-booking.md
+          - E-commerce Checkout & Inventory: case-studies/ecommerce-checkout.md
+      - Finance & Trading:
           - Payment System: case-studies/payment-system.md
+          - Digital Wallet: case-studies/digital-wallet.md
+          - Stock Exchange: case-studies/stock-exchange.md
       - Infrastructure:
           - Distributed Message Queue: case-studies/distributed-message-queue.md
           - Metrics & Monitoring: case-studies/metrics-monitoring.md
           - Distributed Cache: case-studies/distributed-cache.md
           - Object Store (S3-like): case-studies/object-store.md
           - Distributed Job Scheduler: case-studies/job-scheduler.md
+          - Feature Flags & Config Service: case-studies/feature-flags.md
+          - CI/CD Platform: case-studies/ci-cd-platform.md
       - Data & AI:
           - Leaderboard & Top-K: case-studies/leaderboard-top-k.md
           - Ad Click Aggregation: case-studies/ad-click-aggregation.md
           - LLM Inference Platform: case-studies/llm-serving.md
+          - Recommendation System: case-studies/recommendation-system.md
+          - RAG & Vector Search Platform: case-studies/rag-platform.md
   - Papers:
       - papers/index.md
       - GFS & MapReduce: papers/gfs-mapreduce.md
@@ -217,6 +237,10 @@ nav:
       - Borg: papers/borg.md
       - TAO & Memcache at Facebook: papers/tao-memcache.md
       - Aurora: papers/aurora.md
+      - Raft: papers/raft.md
+      - Percolator: papers/percolator.md
+      - Dremel: papers/dremel.md
+      - Zanzibar: papers/zanzibar.md
   - Real World:
       - real-world/index.md
       - Netflix: real-world/netflix.md
@@ -228,6 +252,9 @@ nav:
       - WhatsApp: real-world/whatsapp.md
       - Figma: real-world/figma.md
       - Slack: real-world/slack.md
+      - LinkedIn: real-world/linkedin.md
+      - Airbnb: real-world/airbnb.md
+      - Cloudflare: real-world/cloudflare.md
   - Interview:
       - interview/index.md
       - The 45-Minute Playbook: interview/playbook.md
@@ -249,6 +276,9 @@ nav:
       - Quorum Explorer: labs/quorum.md
       - Raft Leader Election: labs/raft.md
       - Bloom Filter: labs/bloom-filter.md
+      - Retry Storms & Circuit Breakers: labs/retry-storm.md
+      - Geohash Explorer: labs/geohash.md
+      - Logical Clocks: labs/logical-clocks.md
   - Practice:
       - practice/index.md
       - Flashcards: practice/flashcards.md

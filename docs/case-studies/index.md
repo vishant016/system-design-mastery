@@ -1,7 +1,7 @@
 # Case Studies
 
 !!! abstract "In one minute"
-    Twenty-five end-to-end designs, each written as the answer a strong senior candidate would give in
+    Thirty-seven end-to-end designs, each written as the answer a strong senior candidate would give in
     a 45-minute interview, plus the layer a principal architect adds on top: migration paths, cost,
     blast radius, and the decisions that are expensive to reverse. Every case study follows the same
     eleven-step skeleton, so after a few you will be able to run the skeleton on a problem you have
@@ -49,7 +49,7 @@ If you are new to system design interviews, start with the **Classics** in order
 building blocks (hashing, caching, queues, quorums, fan-out, persistent connections) that every later
 case study reuses. After that, pick sections by the roles you are targeting: infrastructure roles
 lean on the **Infrastructure** set, product roles on **Media & Content** and **Location &
-Marketplace**, and ML-platform roles on **Data & AI**.
+Marketplace**, fintech roles on **Finance & Trading**, and ML-platform roles on **Data & AI**.
 
 A good four-week plan for someone with a job:
 
@@ -57,7 +57,7 @@ A good four-week plan for someone with a job:
 |---|---|---|
 | 1 | URL shortener, unique ID generator, rate limiter, key-value store | Estimation, key design, partitioning, quorums |
 | 2 | Notification system, news feed, chat system, web crawler | Fan-out, queues, persistent connections, politeness |
-| 3 | Two from Media & Content, two from Location & Marketplace | Blob pipelines, geo-indexing, correctness under contention |
+| 3 | Two from Media & Content, two from Location & Marketplace, one from Finance & Trading | Blob pipelines, geo-indexing, correctness under contention, ledgers |
 | 4 | Two from Infrastructure, two from Data & AI, then mock interviews | Platform thinking, streaming aggregation, GPU economics |
 
 ## Difficulty and topic matrix
@@ -82,18 +82,30 @@ bank.
 | [Search autocomplete](typeahead.md) | Medium | Tries, top-K precomputation, latency budget, freshness vs cost | Search, e-commerce and consumer apps |
 | [Web search engine](search-engine.md) | Hard | Inverted index, sharding by document vs term, ranking, serving tree | Search and large consumer tech companies |
 | [Collaborative editor](collaborative-editor.md) | Hard | OT vs CRDTs, presence, document sessions, offline edits | Productivity and design-tool companies |
+| [Live streaming and live comments](live-streaming.md) | Hard | Real-time transcoding, LL-HLS latency tiers, segment request coalescing, layered pub/sub fan-out, comment sampling, ingest failover | Streaming, gaming and social platforms; live features in consumer apps |
+| [Photo sharing (Instagram-like)](photo-sharing.md) | Medium | Presigned uploads, async image pipeline, content-addressed media, signed CDN URLs, sharded counters, 24-hour TTL stories | Social and content platforms; very common at large consumer tech companies |
+| [Email service (Gmail-like)](email-service.md) | Hard | SMTP ingress, SPF/DKIM/DMARC, abuse pipeline, per-user partitioning, immutable bodies with mutable labels, search and sync, sender reputation | Large consumer tech, productivity and communications companies |
 | [Ride hailing](ride-hailing.md) | Hard | Geo-indexing, location ingestion, matching, state machines, surge | Mobility, delivery and logistics companies |
 | [Proximity service](proximity-service.md) | Medium | Geohash, quadtrees, S2 cells, read-heavy geo queries | Local search, maps, delivery and travel companies |
+| [Maps and navigation](maps-navigation.md) | Hard | Vector tile pyramid, contraction hierarchies and CRP, probe-to-speed traffic pipeline, ETAs, rerouting, offline maps | Maps, mobility, delivery and logistics companies |
+| [Food delivery](food-delivery.md) | Hard | Three-party order state machine, dispatch and batching, prep-time and ETA prediction, payments and payouts, dinner-peak capacity | Delivery, mobility and marketplace companies |
 | [Ticket booking](ticket-booking.md) | Medium | Inventory holds, contention on hot events, idempotency, virtual waiting rooms | Travel, ticketing and e-commerce companies |
+| [E-commerce checkout and inventory](ecommerce-checkout.md) | Hard | Reservation timing, never-oversell on a hot SKU, order saga, idempotent order creation, price consistency, flash-sale isolation | E-commerce, retail and marketplace companies |
 | [Payment system](payment-system.md) | Hard | Idempotency keys, double-entry ledger, reconciliation, exactly-once effects | Fintech, payments and e-commerce companies |
+| [Digital wallet](digital-wallet.md) | Hard | Partitioned double-entry ledger, cross-partition transfer sagas, event sourcing, hot accounts, reconciliation | Fintech, payments and super-app companies |
+| [Stock exchange](stock-exchange.md) | Hard | Order book, price-time priority, single-threaded deterministic matching, sequencer and journal, hot standby, market data fan-out | Trading firms, exchanges and fintech; also infra teams that value low-latency design |
 | [Distributed message queue](distributed-message-queue.md) | Hard | Partitioned log, replication and ISR, consumer groups, delivery semantics | Infrastructure and cloud companies |
 | [Metrics and monitoring](metrics-monitoring.md) | Medium | Time-series storage, downsampling, cardinality control, alerting pipeline | Infrastructure, observability and cloud companies |
 | [Distributed cache](distributed-cache.md) | Medium | Sharding, replication, eviction, hot keys, cache stampede | Almost everywhere; common for backend and infra roles |
 | [Object store (S3-like)](object-store.md) | Hard | Metadata service, erasure coding, durability math, multipart upload | Cloud providers and storage teams |
 | [Distributed job scheduler](job-scheduler.md) | Medium | Leasing, exactly-once-ish execution, time wheels, retries, fairness | Infrastructure, data-platform and SaaS companies |
+| [Feature flags and config service](feature-flags.md) | Medium | Local SDK evaluation, SSE streaming with polling fallback, deterministic percentage bucketing, staged config rollout, kill switches, last-known-good | Platform and developer-tool companies; infra roles almost everywhere |
+| [CI/CD platform](ci-cd-platform.md) | Hard | Idempotent webhook ingestion, DAG scheduling, fair share and leases, untrusted-code isolation, cache poisoning, deploy approvals and locks | Developer-tool, cloud and platform-engineering teams |
 | [Leaderboard and top-K](leaderboard-top-k.md) | Medium | Sorted sets, count-min sketch, approximate vs exact top-K, windowing | Gaming, social and analytics companies |
 | [Ad click aggregation](ad-click-aggregation.md) | Hard | Stream processing, windowing, exactly-once, late data, reconciliation | Ads, analytics and large consumer tech companies |
 | [LLM inference platform](llm-serving.md) | Hard | GPU scheduling, batching, KV cache, token streaming, cost per token | AI labs, cloud providers and companies shipping AI features |
+| [Recommendation system](recommendation-system.md) | Hard | Candidate generation with two towers and ANN, ranking, feature store, training-serving skew, experimentation, cold start, feedback loops | Social, video, e-commerce and marketplace companies; ML-platform roles |
+| [RAG and vector search platform](rag-platform.md) | Hard | Chunking and embedding pipeline, HNSW vs IVF-PQ, hybrid retrieval with RRF, reranking, permission-aware retrieval, deletes, evaluation | Companies shipping AI features, enterprise SaaS and AI platform teams |
 
 !!! note "Calibrating difficulty to level"
     The same prompt is asked at every level; the bar moves. A mid-level candidate passes the URL
@@ -216,6 +228,30 @@ bank.
 
     [:octicons-arrow-right-24: Read](collaborative-editor.md)
 
+-   :material-broadcast:{ .lg .middle } **Live Streaming & Live Comments**
+
+    ---
+
+    Real-time transcoding, latency tiers, a million viewers on one segment, and comment fan-out with sampling.
+
+    [:octicons-arrow-right-24: Read](live-streaming.md)
+
+-   :material-image-multiple:{ .lg .middle } **Photo Sharing (Instagram-like)**
+
+    ---
+
+    Async image pipeline, content-addressed media, private CDN URLs, celebrity counters and 24-hour stories.
+
+    [:octicons-arrow-right-24: Read](photo-sharing.md)
+
+-   :material-email-outline:{ .lg .middle } **Email Service (Gmail-like)**
+
+    ---
+
+    SMTP in and out, SPF/DKIM/DMARC, the abuse pipeline, per-user mailboxes, search, sync and sender reputation.
+
+    [:octicons-arrow-right-24: Read](email-service.md)
+
 </div>
 
 ## Location & Marketplace
@@ -238,6 +274,22 @@ bank.
 
     [:octicons-arrow-right-24: Read](proximity-service.md)
 
+-   :material-map-search:{ .lg .middle } **Maps & Navigation**
+
+    ---
+
+    Tile pyramids, contraction hierarchies, live traffic from GPS probes, ETAs and rerouting.
+
+    [:octicons-arrow-right-24: Read](maps-navigation.md)
+
+-   :material-moped:{ .lg .middle } **Food Delivery**
+
+    ---
+
+    A three-sided marketplace: one order state across three apps, dispatch and batching, prep-time ETAs, the dinner peak.
+
+    [:octicons-arrow-right-24: Read](food-delivery.md)
+
 -   :material-ticket:{ .lg .middle } **Ticket Booking**
 
     ---
@@ -246,6 +298,20 @@ bank.
 
     [:octicons-arrow-right-24: Read](ticket-booking.md)
 
+-   :material-cart:{ .lg .middle } **E-commerce Checkout & Inventory**
+
+    ---
+
+    When to reserve stock, never overselling a hot SKU, the order saga and flash-sale isolation.
+
+    [:octicons-arrow-right-24: Read](ecommerce-checkout.md)
+
+</div>
+
+## Finance & Trading
+
+<div class="grid cards" markdown>
+
 -   :material-credit-card-outline:{ .lg .middle } **Payment System**
 
     ---
@@ -253,6 +319,22 @@ bank.
     Idempotency, double-entry ledgers, PSP integration and reconciliation.
 
     [:octicons-arrow-right-24: Read](payment-system.md)
+
+-   :material-wallet:{ .lg .middle } **Digital Wallet**
+
+    ---
+
+    A partitioned double-entry ledger, cross-partition transfer sagas, hot accounts and reconciliation at 1M transfers/s.
+
+    [:octicons-arrow-right-24: Read](digital-wallet.md)
+
+-   :material-finance:{ .lg .middle } **Stock Exchange**
+
+    ---
+
+    Order books, price-time priority, a deterministic single-threaded matching engine, sequencing and market data.
+
+    [:octicons-arrow-right-24: Read](stock-exchange.md)
 
 </div>
 
@@ -300,6 +382,22 @@ bank.
 
     [:octicons-arrow-right-24: Read](job-scheduler.md)
 
+-   :material-toggle-switch:{ .lg .middle } **Feature Flags & Config Service**
+
+    ---
+
+    Local evaluation, streamed updates, percentage rollouts, and treating config changes like deployments.
+
+    [:octicons-arrow-right-24: Read](feature-flags.md)
+
+-   :material-pipe:{ .lg .middle } **CI/CD Platform**
+
+    ---
+
+    Webhook-to-run idempotency, fair scheduling, untrusted-code isolation, cache integrity and gated deploys.
+
+    [:octicons-arrow-right-24: Read](ci-cd-platform.md)
+
 </div>
 
 ## Data & AI
@@ -329,6 +427,22 @@ bank.
     GPU scheduling, continuous batching, KV cache management and token streaming.
 
     [:octicons-arrow-right-24: Read](llm-serving.md)
+
+-   :material-thumb-up-outline:{ .lg .middle } **Recommendation System**
+
+    ---
+
+    The candidate-generation, ranking and re-ranking funnel, feature stores, experiments and cold start.
+
+    [:octicons-arrow-right-24: Read](recommendation-system.md)
+
+-   :material-text-search:{ .lg .middle } **RAG & Vector Search Platform**
+
+    ---
+
+    Chunking and embeddings, hybrid retrieval and reranking, permission-aware search, deletes and evaluation.
+
+    [:octicons-arrow-right-24: Read](rag-platform.md)
 
 </div>
 

@@ -280,7 +280,7 @@ URLs.
 - **Twitter**: [Announcing Snowflake](https://blog.x.com/engineering/en_us/a/2010/announcing-snowflake)
   and the [original code](https://github.com/twitter-archive/snowflake).
 - **Flickr**: [Ticket Servers: Distributed Unique Primary Keys on the Cheap](https://code.flickr.net/2010/02/08/ticket-servers-distributed-unique-primary-keys-on-the-cheap/).
-- **Instagram**: [Sharding & IDs at Instagram](https://instagram-engineering.com/sharding-ids-at-instagram-1cf5a71e5a5c).
+- **Instagram**: [Sharding & IDs at Instagram](https://medium.com/instagram-engineering/sharding-ids-at-instagram-1cf5a71e5a5c).
 - **Discord**: [Snowflake IDs in the API reference](https://discord.com/developers/docs/reference#snowflakes),
   sent as strings.
 - **Meituan Leaf**: [segment and Snowflake modes](https://github.com/Meituan-Dianping/Leaf).
@@ -348,7 +348,7 @@ Sample questions:
 - [ULID specification](https://github.com/ulid/spec)
 - [Twitter: Announcing Snowflake](https://blog.x.com/engineering/en_us/a/2010/announcing-snowflake)
 - [Flickr: Ticket Servers](https://code.flickr.net/2010/02/08/ticket-servers-distributed-unique-primary-keys-on-the-cheap/)
-- [Instagram: Sharding & IDs at Instagram](https://instagram-engineering.com/sharding-ids-at-instagram-1cf5a71e5a5c)
+- [Instagram: Sharding & IDs at Instagram](https://medium.com/instagram-engineering/sharding-ids-at-instagram-1cf5a71e5a5c)
 - [Meituan Leaf](https://github.com/Meituan-Dianping/Leaf)
 - Related: [Unique ID Generator case study](../case-studies/unique-id-generator.md),
   [Time, Clocks & Ordering](../distributed/time-clocks.md),

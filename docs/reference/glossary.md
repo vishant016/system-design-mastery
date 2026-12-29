@@ -1,7 +1,7 @@
 # Glossary
 
 !!! abstract "In one minute"
-    Over 250 system design terms, A to Z, each defined in one to three sentences in the same sense
+    Over 300 system design terms, A to Z, each defined in one to three sentences in the same sense
     used everywhere else on this site, with a link to the page that explains it in depth. Use
     ++ctrl+f++ or the site search to jump to a term. When two terms are easily confused (partition
     vs network partition, consistency in ACID vs CAP), the definition says so.
@@ -38,6 +38,9 @@ API gateway
 
 Append-only log
 :   A data structure where records are only ever added at the end and never modified in place. It makes writes sequential (fast), replication simple, and history replayable; Kafka, write-ahead logs and event stores are all append-only logs. See [Messaging](../building-blocks/messaging.md).
+
+Approximate nearest neighbor (ANN) search
+:   Finding vectors close to a query vector without comparing it against every stored vector, trading a little recall for orders-of-magnitude lower latency. Graph indexes (HNSW) and clustering-plus-compression indexes (IVF-PQ) are the common families. See [RAG & Vector Search Platform](../case-studies/rag-platform.md) and [Recommendation System](../case-studies/recommendation-system.md).
 
 At-least-once delivery
 :   A messaging guarantee that every message is delivered one or more times; duplicates are possible after retries, so consumers must be idempotent. It is the most common practical guarantee. See [Messaging](../building-blocks/messaging.md).
@@ -83,6 +86,9 @@ Bloom filter
 Blue-green deployment
 :   Running two identical production environments and switching traffic from the old (blue) to the new (green) at once, which allows instant rollback by switching back. It doubles capacity during the switch. See [Deployment & Release Engineering](../operations/deployment.md).
 
+BM25
+:   A lexical ranking function that scores a document by how often the query terms appear in it, with diminishing returns for repeats, normalization for document length, and higher weight for rare terms. The default for keyword search and the lexical half of hybrid retrieval. See [Search & Inverted Indexes](../building-blocks/search.md) and [RAG & Vector Search Platform](../case-studies/rag-platform.md).
+
 Bounded staleness
 :   A consistency guarantee that reads lag the latest write by no more than a fixed time or number of versions. It gives predictable freshness without the cost of linearizability. See [Consistency Models](../distributed/consistency-models.md).
 
@@ -112,6 +118,9 @@ Cache stampede
 Canary release
 :   Rolling a change out to a small slice of traffic or hosts first and comparing its metrics with the baseline before going wider. See [Deployment & Release Engineering](../operations/deployment.md).
 
+Candidate generation
+:   The first, cheap stage of a recommender or search funnel, which narrows millions of items to a few thousand plausible ones (embeddings with ANN, co-visitation, follows, trending) for a heavier ranking model to score. See [Recommendation System](../case-studies/recommendation-system.md).
+
 CAP theorem
 :   During a network partition, a replicated system must choose between consistency (linearizability) and availability (every non-failed node answers). It says nothing about behavior without partitions; see PACELC for that. See [CAP & PACELC](../distributed/cap-pacelc.md).
 
@@ -136,17 +145,23 @@ Chaos engineering
 Checkpoint
 :   A saved snapshot of state (in a stream processor, database or consensus log) from which recovery can start instead of replaying everything. See [Data Pipelines](../patterns/data-pipelines.md).
 
+Chunking
+:   Splitting documents into passages, typically a few hundred tokens that respect headings and paragraphs, before embedding them. Chunk size trades retrieval precision against lost context. See [RAG & Vector Search Platform](../case-studies/rag-platform.md).
+
 Circuit breaker
 :   A wrapper around calls to a dependency that stops calling it (fails fast) after errors exceed a threshold, then periodically probes to see if it has recovered. Prevents wasted work and cascading failure. See [Resilience Patterns](../patterns/resilience.md).
+
+Clearing account
+:   A ledger account that holds money in flight between the two legs of a transfer, so each leg is a balanced local transaction and reconciliation can prove the account drains back to zero. See [Digital Wallet](../case-studies/digital-wallet.md).
 
 Clock skew
 :   The difference between two machines' clocks at the same instant. Because skew is never zero, wall-clock timestamps cannot safely order events across machines. See [Time, Clocks & Ordering](../distributed/time-clocks.md).
 
 Cold start
-:   The extra latency when a new instance, function or cache starts with nothing loaded. Cold caches after a deploy or failover can overload the database. See [Caching](../building-blocks/caching.md).
+:   The extra latency when a new instance, function or cache starts with nothing loaded. Cold caches after a deploy or failover can overload the database. See [Caching](../building-blocks/caching.md). In serverless platforms it is the time to boot a fresh execution environment ([Serverless & Edge](../patterns/serverless-edge.md)); in recommenders it means a new user or item with no history ([Recommendation System](../case-studies/recommendation-system.md)).
 
 Columnar storage
-:   Storing each column of a table contiguously, which compresses well and lets analytical queries read only the columns they need. The basis of data warehouses; poor for single-row lookups. See [Data Pipelines](../patterns/data-pipelines.md).
+:   Storing each column of a table contiguously, which compresses well and lets analytical queries read only the columns they need. The basis of data warehouses; poor for single-row lookups. See [Data Pipelines](../patterns/data-pipelines.md). See also [Dremel](../papers/dremel.md).
 
 Commit log
 :   See *Write-ahead log* and *Append-only log*. In Kafka, the partitioned, replicated log that is the system's primary data structure. See [Kafka](../papers/kafka.md).
@@ -178,6 +193,9 @@ Consumer group
 Continuous batching
 :   In LLM serving, adding new requests to and removing finished requests from the running GPU batch at every decoding step, instead of waiting for the whole batch to finish. It greatly improves GPU utilization. See [LLM Inference Platform](../case-studies/llm-serving.md).
 
+Contraction hierarchies (CH)
+:   A route-planning speed-up that ranks nodes by importance, contracts them in that order and adds shortcut edges that preserve shortest paths, so a query searches upward from both ends and touches only a few thousand nodes. Queries are very fast, but shortcuts depend on edge weights, so live traffic needs a different technique. See [Maps & Navigation](../case-studies/maps-navigation.md).
+
 Control plane
 :   The part of a system that configures and manages (creates resources, distributes config, schedules); contrast with the data plane, which serves requests. The data plane should keep working when the control plane is down. See [Multi-Region & Cells](../patterns/multi-region-cells.md).
 
@@ -192,6 +210,9 @@ CRDT
 
 Cursor pagination
 :   Paging through results using an opaque pointer to the last item seen rather than an offset, which stays fast and stable as data changes. See [API Design](../foundations/api-design.md).
+
+Customizable route planning (CRP)
+:   A route-planning technique that partitions the road graph into multi-level cells once, independent of weights, then recomputes the overlay weights between cell boundaries in seconds when traffic changes. It is the usual choice when edge weights change continuously. See [Maps & Navigation](../case-studies/maps-navigation.md).
 
 ## D
 
@@ -216,6 +237,9 @@ Deduplication
 Defense in depth
 :   Layering independent security controls (network policy, authentication, authorization, encryption, auditing) so one failure does not expose everything. See [Security Architecture](../operations/security.md).
 
+Definition level
+:   In the Dremel (and Parquet) encoding of nested data, the number of optional or repeated fields in a value's path that are actually present. It records where a NULL or missing field occurs, so nested records can be stored as flat columns. See [Dremel](../papers/dremel.md).
+
 Delta sync
 :   Transferring only the changed parts of a file (often fixed-size or content-defined chunks) instead of the whole file. See [File Sync & Storage](../case-studies/file-sync.md).
 
@@ -226,10 +250,16 @@ Dirty read
 :   Reading data written by a transaction that has not yet committed (and may roll back). Prevented by read committed and stronger isolation levels. See [Relational Databases](../building-blocks/databases-relational.md).
 
 Distributed lock
-:   A lock held across machines, usually via a lease from a coordination service. Because a holder can pause past its lease, safe use requires fencing tokens. See [Consensus](../distributed/consensus.md) and [Chubby & ZooKeeper](../papers/chubby-zookeeper.md).
+:   A lock held across machines, usually via a lease from a coordination service. Because a holder can pause past its lease, safe use requires fencing tokens. See [Consensus](../distributed/consensus.md) and [Chubby & ZooKeeper](../papers/chubby-zookeeper.md). See also [Distributed Locks & Leases](../building-blocks/distributed-locks.md).
 
 Distributed tracing
 :   Recording the path and timing of a request across services as a tree of spans sharing a trace ID. Essential for finding which hop added latency. See [Observability](../operations/observability.md).
+
+DKIM
+:   DomainKeys Identified Mail: the sending domain signs selected headers and the body with a private key and publishes the public key in DNS, so receivers can verify the message was authorized by that domain and not altered in transit. See [Email Service](../case-studies/email-service.md).
+
+DMARC
+:   A DNS-published email policy that requires a message to pass SPF or DKIM in alignment with the visible From domain, tells receivers what to do on failure (none, quarantine or reject), and requests reports. See [Email Service](../case-studies/email-service.md).
 
 DNS
 :   The Domain Name System, which maps names to IP addresses through a hierarchy of cached lookups. Its TTL-based caching makes DNS-based failover slow and imprecise. See [Networking](../foundations/networking.md).
@@ -252,7 +282,10 @@ Durability
 ## E
 
 Edge computing
-:   Running code at CDN points of presence close to users, for personalization, authentication or routing without a round trip to the origin. See [CDN & Edge](../building-blocks/cdn.md).
+:   Running code at CDN points of presence close to users, for personalization, authentication or routing without a round trip to the origin. See [CDN & Edge](../building-blocks/cdn.md). See also [Serverless & Edge](../patterns/serverless-edge.md).
+
+Embedding
+:   A dense vector produced by a model so that similar items (texts, images, users, products) are close together in vector space. Embeddings power semantic search, RAG retrieval and recommender candidate generation. See [RAG & Vector Search Platform](../case-studies/rag-platform.md) and [Recommendation System](../case-studies/recommendation-system.md).
 
 Envelope encryption
 :   Encrypting data with a data key, then encrypting the data key with a master key held in a KMS. Only small keys go to the KMS, which keeps it fast and makes key rotation cheap. See [Security Architecture](../operations/security.md).
@@ -293,10 +326,13 @@ Fault tolerance
 :   The ability to keep operating correctly despite some component failures, achieved through redundancy, isolation and recovery. See [Failure Modes & Detection](../distributed/failure-modes.md).
 
 Feature flag
-:   A runtime switch that turns code paths on or off without deploying, decoupling deploy from release and enabling instant rollback. See [Deployment & Release Engineering](../operations/deployment.md).
+:   A runtime switch that turns code paths on or off without deploying, decoupling deploy from release and enabling instant rollback. See [Deployment & Release Engineering](../operations/deployment.md). See also [Feature Flags & Config Service](../case-studies/feature-flags.md).
+
+Feature store
+:   A system that defines ML features once and serves them both online (low-latency reads at inference time) and offline (point-in-time-correct training sets), which prevents training-serving skew. See [Recommendation System](../case-studies/recommendation-system.md).
 
 Fencing token
-:   A monotonically increasing number issued with each lock or lease; the protected resource rejects requests with an older token, so a paused former lock holder cannot corrupt data. See [Consensus](../distributed/consensus.md).
+:   A monotonically increasing number issued with each lock or lease; the protected resource rejects requests with an older token, so a paused former lock holder cannot corrupt data. See [Consensus](../distributed/consensus.md). See also [Distributed Locks & Leases](../building-blocks/distributed-locks.md).
 
 FLP impossibility
 :   Fischer, Lynch and Paterson's result that in a fully asynchronous system with even one crash fault, no deterministic algorithm can guarantee consensus terminates. Practical systems escape it with timeouts (partial synchrony). See [Consensus](../distributed/consensus.md).
@@ -310,7 +346,7 @@ Full-text search
 ## G
 
 Geohash
-:   Encoding latitude and longitude as a string whose shared prefixes mean nearby locations, enabling proximity search with ordinary prefix or range queries. Cells near boundaries need neighbor checks. See [Proximity Service](../case-studies/proximity-service.md).
+:   Encoding latitude and longitude as a string whose shared prefixes mean nearby locations, enabling proximity search with ordinary prefix or range queries. Cells near boundaries need neighbor checks. See [Proximity Service](../case-studies/proximity-service.md). See also [Geospatial Indexing](../building-blocks/geospatial.md).
 
 Geo-partitioning
 :   Placing each row or tenant's data in the region where its users are, for latency and data residency. See [Multi-Region & Cells](../patterns/multi-region-cells.md).
@@ -338,6 +374,9 @@ gRPC
 
 ## H
 
+H3
+:   Uber's hierarchical hexagonal grid with 16 resolutions. Every hexagon's neighbors are equidistant from its center, which suits aggregation and smoothing such as pricing zones; the cost is that child cells only approximately tile their parent. See [Geospatial Indexing](../building-blocks/geospatial.md).
+
 Happens-before
 :   Lamport's partial order on events: A happens before B if they are on the same process in that order, or A is a send and B the matching receive, or by transitivity. Events not ordered this way are concurrent. See [Time, Clocks & Ordering](../distributed/time-clocks.md).
 
@@ -359,8 +398,14 @@ Heavy hitters
 Hedged request
 :   Sending a duplicate request to another replica if the first has not answered within, say, the p95 latency, and using whichever returns first. It cuts tail latency for a small amount of extra load. See [Resilience Patterns](../patterns/resilience.md).
 
+Hilbert curve
+:   A space-filling curve that maps 2D cells to a 1D order while keeping nearby cells mostly close in that order. S2 uses it so that a region becomes a few contiguous ranges of cell IDs. See [Geospatial Indexing](../building-blocks/geospatial.md).
+
 Hinted handoff
 :   When a replica is unreachable, another node temporarily stores its writes with a "hint" and delivers them when it returns. Improves write availability in leaderless stores. See [Dynamo](../papers/dynamo.md).
+
+HNSW
+:   Hierarchical Navigable Small World: a graph-based ANN index of layered proximity graphs, searched greedily from a sparse top layer down. It gives high recall at low latency but is memory-hungry and awkward to delete from. See [RAG & Vector Search Platform](../case-studies/rag-platform.md).
 
 Horizontal scaling
 :   Adding more machines (scale out) rather than bigger ones. Needs stateless services or partitioned data, but has no hard ceiling. See [Partitioning](../building-blocks/partitioning.md).
@@ -380,6 +425,9 @@ HTTP/3 and QUIC
 Hybrid logical clock (HLC)
 :   A timestamp combining physical time with a logical counter, so it stays close to wall-clock time while still respecting causality. Used by several distributed SQL databases. See [Time, Clocks & Ordering](../distributed/time-clocks.md).
 
+Hybrid retrieval
+:   Running lexical (BM25) and vector search together and fusing the results, usually with reciprocal rank fusion, so both exact-token matches (codes, names, IDs) and paraphrases are found. See [RAG & Vector Search Platform](../case-studies/rag-platform.md).
+
 HyperLogLog
 :   A probabilistic algorithm that estimates the number of distinct items using a few kilobytes of memory with about 1–2% error, and whose sketches can be merged. See [Probabilistic Data Structures](../building-blocks/probabilistic.md).
 
@@ -396,6 +444,9 @@ Inverted index
 
 Isolation level
 :   How much concurrent transactions can see of each other: read uncommitted, read committed, repeatable read, snapshot isolation, serializable. Weaker levels are faster but allow anomalies like lost updates and write skew. See [Relational Databases](../building-blocks/databases-relational.md).
+
+IVF-PQ
+:   Inverted file with product quantization: an ANN index that clusters vectors into lists and compresses each vector into short codes, cutting memory by an order of magnitude or more at some cost in recall. See [RAG & Vector Search Platform](../case-studies/rag-platform.md).
 
 ## J
 
@@ -460,6 +511,9 @@ Linearizability
 Little's law
 :   In a stable system, the average number of items in the system equals arrival rate times average time in the system (\( L = \lambda W \)). Used to size thread pools, connection pools and queues. See [Concurrency & Queueing](../foundations/concurrency-queueing.md).
 
+LL-HLS (Low-Latency HLS)
+:   An extension of HTTP Live Streaming that publishes sub-second partial segments and lets players block on playlist reloads, bringing glass-to-glass latency down to roughly 2–5 seconds while still delivering through HTTP CDNs. See [Live Streaming](../case-studies/live-streaming.md).
+
 Load shedding
 :   Deliberately rejecting some requests when overloaded, preferably low-priority ones, so that the requests you accept still succeed. See [Resilience Patterns](../patterns/resilience.md).
 
@@ -480,8 +534,14 @@ LSM tree
 
 ## M
 
+Map matching
+:   Snapping noisy GPS points to the most likely sequence of road segments. It is the first step in turning phone probes into traffic speeds and in keeping a navigation session on the route. See [Maps & Navigation](../case-studies/maps-navigation.md).
+
 MapReduce
 :   A batch model where a map function emits key-value pairs, the framework shuffles them by key, and a reduce function aggregates each key's values, with automatic parallelism and fault tolerance. See [GFS & MapReduce](../papers/gfs-mapreduce.md).
+
+Matching engine
+:   The core of an exchange: it holds the order books and pairs buy and sell orders by price-time priority. It is usually a single-threaded, deterministic, in-memory state machine per partition, so replicas replaying the same input reach identical state. See [Stock Exchange](../case-studies/stock-exchange.md).
 
 Materialized view
 :   A precomputed, stored query result that is kept up to date as the source data changes. Trades write work and storage for fast reads. See [Event-Driven, CQRS & Event Sourcing](../patterns/event-driven.md).
@@ -497,6 +557,9 @@ Metastable failure
 
 Microservices
 :   An architecture of small, independently deployable services, each owning its data. It scales organizations and deploys, at the cost of network calls, distributed data and operational complexity. See [Monoliths, Microservices & DDD](../patterns/microservices.md).
+
+MicroVM
+:   A minimal virtual machine (Firecracker is the best-known) that boots in a fraction of a second with a tiny device model, giving VM-level isolation at near-container density. Used for serverless functions and CI runners that execute untrusted code. See [CI/CD Platform](../case-studies/ci-cd-platform.md) and [Serverless & Edge](../patterns/serverless-edge.md).
 
 Modular monolith
 :   A single deployable application with strongly enforced internal module boundaries. It gets many benefits of microservices without the network, and is often the right starting point. See [Monoliths, Microservices & DDD](../patterns/microservices.md).
@@ -514,7 +577,7 @@ Multi-leader replication
 :   More than one node accepts writes (often one per region) and they replicate to each other, so concurrent writes can conflict and need resolution. See [Replication](../building-blocks/replication.md).
 
 Multi-tenancy
-:   Serving many customers from shared infrastructure. Cheap and efficient, but it needs isolation against noisy neighbors and data leaks. See [Multi-Region & Cells](../patterns/multi-region-cells.md).
+:   Serving many customers from shared infrastructure. Cheap and efficient, but it needs isolation against noisy neighbors and data leaks. See [Multi-Region & Cells](../patterns/multi-region-cells.md). See also [Multi-Tenancy](../patterns/multi-tenancy.md).
 
 MVCC
 :   Multi-version concurrency control: keeping several versions of each row so readers see a consistent snapshot without blocking writers. The basis of snapshot isolation in most databases. See [Relational Databases](../building-blocks/databases-relational.md).
@@ -530,8 +593,11 @@ Negative caching
 Network partition
 :   A network failure that splits nodes into groups that cannot communicate with each other. Not to be confused with a data partition (shard). See [CAP & PACELC](../distributed/cap-pacelc.md).
 
+New-enemy problem
+:   An authorization ordering bug: evaluating an access check against an ACL older than the content it protects, so a user just removed from a document can see content added after the removal. Zanzibar prevents it with zookies. See [Zanzibar](../papers/zanzibar.md).
+
 Noisy neighbor
-:   A tenant or workload that consumes shared resources and degrades others on the same infrastructure. Mitigated by quotas, bulkheads and isolation. See [Multi-Region & Cells](../patterns/multi-region-cells.md).
+:   A tenant or workload that consumes shared resources and degrades others on the same infrastructure. Mitigated by quotas, bulkheads and isolation. See [Multi-Region & Cells](../patterns/multi-region-cells.md). See also [Multi-Tenancy](../patterns/multi-tenancy.md).
 
 Normalization
 :   Organizing relational data so each fact is stored once, avoiding update anomalies, at the cost of joins on read. See [Relational Databases](../building-blocks/databases-relational.md).
@@ -559,6 +625,9 @@ Operational transformation (OT)
 Optimistic concurrency control
 :   Proceeding without locks and checking at commit (for example with a version number) whether someone else changed the data; if so, retry. Efficient when conflicts are rare. See [Relational Databases](../building-blocks/databases-relational.md).
 
+Order book
+:   The per-instrument list of resting buy (bid) and sell (ask) limit orders, organized by price level and, within a level, by arrival order. The matching engine reads and updates it on every order. See [Stock Exchange](../case-studies/stock-exchange.md).
+
 Outbox pattern
 :   Writing an event to an outbox table in the same database transaction as the business change, then relaying it to the message broker. Fixes the dual-write problem. See [Event-Driven Architecture](../patterns/event-driven.md).
 
@@ -579,11 +648,17 @@ Partition key
 Paxos
 :   Lamport's family of consensus algorithms using proposers, acceptors and majority quorums; Multi-Paxos agrees on a log of values. Proven correct but notoriously hard to implement. See [Consensus](../distributed/consensus.md).
 
+Percolator
+:   Google's incremental-processing system that adds snapshot-isolation transactions on top of Bigtable using client-coordinated two-phase commit, a timestamp oracle and a primary lock per transaction. TiKV's transaction model descends from it. See [Percolator](../papers/percolator.md).
+
 Pessimistic locking
 :   Taking locks before reading or writing so conflicting transactions wait. Safe under heavy contention, but risks deadlocks and reduces concurrency. See [Relational Databases](../building-blocks/databases-relational.md).
 
 Phantom read
 :   A transaction re-runs a query and sees new rows that another transaction inserted. Prevented by serializable isolation or predicate and range locks. See [Relational Databases](../building-blocks/databases-relational.md).
+
+Point-in-time correctness
+:   Building each training example only from feature values that were known at that example's timestamp, so no future information leaks into training. Feature stores implement it with as-of joins. See [Recommendation System](../case-studies/recommendation-system.md).
 
 Postmortem
 :   A written analysis after an incident covering impact, timeline, root causes and action items, written blamelessly so people share the truth. See [SRE Practices](../operations/sre.md).
@@ -597,6 +672,9 @@ Presence
 Presigned URL
 :   A time-limited URL signed with credentials that lets a client upload or download one object directly from object storage, bypassing your servers. See [Object & Blob Storage](../building-blocks/object-storage.md).
 
+Price-time priority
+:   The matching rule used by most exchanges: the best price fills first, and among orders at the same price, the earliest (lowest sequence number) fills first. See [Stock Exchange](../case-studies/stock-exchange.md).
+
 Protocol Buffers
 :   A compact binary serialization format with a schema and well-defined rules for adding and removing fields compatibly. See [API Design](../foundations/api-design.md).
 
@@ -609,7 +687,7 @@ QPS
 :   Queries per second, the standard unit of request load (RPS for HTTP requests). 1 million requests per day is roughly 12 per second on average. See [Estimation](../foundations/estimation.md).
 
 Quadtree
-:   A tree that recursively splits 2D space into four quadrants, subdividing dense areas more finely. Adapts to uneven density better than a fixed grid. See [Proximity Service](../case-studies/proximity-service.md).
+:   A tree that recursively splits 2D space into four quadrants, subdividing dense areas more finely. Adapts to uneven density better than a fixed grid. See [Proximity Service](../case-studies/proximity-service.md). See also [Geospatial Indexing](../building-blocks/geospatial.md).
 
 Queueing theory
 :   The mathematics of waiting lines. Its key practical lesson is that latency rises sharply, not linearly, as utilization approaches 100%. See [Concurrency & Queueing](../foundations/concurrency-queueing.md) and the [Queueing lab](../labs/queueing.md).
@@ -620,7 +698,7 @@ Quorum
 ## R
 
 Raft
-:   A consensus algorithm designed for understandability: a leader elected per term replicates a log to followers, and entries commit once a majority stores them. See [Consensus](../distributed/consensus.md) and the [Raft lab](../labs/raft.md).
+:   A consensus algorithm designed for understandability: a leader elected per term replicates a log to followers, and entries commit once a majority stores them. See [Consensus](../distributed/consensus.md) and the [Raft lab](../labs/raft.md). See also the [Raft paper](../papers/raft.md).
 
 Range partitioning
 :   Assigning contiguous key ranges to partitions. Supports efficient range scans but risks hot spots on sequential keys such as timestamps. See [Partitioning](../building-blocks/partitioning.md).
@@ -646,14 +724,26 @@ Read-your-writes
 Rebalancing
 :   Moving partitions between nodes when nodes are added, removed or overloaded. Must be throttled and incremental to avoid overloading the cluster it is trying to help. See [Partitioning](../building-blocks/partitioning.md).
 
+Reciprocal rank fusion (RRF)
+:   Merging several ranked lists by summing 1/(k + rank) for each document across the lists, with k commonly set to 60. It needs no score calibration, which makes it the default fusion method for hybrid search. See [RAG & Vector Search Platform](../case-studies/rag-platform.md).
+
 Reconciliation
 :   Periodically comparing records between two systems (your ledger and a payment provider's report, for example) and fixing discrepancies. The last line of defense for correctness. See [Payment System](../case-studies/payment-system.md).
+
+Redlock
+:   An algorithm for taking a lock on a majority of independent Redis nodes within a time bound. It is criticized for depending on timing assumptions and for issuing no fencing token, so it is suited to efficiency locks rather than correctness locks. See [Distributed Locks & Leases](../building-blocks/distributed-locks.md).
 
 Redundancy
 :   Extra components that can take over when one fails. Redundant parts must fail independently, or they add cost without availability. See [Availability, SLIs, SLOs & SLAs](../foundations/availability-slos.md).
 
 Region
 :   A geographic area containing multiple availability zones, typically hundreds to thousands of kilometers from other regions. Cross-region round trips cost tens to hundreds of milliseconds. See [Multi-Region & Cells](../patterns/multi-region-cells.md).
+
+Relation tuple
+:   Zanzibar's unit of authorization data, written object#relation@user, where the user may itself be a set such as group:eng#member. Permission checks evaluate the graph these tuples form; this is relationship-based access control (ReBAC). See [Zanzibar](../papers/zanzibar.md).
+
+Repetition level
+:   In the Dremel (and Parquet) encoding of nested data, a per-value number saying at which repeated field in the path a new list element started, so repeated, nested records can be reassembled from flat columns. See [Dremel](../papers/dremel.md).
 
 Replication
 :   Keeping copies of data on several machines for durability, availability and read scaling. See [Replication](../building-blocks/replication.md).
@@ -666,6 +756,9 @@ Replication lag
 
 Request coalescing
 :   Collapsing concurrent identical requests (for example many misses for one cache key) into a single backend call whose result is shared. Also called single-flight. See [Caching](../building-blocks/caching.md).
+
+Reranker
+:   A model, often a cross-encoder, that scores each query-candidate pair jointly. It is more accurate than embedding similarity but too slow for a whole corpus, so it runs only on the top tens of candidates from a cheaper retrieval stage. See [RAG & Vector Search Platform](../case-studies/rag-platform.md).
 
 REST
 :   An API style built on resources identified by URLs and manipulated with standard HTTP methods; cacheable and widely understood. See [API Design](../foundations/api-design.md).
@@ -685,6 +778,9 @@ Rolling deployment
 Round robin
 :   A load-balancing algorithm that sends requests to backends in turn. Simple, but blind to uneven request cost or backend health. See [Load Balancing](../building-blocks/load-balancing.md).
 
+Row-level security (RLS)
+:   A database feature, such as PostgreSQL policies, that filters the rows every query can see based on session context such as the current tenant, so a forgotten WHERE clause cannot leak another tenant's data. See [Multi-Tenancy](../patterns/multi-tenancy.md).
+
 RPC
 :   Remote procedure call: invoking a function on another machine as if it were local. The abstraction hides latency and partial failure, which is exactly what you must not forget. See [API Design](../foundations/api-design.md).
 
@@ -698,6 +794,9 @@ Runbook
 :   Step-by-step instructions for handling a specific alert or operation, so on-call responders do not have to improvise. See [SRE Practices](../operations/sre.md).
 
 ## S
+
+S2
+:   Google's library for geometry on the sphere: it projects the Earth onto the six faces of a cube and orders cells along a Hilbert curve into 64-bit IDs across 31 levels, so any region can be covered by a few ranges of cell IDs. See [Geospatial Indexing](../building-blocks/geospatial.md).
 
 Saga
 :   A long-running business transaction split into local transactions, each with a compensating action if a later step fails. Orchestrated sagas use a central coordinator; choreographed sagas react to events. See [Distributed Transactions](../distributed/distributed-transactions.md).
@@ -716,6 +815,9 @@ Schema evolution
 
 Secondary index
 :   An index on a non-primary-key attribute. In partitioned stores it is either local (per partition, scatter-gather reads) or global (partitioned by the indexed value, async writes). See [Partitioning](../building-blocks/partitioning.md).
+
+Sequencer
+:   A component that stamps every inbound message with a monotonically increasing sequence number before processing, creating a single total order. In an exchange that order defines time priority and makes replay deterministic. See [Stock Exchange](../case-studies/stock-exchange.md).
 
 Sequential consistency
 :   All operations appear in one total order consistent with each client's program order, but not necessarily with real time. Weaker than linearizability. See [Consistency Models](../distributed/consistency-models.md).
@@ -741,6 +843,9 @@ Shuffle sharding
 Sidecar
 :   A helper process deployed alongside each service instance (for example a mesh proxy) that adds functionality without changing the service's code. See [API Gateway, Discovery & Mesh](../building-blocks/gateway-discovery.md).
 
+Silo, pool and bridge models
+:   The three multi-tenant deployment models: silo gives each tenant dedicated resources, pool shares resources and isolates by tenant ID, and bridge mixes the two per layer or per customer tier. See [Multi-Tenancy](../patterns/multi-tenancy.md).
+
 Single point of failure (SPOF)
 :   A component whose failure takes the whole system down. Hunting SPOFs (including shared config, DNS and deploy tooling) is a core part of design review. See [Availability, SLIs, SLOs & SLAs](../foundations/availability-slos.md).
 
@@ -764,6 +869,9 @@ Snapshot isolation
 
 Snowflake ID
 :   A 64-bit ID composed of a timestamp, a machine ID and a per-millisecond sequence, generated without coordination and roughly time-sortable. See [Unique ID Generation](../building-blocks/id-generation.md).
+
+SPF
+:   Sender Policy Framework: a DNS record listing which IP addresses may send mail for a domain used as the envelope sender; receivers check the connecting server's IP against it. See [Email Service](../case-studies/email-service.md).
 
 Split brain
 :   Two nodes both believe they are the leader (typically after a network partition) and accept conflicting writes. Prevented with majority quorums and fencing. See [Failure Modes & Detection](../distributed/failure-modes.md).
@@ -812,6 +920,9 @@ Time-series database
 Timeout
 :   A bound on how long to wait for a response. Every remote call needs one, set from the dependency's latency distribution and the caller's deadline. See [Resilience Patterns](../patterns/resilience.md).
 
+Timestamp oracle
+:   A service that hands out strictly increasing timestamps used to order transactions, as in Percolator and TiDB. Simple and correct, but a central dependency on every transaction's path. See [Percolator](../papers/percolator.md).
+
 TLS
 :   Transport Layer Security: encrypts and authenticates connections. TLS 1.3 needs one round trip for a new handshake and supports resumption. See [Networking](../foundations/networking.md).
 
@@ -826,6 +937,9 @@ Tombstone
 
 Total order broadcast
 :   Delivering the same messages to all nodes in the same order; equivalent to consensus. It is how replicated state machines stay identical. See [Consensus](../distributed/consensus.md).
+
+Training-serving skew
+:   A difference between the feature values or preprocessing a model saw in training and what it receives in production, which silently degrades quality. Prevented with shared feature definitions, a feature store and logging served features for training. See [Recommendation System](../case-studies/recommendation-system.md).
 
 Trie
 :   A prefix tree where each path from the root spells a prefix. Used for autocomplete, often with the top suggestions cached at each node. See [Search Autocomplete](../case-studies/typeahead.md).
@@ -842,6 +956,9 @@ Two-phase commit (2PC)
 Two-phase locking (2PL)
 :   A concurrency control method where a transaction acquires locks and releases none until it is done acquiring, guaranteeing serializability at the cost of blocking and deadlocks. Not to be confused with two-phase commit. See [Relational Databases](../building-blocks/databases-relational.md).
 
+Two-tower model
+:   A retrieval model with separate user and item networks whose output embeddings' dot product predicts relevance. Item embeddings are precomputed and indexed for ANN search, so retrieval costs one user-tower inference plus a nearest-neighbor lookup. See [Recommendation System](../case-studies/recommendation-system.md).
+
 ## U
 
 UUID
@@ -852,8 +969,14 @@ Utilization
 
 ## V
 
+V8 isolate
+:   A lightweight sandbox inside a shared JavaScript engine process. Edge runtimes start one per request or tenant in milliseconds, far faster than a container, at the cost of a restricted runtime and a weaker boundary than a VM. See [Serverless & Edge](../patterns/serverless-edge.md).
+
 Vector clock
 :   A per-node counter vector attached to each version, which can tell whether two versions are ordered or concurrent (and therefore conflicting). See [Time, Clocks & Ordering](../distributed/time-clocks.md) and [Dynamo](../papers/dynamo.md).
+
+Vector tiles
+:   Map tiles that carry geometry and attributes instead of pixels and are styled and rendered on the client. They are smaller than raster tiles, restylable without re-rendering, and can be over-zoomed. See [Maps & Navigation](../case-studies/maps-navigation.md).
 
 Vertical scaling
 :   Using a bigger machine (scale up). Simple and often underrated, but it has a ceiling and a single failure domain. See [Capacity, Performance & Cost](../operations/capacity-cost.md).
@@ -909,3 +1032,6 @@ Zipf distribution
 
 ZooKeeper
 :   A replicated coordination service offering a small file-system-like tree with watches and ordered updates, used for configuration, leader election and locks. See [Chubby & ZooKeeper](../papers/chubby-zookeeper.md).
+
+Zookie
+:   Zanzibar's opaque consistency token encoding a commit timestamp. A client stores it with content when the content changes and passes it on later checks, so Zanzibar evaluates against a snapshot at least that fresh. See [Zanzibar](../papers/zanzibar.md).

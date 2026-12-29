@@ -2,7 +2,7 @@
 
 Textbook designs and interview answers show the **end state** of a system. Real architectures show the part
 that matters more at principal level: the **constraints** a team actually had, the **order** in which they
-made decisions, and the **mistakes** they later paid to undo. This section studies nine companies through
+made decisions, and the **mistakes** they later paid to undo. This section studies twelve companies through
 their own engineering posts, talks and papers. Every factual claim on these pages links to a public source.
 
 ## Why study real architectures
@@ -42,7 +42,7 @@ A practical routine: read the post once for the story, then write down (a) the c
 change, (b) the mechanism, in one sentence, (c) the trade-off they accepted, and (d) what would make it the
 wrong choice for you. If you cannot fill in (c), the post has not told you enough.
 
-## The nine companies
+## The twelve companies
 
 | Company | What to study | The one lesson to keep |
 |---|---|---|
@@ -55,6 +55,9 @@ wrong choice for you. If you cannot fill in (c), the post has not told you enoug
 | [WhatsApp](whatsapp.md) | Erlang, connection-heavy servers, a very small team | Choosing a runtime that fits the workload (millions of lightweight connections) can substitute for headcount |
 | [Figma](figma.md) | Real-time multiplayer editing, scaling Postgres | Pick the simplest consistency model your product semantics allow, and scale the database you know before replacing it |
 | [Slack](slack.md) | Sharded MySQL with Vitess, cellular architecture, real-time messaging | Contain failures by cell or zone so an incident affects a slice of customers, not all of them |
+| [LinkedIn](linkedin.md) | "The Log", Kafka at scale, Espresso, Samza, Venice, Northguard | Make an ordered change log the integration point, and serve derived data from stores built for it |
+| [Airbnb](airbnb.md) | Monolith to SOA, SmartStack, Orpheus idempotency, payments redesign, Airflow, Minerva | Migrate by shadowing and comparing, and make every money-moving step idempotent |
+| [Cloudflare](cloudflare.md) | Anycast edge, Unimog, Quicksilver, Workers isolates, the 2019 and 2025 outages | Treat configuration as code: stage every change that alters runtime behavior and decide failure modes in advance |
 
 <div class="grid cards" markdown>
 
@@ -133,6 +136,30 @@ wrong choice for you. If you cannot fill in (c), the post has not told you enoug
 
     [:octicons-arrow-right-24: Read](slack.md)
 
+-   :material-linkedin:{ .lg .middle } **LinkedIn**
+
+    ---
+
+    The log as a unifying abstraction: Kafka, Espresso, Samza, Venice, and the move to Northguard.
+
+    [:octicons-arrow-right-24: Read](linkedin.md)
+
+-   :material-home-city-outline:{ .lg .middle } **Airbnb**
+
+    ---
+
+    Monolith to SOA, idempotent payments with Orpheus, Airflow and the Minerva metrics platform.
+
+    [:octicons-arrow-right-24: Read](airbnb.md)
+
+-   :material-cloud-outline:{ .lg .middle } **Cloudflare**
+
+    ---
+
+    Anycast edge, Unimog load balancing, Quicksilver config distribution, Workers, and global outages.
+
+    [:octicons-arrow-right-24: Read](cloudflare.md)
+
 </div>
 
 ## Suggested reading order
@@ -148,6 +175,9 @@ wrong choice for you. If you cannot fill in (c), the post has not told you enoug
    [Proximity Service](../case-studies/proximity-service.md).
 6. **[Shopify](shopify.md)**, **[WhatsApp](whatsapp.md)** and **[Figma](figma.md)** for counterexamples to
    "always use microservices and the newest database".
+7. **[LinkedIn](linkedin.md)** with the [Kafka](../papers/kafka.md) paper, **[Airbnb](airbnb.md)** after
+   Stripe for idempotent payments, and **[Cloudflare](cloudflare.md)** with
+   [Deployment & Release Engineering](../operations/deployment.md) for blast-radius lessons.
 
 Pair this section with [Papers](../papers/index.md): the papers give you the designs (Dynamo, Bigtable,
 Spanner); these pages show what happened when companies built on them.

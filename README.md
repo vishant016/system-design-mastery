@@ -9,15 +9,15 @@ A principal-architect-grade, hands-on curriculum for system design, published as
 |---|---|
 | Start Here | Orientation, 3 learning paths, 12-week roadmap, the design framework |
 | Foundations | Latency numbers, estimation, availability & SLOs, networking, API design, queueing theory |
-| Building Blocks | Load balancing, CDN, caching, relational & NoSQL databases, replication, partitioning, messaging, search, object storage, rate limiting, ID generation, probabilistic data structures, gateways & service mesh |
+| Building Blocks | Load balancing, CDN, caching, relational & NoSQL databases, replication, partitioning, messaging, search, object storage, rate limiting, ID generation, probabilistic data structures, gateways & service mesh, geospatial indexing, distributed locks |
 | Distributed Systems | CAP/PACELC, consistency models, clocks, consensus (Paxos/Raft), distributed transactions, failure modes, CRDTs |
-| Patterns | Microservices & DDD, event-driven/CQRS/event sourcing, resilience, multi-region & cells, data pipelines |
+| Patterns | Microservices & DDD, event-driven/CQRS/event sourcing, resilience, multi-region & cells, data pipelines, multi-tenancy, serverless & edge |
 | Operations | Observability, SRE, deployment, capacity & cost, security |
-| Case Studies | 25 full designs with estimates, APIs, data models, deep dives, failure tables |
-| Papers | GFS/MapReduce, Bigtable, Dynamo, Cassandra, Spanner, Kafka, Chubby/ZooKeeper, Borg, TAO/Memcache, Aurora |
-| Real World | Netflix, Uber, Discord, Stripe, Amazon, Shopify, WhatsApp, Figma, Slack |
+| Case Studies | 37 full designs with estimates, APIs, data models, deep dives, failure tables |
+| Papers | GFS/MapReduce, Bigtable, Dynamo, Cassandra, Spanner, Kafka, Chubby/ZooKeeper, Borg, TAO/Memcache, Aurora, Raft, Percolator, Dremel, Zanzibar |
+| Real World | Netflix, Uber, Discord, Stripe, Amazon, Shopify, WhatsApp, Figma, Slack, LinkedIn, Airbnb, Cloudflare |
 | Interview | 45-minute playbook, level signals, trade-offs, mistakes, 100+ questions, mock transcript, Staff+ thinking |
-| Labs | 10 interactive simulations (consistent hashing, queueing, load balancing, rate limiting, cache eviction, quorums, Raft, Bloom filters, availability, estimation) |
+| Labs | 13 interactive simulations (consistent hashing, queueing, load balancing, rate limiting, cache eviction, quorums, Raft, Bloom filters, availability, estimation, retry storms, geohash, logical clocks) |
 | Practice & Reference | Study plan, spaced-repetition flashcards, progress tracker, glossary, resources, cheat sheet |
 
 ## Run locally
@@ -46,4 +46,5 @@ mkdocs build --strict   # what CI runs
 
 Read [STYLE_GUIDE.md](STYLE_GUIDE.md) first: it defines the page templates, the Mermaid rules that keep
 diagrams rendering, the shared estimation constants, and how interactive labs are built.
-Add every new page to `nav:` in `mkdocs.yml`.
+Add every new page to `nav:` in `mkdocs.yml`, then run `python scripts/sync_progress_pages.py` so the progress tracker
+lists it (CI fails if you forget).

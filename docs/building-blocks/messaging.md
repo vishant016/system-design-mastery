@@ -421,7 +421,7 @@ re-replication traffic after a failure lands on the survivors at the worst possi
 ## In the real world
 
 - **LinkedIn** built Kafka to unify activity and operational data pipelines; Jay Kreps's essay
-  [The Log](https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying)
+  [The Log](https://web.archive.org/web/2023/https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying)
   is the best explanation of why a log is the right abstraction. See also the
   [Kafka paper page](../papers/kafka.md).
 - **Confluent** documented how Kafka's idempotence and transactions work in
@@ -508,7 +508,7 @@ Sample questions:
 
 - [Apache Kafka documentation: design section](https://kafka.apache.org/documentation/#design)
 - [KIP-98: Exactly Once Delivery and Transactional Messaging](https://cwiki.apache.org/confluence/display/KAFKA/KIP-98+-+Exactly+Once+Delivery+and+Transactional+Messaging)
-- [The Log: What every software engineer should know about real-time data's unifying abstraction](https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying)
+- [The Log: What every software engineer should know about real-time data's unifying abstraction](https://web.archive.org/web/2023/https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying)
 - [Amazon SQS visibility timeout](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
 - [Google Cloud Pub/Sub: ordering messages](https://cloud.google.com/pubsub/docs/ordering)
 - [RabbitMQ quorum queues](https://www.rabbitmq.com/docs/quorum-queues)

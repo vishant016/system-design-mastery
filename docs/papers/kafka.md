@@ -331,7 +331,7 @@ the paper argued against, now offered as an option on top of the log.
 ## Sources
 
 - Kreps, Narkhede, Rao. [Kafka: a Distributed Messaging System for Log Processing](https://people.csail.mit.edu/matei/courses/2015/6.S897/readings/kafka.pdf), NetDB 2011 (PDF).
-- Jay Kreps. [The Log: What every software engineer should know about real-time data's unifying abstraction](https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying), LinkedIn Engineering, 2013. Expanded into the short book [I Heart Logs](https://www.oreilly.com/library/view/i-heart-logs/9781491909379/) (O'Reilly, 2014).
+- Jay Kreps. [The Log: What every software engineer should know about real-time data's unifying abstraction](https://web.archive.org/web/2023/https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying), LinkedIn Engineering, 2013. Expanded into the short book [I Heart Logs](https://www.oreilly.com/library/view/i-heart-logs/9781491909379/) (O'Reilly, 2014).
 - [Apache Kafka documentation: design](https://kafka.apache.org/documentation/#design) (persistence, efficiency, replication, ISR).
 - [KIP-98: Exactly Once Delivery and Transactional Messaging](https://cwiki.apache.org/confluence/display/KAFKA/KIP-98+-+Exactly+Once+Delivery+and+Transactional+Messaging).
 - [KIP-500: Replace ZooKeeper with a Self-Managed Metadata Quorum](https://cwiki.apache.org/confluence/display/KAFKA/KIP-500%3A+Replace+ZooKeeper+with+a+Self-Managed+Metadata+Quorum).

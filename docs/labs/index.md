@@ -2,9 +2,10 @@
 
 !!! abstract "In one minute"
     Reading that "utilization above 80% hurts latency" is one thing; dragging a slider and watching p99
-    go from 50 ms to 500 ms is another. These ten labs are small, deterministic browser simulations of
+    go from 50 ms to 500 ms is another. These thirteen labs are small, deterministic browser simulations of
     the mechanisms that come up again and again in system design: placement, capacity, availability,
-    queueing, routing, admission control, caching, replication, consensus and probabilistic membership.
+    queueing, routing, admission control, caching, replication, consensus, probabilistic membership,
+    overload recovery, geospatial indexing and causal ordering.
     Each one runs entirely in your browser, needs no setup, and comes with guided experiments that
     show you what to notice and why it matters in production.
 
@@ -134,6 +135,33 @@ The labs share a few principles:
 
     [:octicons-arrow-right-24: Open lab](bloom-filter.md)
 
+-   :material-weather-lightning:{ .lg .middle } **Retry Storms & Circuit Breakers**
+
+    ---
+
+    Trigger a short slowdown and watch immediate retries turn it into a metastable outage, while retry
+    budgets and circuit breakers recover on the same seeded workload.
+
+    [:octicons-arrow-right-24: Open lab](retry-storm.md)
+
+-   :material-map-marker-radius:{ .lg .middle } **Geohash Explorer**
+
+    ---
+
+    Encode points at precision 1–9, see cells, neighbors and interleaved bits, and run radius queries that
+    show coverage and false-positive area.
+
+    [:octicons-arrow-right-24: Open lab](geohash.md)
+
+-   :material-timeline-clock-outline:{ .lg .middle } **Logical Clocks**
+
+    ---
+
+    Build a space-time diagram with Lamport and vector clocks, test happens-before versus concurrency, and
+    lose an update with last-writer-wins on skewed wall clocks.
+
+    [:octicons-arrow-right-24: Open lab](logical-clocks.md)
+
 </div>
 
 ## What each lab teaches
@@ -150,6 +178,9 @@ The labs share a few principles:
 | [Quorum Explorer](quorum.md) | Overlapping read and write quorums; consistency vs availability vs latency | [Replication](../building-blocks/replication.md), [Consistency Models](../distributed/consistency-models.md) |
 | [Raft Leader Election](raft.md) | Terms, randomized timeouts, majority votes, split votes | [Consensus](../distributed/consensus.md), [Chubby & ZooKeeper](../papers/chubby-zookeeper.md) |
 | [Bloom Filter](bloom-filter.md) | Space-efficient membership with tunable false positives | [Probabilistic Data Structures](../building-blocks/probabilistic.md), [Bigtable](../papers/bigtable.md) |
+| [Retry Storms & Circuit Breakers](retry-storm.md) | Retry amplification, metastable failure, retry budgets and breakers | [Resilience Patterns](../patterns/resilience.md), [Failure Modes & Detection](../distributed/failure-modes.md) |
+| [Geohash Explorer](geohash.md) | Z-order cells, prefix search, neighbor lookup and false positives | [Geospatial Indexing](../building-blocks/geospatial.md), [Proximity Service](../case-studies/proximity-service.md) |
+| [Logical Clocks](logical-clocks.md) | Happens-before, Lamport vs vector clocks, LWW data loss under clock skew | [Time, Clocks & Ordering](../distributed/time-clocks.md), [CRDTs](../distributed/crdts.md) |
 
 ## Suggested order
 
@@ -161,6 +192,10 @@ data-placement labs ([Consistent Hashing](consistent-hashing.md), [Quorum](quoru
 [Raft](raft.md) pair well with the [Distributed Systems](../distributed/index.md) section, and the
 [Rate Limiter](rate-limiter.md), [Cache Eviction](cache-eviction.md) and
 [Bloom Filter](bloom-filter.md) labs pair with the matching [Building Blocks](../building-blocks/index.md).
+Do [Retry Storms](retry-storm.md) right after Queueing & Latency (it is the same queue, pushed past
+saturation by its own clients), [Logical Clocks](logical-clocks.md) before Quorum and Raft, and the
+[Geohash Explorer](geohash.md) alongside the [Proximity Service](../case-studies/proximity-service.md)
+case study.
 
 !!! tip "Principal's lens"
     Simulations are also a design tool, not just a teaching aid. Before committing to an algorithm

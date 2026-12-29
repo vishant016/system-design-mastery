@@ -4,8 +4,8 @@ Most of what interviewers and design reviews call "system design" was first writ
 small set of industry papers. Consistent hashing with virtual nodes, LSM trees, leases, sloppy
 quorums, commit wait, log-structured storage and cluster schedulers all come from systems that
 Google, Amazon, Facebook and LinkedIn built under real load and then described in detail. This
-section walks through ten of them in the order that builds on itself, and ends with a list of the
-next fifteen to read.
+section walks through fourteen of them in an order that builds on itself, and ends with a list of
+the next eleven to read.
 
 !!! abstract "Why read papers at all"
     Blog posts tell you *what* a system does. Papers tell you **what problem forced each decision,
@@ -47,17 +47,19 @@ While you read, fill in this template. The paper pages on this site follow the s
 ## Suggested reading order
 
 1. **Storage foundations:** [GFS & MapReduce](gfs-mapreduce.md), then [Bigtable](bigtable.md).
-2. **Coordination:** [Chubby & ZooKeeper](chubby-zookeeper.md), which Bigtable, HBase and Kafka all depend on.
+2. **Coordination:** [Chubby & ZooKeeper](chubby-zookeeper.md), which Bigtable, HBase and Kafka all depend on,
+   then [Raft](raft.md) for the consensus algorithm underneath etcd and many databases.
 3. **The leaderless branch:** [Dynamo](dynamo.md), then [Cassandra](cassandra.md).
-4. **Global transactions:** [Spanner](spanner.md).
+4. **Transactions:** [Percolator](percolator.md) (snapshot isolation on Bigtable), then [Spanner](spanner.md).
 5. **Logs and caches in production:** [Kafka](kafka.md), [TAO & Memcache at Facebook](tao-memcache.md).
 6. **Infrastructure:** [Borg](borg.md) and [Aurora](aurora.md).
+7. **Analytics and authorization:** [Dremel](dremel.md) and [Zanzibar](zanzibar.md).
 
 Before you start, make sure [Replication](../building-blocks/replication.md),
 [Partitioning & Consistent Hashing](../building-blocks/partitioning.md) and
 [Consensus](../distributed/consensus.md) are comfortable.
 
-## The ten papers at a glance
+## The papers at a glance
 
 | System | Year | Venue | One-line idea | What it influenced |
 |---|---|---|---|---|
@@ -71,6 +73,10 @@ Before you start, make sure [Replication](../building-blocks/replication.md),
 | Borg | 2015 | EuroSys | One cluster manager packing batch and serving work with priorities and quotas | Kubernetes, Omega, cluster schedulers |
 | TAO / Memcache | 2013 | USENIX ATC / NSDI | Look-aside caching and a graph-aware cache tier for a read-heavy social graph | Cache invalidation patterns, leases, regional cache design |
 | Aurora | 2017 | SIGMOD | "The log is the database": ship only redo records to a quorum storage layer | Cloud-native databases (Neon, AlloyDB-style designs), storage disaggregation |
+| Raft | 2014 | USENIX ATC | Consensus designed for understandability: strong leader, randomized elections, election restriction | etcd, Consul, CockroachDB, TiKV, Kafka KRaft |
+| Percolator | 2010 | OSDI | Snapshot-isolation transactions on Bigtable via a timestamp oracle and primary locks, plus observers | Google's incremental web indexing (Caffeine), TiDB and TiKV |
+| Dremel | 2010 (retrospective 2020) | VLDB | Columnar storage for nested records and tree-shaped aggregation; later disaggregated storage and shuffle | BigQuery, Apache Parquet, serverless data warehouses |
+| Zanzibar | 2019 | USENIX ATC | Relation tuples, userset rewrites and zookies for consistent global authorization | Google Cloud IAM, SpiceDB, OpenFGA |
 
 ## Paper pages
 
@@ -166,30 +172,63 @@ Before you start, make sure [Replication](../building-blocks/replication.md),
 
     [:octicons-arrow-right-24: Read](aurora.md)
 
+-   :material-vote-outline:{ .lg .middle } **Raft**
+
+    ---
+
+    Consensus built for understandability: terms, randomized elections, the election restriction,
+    the Figure 8 commit rule, membership changes.
+
+    [:octicons-arrow-right-24: Read](raft.md)
+
+-   :material-water-sync:{ .lg .middle } **Percolator**
+
+    ---
+
+    Snapshot isolation on Bigtable: timestamp oracle, primary lock commit point, lazy lock cleanup,
+    observers, and TiKV's adoption.
+
+    [:octicons-arrow-right-24: Read](percolator.md)
+
+-   :material-table-search:{ .lg .middle } **Dremel**
+
+    ---
+
+    Nested columnar storage with repetition and definition levels, serving trees, and the decade-later
+    move to disaggregated storage and shuffle.
+
+    [:octicons-arrow-right-24: Read](dremel.md)
+
+-   :material-shield-account-outline:{ .lg .middle } **Zanzibar**
+
+    ---
+
+    Relation tuples and userset rewrites, the new enemy problem and zookies, Leopard, hot-spot
+    handling and hedging.
+
+    [:octicons-arrow-right-24: Read](zanzibar.md)
+
 </div>
 
-## The next 15 papers to read
+## The next 11 papers to read
 
-Once the ten above feel familiar, these fill in the gaps: consensus, transactions without
-TrueTime, analytics, authorization, monitoring and tail latency.
+Once the fourteen above feel familiar, these fill in the gaps: Paxos itself, the road from Bigtable to
+Spanner, deterministic and hardware-assisted transactions, lakehouse storage, monitoring, streaming
+joins and tail latency.
 
 | # | Paper | Venue | Why read it |
 |---|---|---|---|
-| 1 | [In Search of an Understandable Consensus Algorithm (Raft)](https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro) | USENIX ATC 2014 | The consensus algorithm behind etcd, Consul and many databases; built for understandability |
-| 2 | [Paxos Made Simple](https://lamport.azurewebsites.net/pubs/paxos-simple.pdf) | Lamport, 2001 | The classic, in plain prose; read it after Raft |
-| 3 | [Percolator: Large-scale Incremental Processing Using Distributed Transactions and Notifications](https://www.usenix.org/conference/osdi10/large-scale-incremental-processing-using-distributed-transactions-and) | OSDI 2010 | Snapshot-isolation transactions layered on Bigtable; the model TiDB adopted |
-| 4 | [F1: A Distributed SQL Database That Scales](https://research.google/pubs/f1-a-distributed-sql-database-that-scales/) | VLDB 2013 | Moving Google's ads business from sharded MySQL to SQL on Spanner |
-| 5 | [Dremel: Interactive Analysis of Web-Scale Datasets](https://research.google/pubs/dremel-interactive-analysis-of-web-scale-datasets-2/) | VLDB 2010 | Columnar nested storage and tree-shaped query execution; the core of BigQuery and Parquet's encoding |
-| 6 | [Megastore: Providing Scalable, Highly Available Storage for Interactive Services](https://research.google/pubs/megastore-providing-scalable-highly-available-storage-for-interactive-services/) | CIDR 2011 | Paxos per entity group; the bridge between Bigtable and Spanner |
-| 7 | [Zanzibar: Google's Consistent, Global Authorization System](https://www.usenix.org/conference/atc19/presentation/pang) | USENIX ATC 2019 | Relationship-based access control at global scale; zookies for consistency |
-| 8 | [Monarch: Google's Planet-Scale In-Memory Time Series Database](https://research.google/pubs/monarch-googles-planet-scale-in-memory-time-series-database/) | VLDB 2020 | Why monitoring chose availability over consistency, and regional versus global query |
-| 9 | [Photon: Fault-tolerant and Scalable Joining of Continuous Data Streams](https://research.google/pubs/photon-fault-tolerant-and-scalable-joining-of-continuous-data-streams/) | SIGMOD 2013 | Exactly-once stream joins across data centers for ad clicks |
-| 10 | [The Tail at Scale](https://research.google/pubs/the-tail-at-scale/) | CACM 2013 | Hedged and tied requests, micro-partitions; why p99 dominates fan-out systems |
-| 11 | [Calvin: Fast Distributed Transactions for Partitioned Database Systems](https://cs.yale.edu/homes/thomson/publications/calvin-sigmod12.pdf) | SIGMOD 2012 | Deterministic ordering of transactions before execution; the anti-Spanner design |
-| 12 | [FaRM: Fast Remote Memory](https://www.usenix.org/conference/nsdi14/technical-sessions/dragojevi%C4%87) | NSDI 2014 | Distributed transactions over RDMA; how hardware changes the design space |
-| 13 | [Delta Lake: High-Performance ACID Table Storage over Cloud Object Stores](https://www.vldb.org/pvldb/vol13/p3411-armbrust.pdf) and [Lakehouse](https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf) | VLDB 2020 / CIDR 2021 | Transaction logs on object storage; the lakehouse architecture |
-| 14 | [Gorilla: A Fast, Scalable, In-Memory Time Series Database](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf) | VLDB 2015 | Delta-of-delta timestamps and XOR float compression, used widely in TSDBs |
-| 15 | [Slicer: Auto-Sharding for Datacenter Applications](https://www.usenix.org/conference/osdi16/technical-sessions/presentation/adya) | OSDI 2016 | Auto-sharding and assignment for stateful services, separated from storage |
+| 1 | [Paxos Made Simple](https://lamport.azurewebsites.net/pubs/paxos-simple.pdf) | Lamport, 2001 | The classic, in plain prose; read it after [Raft](raft.md) |
+| 2 | [F1: A Distributed SQL Database That Scales](https://research.google/pubs/f1-a-distributed-sql-database-that-scales/) | VLDB 2013 | Moving Google's ads business from sharded MySQL to SQL on Spanner |
+| 3 | [Megastore: Providing Scalable, Highly Available Storage for Interactive Services](https://research.google/pubs/megastore-providing-scalable-highly-available-storage-for-interactive-services/) | CIDR 2011 | Paxos per entity group; the bridge between Bigtable and Spanner |
+| 4 | [Monarch: Google's Planet-Scale In-Memory Time Series Database](https://research.google/pubs/monarch-googles-planet-scale-in-memory-time-series-database/) | VLDB 2020 | Why monitoring chose availability over consistency, and regional versus global query |
+| 5 | [Photon: Fault-tolerant and Scalable Joining of Continuous Data Streams](https://research.google/pubs/photon-fault-tolerant-and-scalable-joining-of-continuous-data-streams/) | SIGMOD 2013 | Exactly-once stream joins across data centers for ad clicks |
+| 6 | [The Tail at Scale](https://research.google/pubs/the-tail-at-scale/) | CACM 2013 | Hedged and tied requests, micro-partitions; why p99 dominates fan-out systems |
+| 7 | [Calvin: Fast Distributed Transactions for Partitioned Database Systems](https://cs.yale.edu/homes/thomson/publications/calvin-sigmod12.pdf) | SIGMOD 2012 | Deterministic ordering of transactions before execution; the anti-Spanner design |
+| 8 | [FaRM: Fast Remote Memory](https://www.usenix.org/conference/nsdi14/technical-sessions/dragojevi%C4%87) | NSDI 2014 | Distributed transactions over RDMA; how hardware changes the design space |
+| 9 | [Delta Lake: High-Performance ACID Table Storage over Cloud Object Stores](https://www.vldb.org/pvldb/vol13/p3411-armbrust.pdf) and [Lakehouse](https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf) | VLDB 2020 / CIDR 2021 | Transaction logs on object storage; the lakehouse architecture |
+| 10 | [Gorilla: A Fast, Scalable, In-Memory Time Series Database](https://www.vldb.org/pvldb/vol8/p1816-teller.pdf) | VLDB 2015 | Delta-of-delta timestamps and XOR float compression, used widely in TSDBs |
+| 11 | [Slicer: Auto-Sharding for Datacenter Applications](https://www.usenix.org/conference/osdi16/technical-sessions/presentation/adya) | OSDI 2016 | Auto-sharding and assignment for stateful services, separated from storage |
 
 For a broader bibliography (books, blogs and courses), see [Resources](../reference/resources.md).
 To practice applying these papers, go to the [Case Studies](../case-studies/index.md) and the

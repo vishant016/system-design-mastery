@@ -3,8 +3,8 @@
 !!! abstract "In one minute"
     Almost every large system is put together from the same dozen or so components: load balancers,
     caches, databases, replication, partitioning, queues and logs, search indexes, blob storage,
-    rate limiters, ID generators, probabilistic sketches, and a gateway or mesh that ties services
-    together. This section covers each one the way a principal engineer uses it: what problem it
+    rate limiters, ID generators, probabilistic sketches, geospatial indexes, distributed locks, and a
+    gateway or mesh that ties services together. This section covers each one the way a principal engineer uses it: what problem it
     solves, how it works inside, what it costs, how it fails, and when to pick something else.
 
 ## What this section is for
@@ -35,6 +35,9 @@ trade-off tables, numbers to remember, failure modes, real-world systems with pr
 5. **Moving data asynchronously:** [Queues, Pub/Sub & Logs](messaging.md).
 6. **Small but decisive tools:** [Unique ID Generation](id-generation.md) and
    [Probabilistic Data Structures](probabilistic.md).
+7. **Specialized coordination and indexing:** [Distributed Locks & Leases](distributed-locks.md)
+   (read after [Consensus](../distributed/consensus.md) if you can) and
+   [Geospatial Indexing](geospatial.md) for location-based designs.
 
 If you are short on time before an interview, read Load Balancing, Caching, the two database pages,
 Replication, Partitioning and Messaging. Those seven come up in nearly every case study.
@@ -168,6 +171,24 @@ Replication, Partitioning and Messaging. Those seven come up in nearly every cas
 
     [:octicons-arrow-right-24: Read](gateway-discovery.md)
 
+-   :material-map-marker-radius:{ .lg .middle } **Geospatial Indexing**
+
+    ---
+
+    Geohash, quadtrees, Google S2, Uber H3 and R-trees. Radius and nearest-K queries, moving
+    objects, sharding geo data and hot cells.
+
+    [:octicons-arrow-right-24: Read](geospatial.md)
+
+-   :material-lock-outline:{ .lg .middle } **Distributed Locks & Leases**
+
+    ---
+
+    Why locks become leases, fencing tokens, ZooKeeper, etcd, Consul, database locks, Redis and the
+    Redlock debate, and lock-free alternatives.
+
+    [:octicons-arrow-right-24: Read](distributed-locks.md)
+
 </div>
 
 ## Which block solves which problem
@@ -188,6 +209,8 @@ Replication, Partitioning and Messaging. Those seven come up in nearly every cas
 | "Have we seen this?" or counting at huge scale | [Probabilistic Data Structures](probabilistic.md) | False positives, error bounds |
 | Many services need discovery, auth, retries, mTLS | [Gateway, Discovery & Mesh](gateway-discovery.md) | Extra hops, a control plane that becomes a SPOF |
 | Strong correctness on related records (money, inventory) | [Relational databases](databases-relational.md) | Write scaling limits, lock contention |
+| "Find what is near this point" or "which zone contains it" | [Geospatial Indexing](geospatial.md) | Cell-edge misses, hot cells in dense areas |
+| Exactly one worker or leader must act at a time | [Distributed Locks & Leases](distributed-locks.md) | Paused holders without fencing tokens; prefer lock-free designs |
 
 ## How the blocks fit together
 
