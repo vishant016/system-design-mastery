@@ -2,10 +2,11 @@
 
 !!! abstract "In one minute"
     Reading that "utilization above 80% hurts latency" is one thing; dragging a slider and watching p99
-    go from 50 ms to 500 ms is another. These thirteen labs are small, deterministic browser simulations of
+    go from 50 ms to 500 ms is another. These nineteen labs are small, deterministic browser simulations of
     the mechanisms that come up again and again in system design: placement, capacity, availability,
     queueing, routing, admission control, caching, replication, consensus, probabilistic membership,
-    overload recovery, geospatial indexing and causal ordering.
+    overload recovery, geospatial indexing, causal ordering, tail latency, hot keys, autoscaling,
+    storage-engine compaction, failure detection and conflict-free merging.
     Each one runs entirely in your browser, needs no setup, and comes with guided experiments that
     show you what to notice and why it matters in production.
 
@@ -162,6 +163,60 @@ The labs share a few principles:
 
     [:octicons-arrow-right-24: Open lab](logical-clocks.md)
 
+-   :material-timer-alert-outline:{ .lg .middle } **Tail Latency & Hedging**
+
+    ---
+
+    Fan out to N leaves and watch rare slow leaves become the common case, then compare hedged requests,
+    tied requests and partial results on the same draws.
+
+    [:octicons-arrow-right-24: Open lab](tail-latency.md)
+
+-   :material-fire:{ .lg .middle } **Sharding & Hot Keys**
+
+    ---
+
+    Place a Zipf workload on N nodes with `mod N`, consistent hashing, ranges and fixed partitions, then
+    fix hot keys with caching, salting and range splits.
+
+    [:octicons-arrow-right-24: Open lab](sharding.md)
+
+-   :material-chart-areaspline:{ .lg .middle } **Autoscaling**
+
+    ---
+
+    Run a day of traffic against a target-tracking autoscaler: flapping, slow boots under a spike, the cost
+    of headroom, and predictive scaling for the morning ramp.
+
+    [:octicons-arrow-right-24: Open lab](autoscaling.md)
+
+-   :material-layers-triple:{ .lg .middle } **LSM-Tree & Compaction**
+
+    ---
+
+    Push the same writes through leveled and size-tiered compaction and measure write, read and space
+    amplification, with Bloom filters and tombstones.
+
+    [:octicons-arrow-right-24: Open lab](lsm-tree.md)
+
+-   :material-access-point-network:{ .lg .middle } **Gossip & Failure Detection**
+
+    ---
+
+    Spread a rumor with push, pull and push-pull gossip, then trade detection speed against false
+    suspicions with fixed timeouts, phi accrual and SWIM.
+
+    [:octicons-arrow-right-24: Open lab](gossip.md)
+
+-   :material-set-merge:{ .lg .middle } **CRDT Playground**
+
+    ---
+
+    Three replicas, partitions and syncs: G-Counter, PN-Counter, LWW-Register, OR-Set and 2P-Set next to
+    a naive counter that converges by losing updates.
+
+    [:octicons-arrow-right-24: Open lab](crdt.md)
+
 </div>
 
 ## What each lab teaches
@@ -181,6 +236,12 @@ The labs share a few principles:
 | [Retry Storms & Circuit Breakers](retry-storm.md) | Retry amplification, metastable failure, retry budgets and breakers | [Resilience Patterns](../patterns/resilience.md), [Failure Modes & Detection](../distributed/failure-modes.md) |
 | [Geohash Explorer](geohash.md) | Z-order cells, prefix search, neighbor lookup and false positives | [Geospatial Indexing](../building-blocks/geospatial.md), [Proximity Service](../case-studies/proximity-service.md) |
 | [Logical Clocks](logical-clocks.md) | Happens-before, Lamport vs vector clocks, LWW data loss under clock skew | [Time, Clocks & Ordering](../distributed/time-clocks.md), [CRDTs](../distributed/crdts.md) |
+| [Tail Latency & Hedging](tail-latency.md) | Fan-out turns a leaf's rare tail into the user's median; hedged and tied requests, partial results | [Concurrency & Queueing](../foundations/concurrency-queueing.md), [Search Engine](../case-studies/search-engine.md) |
+| [Sharding & Hot Keys](sharding.md) | Partitioning balances keys, not traffic; caching read-hot keys, salting write-hot keys, what moves on resize | [Partitioning](../building-blocks/partitioning.md), [Distributed Cache](../case-studies/distributed-cache.md), [Comments & Voting](../case-studies/comments-voting.md) |
+| [Autoscaling](autoscaling.md) | A control loop with lag: metric delay, warm-up, cooldown, target utilization, predictive scaling | [Capacity & Cost](../operations/capacity-cost.md), [Container Orchestrator](../case-studies/container-orchestrator.md) |
+| [LSM-Tree & Compaction](lsm-tree.md) | Leveled vs size-tiered compaction; write, read and space amplification; tombstones | [NoSQL Databases](../building-blocks/databases-nosql.md), [Key-Value Store](../case-studies/key-value-store.md) |
+| [Gossip & Failure Detection](gossip.md) | Push vs pull vs push-pull spread in O(log N) rounds; detection speed vs false suspicion; phi accrual, SWIM | [Failure Modes & Detection](../distributed/failure-modes.md), [Cassandra](../papers/cassandra.md) |
+| [CRDT Playground](crdt.md) | Merges that are joins converge under any delivery order; convergence is not the same as keeping every update | [CRDTs](../distributed/crdts.md), [Collaborative Editor](../case-studies/collaborative-editor.md) |
 
 ## Suggested order
 
@@ -196,6 +257,15 @@ Do [Retry Storms](retry-storm.md) right after Queueing & Latency (it is the same
 saturation by its own clients), [Logical Clocks](logical-clocks.md) before Quorum and Raft, and the
 [Geohash Explorer](geohash.md) alongside the [Proximity Service](../case-studies/proximity-service.md)
 case study.
+
+The six newest labs extend those tracks. Do [Tail Latency & Hedging](tail-latency.md) right after
+Queueing & Latency (queues create the tail; fan-out multiplies it) and [Autoscaling](autoscaling.md)
+after both, since it is the same queue with capacity arriving late. Pair
+[Sharding & Hot Keys](sharding.md) with Consistent Hashing, and [LSM-Tree & Compaction](lsm-tree.md)
+with the Bloom Filter lab, whose filters are what make LSM reads affordable. Do
+[Gossip & Failure Detection](gossip.md) alongside Raft (both are timeout-based failure detectors), and
+the [CRDT Playground](crdt.md) right after Logical Clocks, which shows the last-writer-wins loss that
+CRDTs are designed to avoid.
 
 !!! tip "Principal's lens"
     Simulations are also a design tool, not just a teaching aid. Before committing to an algorithm

@@ -1,7 +1,7 @@
 # Flashcards
 
 !!! abstract "In one minute"
-    Over 260 cards cover the facts, mechanisms and numbers a principal engineer recalls instantly in a design
+    Over 330 cards cover the facts, mechanisms and numbers a principal engineer recalls instantly in a design
     review: foundations, building blocks, databases, distributed systems, patterns, operations, security, case study
     insights and numbers to know. The deck uses the **Leitner system**: cards you know move to boxes you review less
     often, and cards you miss go back to box 1. Ten minutes a day beats a weekend of cramming. Progress is saved in
@@ -43,7 +43,8 @@ while the ones you know are refreshed just before you would forget them.
       press *Again*; in interviews the number is what makes the answer credible.
     - **Connect to a design.** After a correct answer, name one case study where the fact matters (for example,
       Bloom filters in the [web crawler](../case-studies/web-crawler.md)).
-    - **Pair with the labs.** Cards on rate limiting, caching, quorums, Raft and Bloom filters have matching
+    - **Pair with the labs.** Cards on rate limiting, caching, quorums, Raft, Bloom filters, hedged requests,
+      hot keys, autoscaling, LSM compaction, gossip and CRDTs have matching
       [interactive labs](../labs/index.md) where you can see the behavior instead of memorizing it.
 
 ## Notes

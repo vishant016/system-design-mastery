@@ -1,7 +1,7 @@
 # Glossary
 
 !!! abstract "In one minute"
-    Over 300 system design terms, A to Z, each defined in one to three sentences in the same sense
+    Over 350 system design terms, A to Z, each defined in one to three sentences in the same sense
     used everywhere else on this site, with a link to the page that explains it in depth. Use
     ++ctrl+f++ or the site search to jump to a term. When two terms are easily confused (partition
     vs network partition, consistency in ACID vs CAP), the definition says so.
@@ -11,6 +11,9 @@
 [S](#s) · [T](#t) · [U](#u) · [V](#v) · [W](#w) · [Z](#z)
 
 ## A
+
+ABAC (attribute-based access control)
+:   Authorization by policies over attributes of the user, the resource, the action and the context (department, classification, time, MFA status). Fine-grained and expressive, but "list everything I can see" is hard, and the engine needs the relevant facts at evaluation time. Compare RBAC and ReBAC. See [Authorization Service](../case-studies/authorization-service.md) and [Security Architecture](../operations/security.md).
 
 ACID
 :   The four guarantees of a database transaction: Atomicity (all or nothing), Consistency (invariants hold), Isolation (concurrent transactions do not see each other's partial work), Durability (committed data survives crashes). "Consistency" here means application invariants, not the C in CAP. See [Relational Databases](../building-blocks/databases-relational.md).
@@ -28,7 +31,7 @@ Amdahl's law
 :   The speedup from parallelizing a task is limited by its serial fraction: if 10% of the work is serial, no number of machines gives more than 10× speedup. It explains why coordination points cap scalability. See [Concurrency & Queueing](../foundations/concurrency-queueing.md).
 
 Anti-entropy
-:   A background process in which replicas compare their data (often using Merkle trees) and repair differences, so replicas converge even for keys that are never read. See [Replication](../building-blocks/replication.md) and [Dynamo](../papers/dynamo.md).
+:   A background process in which replicas compare their data (often using Merkle trees) and repair differences, so replicas converge even for keys that are never read. See [Replication](../building-blocks/replication.md) and [Dynamo](../papers/dynamo.md). See also [CRDT Playground](../labs/crdt.md).
 
 Anycast
 :   A routing technique in which many servers in different locations announce the same IP address, so the network delivers each packet to the topologically nearest one. CDNs and public DNS resolvers use it for low latency and DDoS absorption. See [Networking](../foundations/networking.md) and [CDN](../building-blocks/cdn.md).
@@ -49,7 +52,7 @@ At-most-once delivery
 :   A messaging guarantee that a message is delivered zero or one time; nothing is retried, so messages can be lost but never duplicated. Acceptable for metrics or telemetry where a small loss is fine. See [Messaging](../building-blocks/messaging.md).
 
 Autoscaling
-:   Automatically adding or removing capacity based on a signal such as CPU, queue depth or request rate. It saves cost but reacts with a delay (often minutes), so it cannot absorb sudden spikes alone. See [Capacity, Performance & Cost](../operations/capacity-cost.md).
+:   Automatically adding or removing capacity based on a signal such as CPU, queue depth or request rate. It saves cost but reacts with a delay (often minutes), so it cannot absorb sudden spikes alone. See [Capacity, Performance & Cost](../operations/capacity-cost.md). See also [Autoscaling lab](../labs/autoscaling.md).
 
 Availability
 :   The fraction of time (or of requests) a system serves correct responses, usually expressed in "nines": 99.9% allows about 43 minutes of downtime a month. See [Availability, SLIs, SLOs & SLAs](../foundations/availability-slos.md).
@@ -142,6 +145,9 @@ Cell-based architecture
 Chaos engineering
 :   Deliberately injecting failures (killing instances, adding latency, cutting a region) in a controlled way to verify a system tolerates them. See [SRE Practices](../operations/sre.md) and [Netflix](../real-world/netflix.md).
 
+Chargeback
+:   A dispute in which the cardholder's bank reverses a card payment and takes the money back from the merchant, usually with a fee. Cardholders typically have about 120 days to dispute, which is why fraud labels arrive months after the payment. See [Fraud Detection](../case-studies/fraud-detection.md).
+
 Checkpoint
 :   A saved snapshot of state (in a stream processor, database or consensus log) from which recovery can start instead of replaying everything. See [Data Pipelines](../patterns/data-pipelines.md).
 
@@ -153,6 +159,9 @@ Circuit breaker
 
 Clearing account
 :   A ledger account that holds money in flight between the two legs of a transfer, so each leg is a balanced local transaction and reconciliation can prove the account drains back to zero. See [Digital Wallet](../case-studies/digital-wallet.md).
+
+Client-side prediction
+:   A netcode technique in which the game client applies the player's own inputs immediately, running the same simulation code as the server, instead of waiting a round trip. When an authoritative snapshot arrives, the client resets to it and re-applies the inputs the server has not processed yet (server reconciliation). See [Multiplayer Game Backend](../case-studies/multiplayer-game.md).
 
 Clock skew
 :   The difference between two machines' clocks at the same instant. Because skew is never zero, wall-clock timestamps cannot safely order events across machines. See [Time, Clocks & Ordering](../distributed/time-clocks.md).
@@ -167,7 +176,7 @@ Commit log
 :   See *Write-ahead log* and *Append-only log*. In Kafka, the partitioned, replicated log that is the system's primary data structure. See [Kafka](../papers/kafka.md).
 
 Compaction
-:   Merging and rewriting storage files to discard overwritten or deleted data, as in LSM trees or Kafka compacted topics. It reclaims space and speeds reads but consumes I/O. See [NoSQL Databases](../building-blocks/databases-nosql.md).
+:   Merging and rewriting storage files to discard overwritten or deleted data, as in LSM trees or Kafka compacted topics. It reclaims space and speeds reads but consumes I/O. See [NoSQL Databases](../building-blocks/databases-nosql.md). See also [LSM-Tree & Compaction lab](../labs/lsm-tree.md).
 
 Compensating transaction
 :   An action that semantically undoes an earlier committed step (refund a charge, release a reservation) when a later step in a saga fails. See [Distributed Transactions](../distributed/distributed-transactions.md).
@@ -199,6 +208,9 @@ Contraction hierarchies (CH)
 Control plane
 :   The part of a system that configures and manages (creates resources, distributes config, schedules); contrast with the data plane, which serves requests. The data plane should keep working when the control plane is down. See [Multi-Region & Cells](../patterns/multi-region-cells.md).
 
+Copy-on-write (table formats)
+:   Applying row-level updates and deletes to immutable files by rewriting every data file that contains a changed row. Reads stay plain scans, but write amplification is high (one changed row can rewrite a large file), so it suits rare bulk updates on read-heavy tables. Compare merge-on-read. See [Data Lakehouse](../case-studies/data-lakehouse.md).
+
 Count-min sketch
 :   A probabilistic structure that estimates the frequency of items in a stream using a small 2D array of counters; it may overcount but never undercounts. Used for heavy hitters and top-K. See [Probabilistic Data Structures](../building-blocks/probabilistic.md).
 
@@ -206,7 +218,10 @@ CQRS
 :   Command Query Responsibility Segregation: using separate models (often separate stores) for writes and reads, with the read model updated asynchronously from the write side. See [Event-Driven, CQRS & Event Sourcing](../patterns/event-driven.md).
 
 CRDT
-:   Conflict-free replicated data type: a data structure whose concurrent updates can always be merged deterministically, so replicas converge without coordination. Used in collaborative editing and multi-leader stores. See [CRDTs & Conflict Resolution](../distributed/crdts.md).
+:   Conflict-free replicated data type: a data structure whose concurrent updates can always be merged deterministically, so replicas converge without coordination. Used in collaborative editing and multi-leader stores. See [CRDTs & Conflict Resolution](../distributed/crdts.md). See also [CRDT Playground](../labs/crdt.md).
+
+CUPED
+:   Controlled-experiment Using Pre-Experiment Data: a variance-reduction technique for A/B tests that subtracts the part of each unit's metric predicted by its pre-experiment value of the same metric. Variance falls by a factor of (1 − ρ²) without bias, so experiments need fewer users or less time. See [Experimentation Platform](../case-studies/experimentation-platform.md).
 
 Cursor pagination
 :   Paging through results using an opaque pointer to the last item seen rather than an offset, which stays fast and stable as data changes. See [API Design](../foundations/api-design.md).
@@ -246,6 +261,9 @@ Delta sync
 Denormalization
 :   Storing redundant copies of data to avoid joins on the read path. Faster reads at the cost of more complex, possibly inconsistent writes. See [NoSQL Databases](../building-blocks/databases-nosql.md).
 
+Deterministic replay
+:   Rebuilding a process's state by re-running its code against a recorded log of inputs and results. It works only if the code makes the same calls in the same order every time, so wall clocks, randomness and direct I/O must go through recorded APIs. Durable-execution engines recover workflows this way. See [Workflow Orchestration Engine](../case-studies/workflow-engine.md) and [Stock Exchange](../case-studies/stock-exchange.md).
+
 Dirty read
 :   Reading data written by a transaction that has not yet committed (and may roll back). Prevented by read committed and stronger isolation levels. See [Relational Databases](../building-blocks/databases-relational.md).
 
@@ -253,7 +271,7 @@ Distributed lock
 :   A lock held across machines, usually via a lease from a coordination service. Because a holder can pause past its lease, safe use requires fencing tokens. See [Consensus](../distributed/consensus.md) and [Chubby & ZooKeeper](../papers/chubby-zookeeper.md). See also [Distributed Locks & Leases](../building-blocks/distributed-locks.md).
 
 Distributed tracing
-:   Recording the path and timing of a request across services as a tree of spans sharing a trace ID. Essential for finding which hop added latency. See [Observability](../operations/observability.md).
+:   Recording the path and timing of a request across services as a tree of spans sharing a trace ID. Essential for finding which hop added latency. See [Observability](../operations/observability.md). See also [Distributed Tracing](../case-studies/distributed-tracing.md).
 
 DKIM
 :   DomainKeys Identified Mail: the sending domain signs selected headers and the body with a private key and publishes the public key in DNS, so receivers can verify the message was authorized by that domain and not altered in transit. See [Email Service](../case-studies/email-service.md).
@@ -278,6 +296,9 @@ Dual write
 
 Durability
 :   The guarantee that acknowledged data is not lost, typically by fsync to disk and replication to other machines or zones. See [Replication](../building-blocks/replication.md).
+
+Durable execution
+:   A programming model in which ordinary code (a workflow) survives crashes, deploys and waits of days or months, because the engine records every step in an event history and resumes the code by deterministic replay. Side effects run as activities, which are retried and therefore must be idempotent. Temporal and Cadence are examples. See [Workflow Orchestration Engine](../case-studies/workflow-engine.md).
 
 ## E
 
@@ -310,6 +331,9 @@ Eventual consistency
 
 Exactly-once semantics
 :   The *effect* of each message is applied exactly once, achieved through at-least-once delivery plus idempotent or transactional processing. True exactly-once delivery over a network is not possible. See [Messaging](../building-blocks/messaging.md).
+
+Exemplar
+:   A sample trace ID attached to a metric data point, such as one bucket of a latency histogram, so you can jump from a spike on a dashboard to a concrete trace that shows it. See [Distributed Tracing](../case-studies/distributed-tracing.md).
 
 ## F
 
@@ -361,7 +385,7 @@ Golden signals
 :   Latency, traffic, errors and saturation: the four metrics the Google SRE book recommends monitoring for every user-facing service. See [Observability](../operations/observability.md).
 
 Gossip protocol
-:   Nodes periodically exchange state with a few random peers, so information spreads to all nodes in O(log N) rounds without a central coordinator. Used for membership and failure detection. See [Failure Modes & Detection](../distributed/failure-modes.md) and [Cassandra](../papers/cassandra.md).
+:   Nodes periodically exchange state with a few random peers, so information spreads to all nodes in O(log N) rounds without a central coordinator. Used for membership and failure detection. See [Failure Modes & Detection](../distributed/failure-modes.md) and [Cassandra](../papers/cassandra.md). See also [Gossip & Failure Detection lab](../labs/gossip.md).
 
 Graceful degradation
 :   Continuing to serve a reduced experience (cached results, fewer features) when a dependency fails, instead of failing completely. See [Resilience Patterns](../patterns/resilience.md).
@@ -371,6 +395,9 @@ GraphQL
 
 gRPC
 :   An RPC framework using HTTP/2 and Protocol Buffers, with streaming and generated clients. Efficient for service-to-service calls; less convenient for browsers. See [API Design](../foundations/api-design.md).
+
+Guardrail metric
+:   A metric an experiment must not harm, whatever its goal: crash rate, errors, latency, revenue, unsubscribes. Platforms monitor guardrails for every experiment in near real time and stop an experiment automatically on a severe breach. See [Experimentation Platform](../case-studies/experimentation-platform.md).
 
 ## H
 
@@ -396,7 +423,10 @@ Heavy hitters
 :   The most frequent items in a stream (top-K), typically found approximately with count-min sketch or similar algorithms. See [Leaderboard & Top-K](../case-studies/leaderboard-top-k.md).
 
 Hedged request
-:   Sending a duplicate request to another replica if the first has not answered within, say, the p95 latency, and using whichever returns first. It cuts tail latency for a small amount of extra load. See [Resilience Patterns](../patterns/resilience.md).
+:   Sending a duplicate request to another replica if the first has not answered within, say, the p95 latency, and using whichever returns first. It cuts tail latency for a small amount of extra load. See [Resilience Patterns](../patterns/resilience.md). See also [Tail Latency & Hedging lab](../labs/tail-latency.md).
+
+Hidden partitioning
+:   A table-format feature (Apache Iceberg) that derives partition values from a column through a transform such as day, hour or bucket, and records the relationship, so a filter on the source column prunes partitions without users knowing the layout. It avoids the silent errors of hand-filled partition columns and lets the partition scheme evolve. See [Data Lakehouse](../case-studies/data-lakehouse.md).
 
 Hilbert curve
 :   A space-filling curve that maps 2D cells to a 1D order while keeping nearby cells mostly close in that order. S2 uses it so that a region becomes a few contiguous ranges of cell IDs. See [Geospatial Indexing](../building-blocks/geospatial.md).
@@ -411,7 +441,7 @@ Horizontal scaling
 :   Adding more machines (scale out) rather than bigger ones. Needs stateless services or partitioned data, but has no hard ceiling. See [Partitioning](../building-blocks/partitioning.md).
 
 Hot partition (hot key)
-:   A partition or key receiving disproportionate traffic, so one node saturates while others idle. Fix with key salting, splitting, caching or dedicated capacity. See [Partitioning](../building-blocks/partitioning.md).
+:   A partition or key receiving disproportionate traffic, so one node saturates while others idle. Fix with key salting, splitting, caching or dedicated capacity. See [Partitioning](../building-blocks/partitioning.md). See also [Sharding & Hot Keys lab](../labs/sharding.md).
 
 Hot standby
 :   A replica that is kept continuously up to date and can take over within seconds. Warm and cold standbys trade longer recovery for lower cost. See [Replication](../building-blocks/replication.md).
@@ -433,6 +463,9 @@ HyperLogLog
 
 ## I
 
+ICE (Interactive Connectivity Establishment)
+:   The protocol WebRTC uses to get media through NATs and firewalls: each side gathers candidate addresses (local, server-reflexive from STUN, relayed through TURN), exchanges them over signaling, and runs connectivity checks to pick a working pair. See [Video Conferencing](../case-studies/video-conferencing.md).
+
 Idempotency
 :   An operation is idempotent if doing it twice has the same effect as doing it once. It is what makes retries safe. See [API Design](../foundations/api-design.md).
 
@@ -452,6 +485,12 @@ IVF-PQ
 
 Jitter
 :   Randomness added to retry delays, timers or cache TTLs so that many clients do not act in synchronized waves. See [Resilience Patterns](../patterns/resilience.md).
+
+Jitter buffer
+:   A receive-side buffer that holds real-time media packets briefly so playout stays smooth despite variable network delay. A deeper buffer absorbs more jitter but adds latency to every word; adaptive buffers resize themselves continuously. See [Video Conferencing](../case-studies/video-conferencing.md).
+
+JWKS (JSON Web Key Set)
+:   A JSON document, published by an identity provider at a well-known URL, listing the public keys that verify its signed tokens, each identified by a key ID (kid). Verifiers cache it; keys are rotated by publishing the new key well before signing with it. See [Authentication & SSO](../case-studies/auth-sso.md).
 
 JWT
 :   JSON Web Token: a signed, self-contained token carrying claims, verifiable without a database lookup. The trade-off is that revocation before expiry needs extra machinery. See [Security Architecture](../operations/security.md).
@@ -474,6 +513,12 @@ L4 load balancing
 
 L7 load balancing
 :   Balancing at the application layer (HTTP), able to route by path, header or cookie, terminate TLS and retry. More flexible, more CPU per request. See [Load Balancing](../building-blocks/load-balancing.md).
+
+Label delay
+:   The gap between an event and the arrival of its ground-truth label, such as a chargeback months after a payment. Training on recent data before labels mature teaches a model that new fraud is legitimate, so recent examples must be weighted or corrected. See [Fraud Detection](../case-studies/fraud-detection.md).
+
+Lag compensation
+:   A server-side technique in shooters: the server keeps a short history of player positions and, when a shot arrives, rewinds targets to what the shooter saw before testing the hit. Shots that looked right register; the cost is occasionally being hit "behind cover", limited by a rewind cap. See [Multiplayer Game Backend](../case-studies/multiplayer-game.md).
 
 Lambda architecture
 :   Running a batch layer (accurate, slow) and a speed layer (approximate, fast) in parallel and merging their results at query time. Doubles the code to maintain. See [Data Pipelines](../patterns/data-pipelines.md).
@@ -505,6 +550,9 @@ Least connections
 Least privilege
 :   Granting each identity only the permissions it needs, for only as long as it needs them. See [Security Architecture](../operations/security.md).
 
+Leveled compaction
+:   An LSM-tree compaction strategy (LevelDB, RocksDB's default) that keeps every level below L0 a single sorted run of non-overlapping files, each level about fanout times larger than the one above. Reads touch few files and space amplification is low, at the cost of higher write amplification. Compare size-tiered compaction. See [LSM-Tree & Compaction lab](../labs/lsm-tree.md).
+
 Linearizability
 :   The strongest single-object consistency model: every operation appears to take effect atomically at some instant between its start and end, so all clients see one up-to-date copy. It costs coordination and latency, and availability during network partitions. See [Consistency Models](../distributed/consistency-models.md).
 
@@ -534,6 +582,9 @@ LSM tree
 
 ## M
 
+Manifest file
+:   In an open table format such as Iceberg, a metadata file that lists data or delete files with their partition values, record counts and per-column statistics (min, max, null counts). Query planners read manifests, and the manifest list above them, to skip files without opening them. See [Data Lakehouse](../case-studies/data-lakehouse.md).
+
 Map matching
 :   Snapping noisy GPS points to the most likely sequence of road segments. It is the first step in turning phone probes into traffic speeds and in keeping a navigation session on the route. See [Maps & Navigation](../case-studies/maps-navigation.md).
 
@@ -545,6 +596,9 @@ Matching engine
 
 Materialized view
 :   A precomputed, stored query result that is kept up to date as the source data changes. Trades write work and storage for fast reads. See [Event-Driven, CQRS & Event Sourcing](../patterns/event-driven.md).
+
+Merge-on-read
+:   Applying row-level changes to immutable files by writing delete markers (deletion vectors, delete files or log files) plus new rows, which readers merge at query time. Writes stay cheap for frequent updates and CDC; readers pay a small cost until compaction rewrites the affected files. Compare copy-on-write. See [Data Lakehouse](../case-studies/data-lakehouse.md).
 
 Merkle tree
 :   A tree of hashes where each parent hashes its children, so two replicas can find differing ranges by comparing a few hashes instead of all data. See [Dynamo](../papers/dynamo.md).
@@ -619,11 +673,17 @@ Observability
 OLTP / OLAP
 :   Online transaction processing (many small reads and writes, row-oriented) versus online analytical processing (few large scans and aggregations, column-oriented). See [Data Pipelines](../patterns/data-pipelines.md).
 
+Open table format
+:   A specification (Apache Iceberg, Delta Lake, Apache Hudi) that turns immutable data files in object storage into a table with ACID commits, snapshots and time travel, schema evolution and row-level changes, by tracking files in metadata and committing with an atomic pointer swap in a catalog. See [Data Lakehouse](../case-studies/data-lakehouse.md).
+
 Operational transformation (OT)
 :   A technique for collaborative editing that transforms concurrent operations against each other so all replicas converge, usually via a central server. See [Collaborative Editor](../case-studies/collaborative-editor.md).
 
 Optimistic concurrency control
 :   Proceeding without locks and checking at commit (for example with a version number) whether someone else changed the data; if so, retry. Efficient when conflicts are rare. See [Relational Databases](../building-blocks/databases-relational.md).
+
+OR-Set (observed-remove set)
+:   A set CRDT in which every add creates a unique tag and a remove deletes only the tags it has observed, so an add concurrent with a remove survives (add-wins). The cost is tag and tombstone metadata that must eventually be garbage-collected. See [CRDT Playground](../labs/crdt.md) and [CRDTs & Conflict Resolution](../distributed/crdts.md).
 
 Order book
 :   The per-instrument list of resting buy (bid) and sell (ask) limit orders, organized by price level and, within a level, by arrival order. The matching engine reads and updates it on every order. See [Stock Exchange](../case-studies/stock-exchange.md).
@@ -645,6 +705,9 @@ Partition (data)
 Partition key
 :   The attribute that determines which partition a record lives on. Choosing it well (high cardinality, even access) is the most consequential data-model decision in a partitioned store. See [Partitioning](../building-blocks/partitioning.md).
 
+Passkey (WebAuthn)
+:   A phishing-resistant login credential: a key pair created on the user's device and scoped to one site (the relying party), used through the WebAuthn standard. The device signs a server challenge together with the origin the browser actually visited, so a look-alike domain gets a useless signature, and the server stores only the public key. See [Authentication & SSO](../case-studies/auth-sso.md).
+
 Paxos
 :   Lamport's family of consensus algorithms using proposers, acceptors and majority quorums; Multi-Paxos agrees on a log of values. Proven correct but notoriously hard to implement. See [Consensus](../distributed/consensus.md).
 
@@ -657,8 +720,17 @@ Pessimistic locking
 Phantom read
 :   A transaction re-runs a query and sees new rows that another transaction inserted. Prevented by serializable isolation or predicate and range locks. See [Relational Databases](../building-blocks/databases-relational.md).
 
+Phi accrual failure detector
+:   A failure detector that outputs a suspicion level instead of alive or dead: φ = −log10 of the probability that a heartbeat would arrive this late if the node were alive, based on the learned distribution of heartbeat gaps. Applications choose a threshold on φ, so the effective timeout adapts to the network. Cassandra and Akka use accrual detectors. See [Gossip & Failure Detection lab](../labs/gossip.md).
+
+PKCE (Proof Key for Code Exchange)
+:   An OAuth 2.0 extension: the client sends a hash of a random secret (the code challenge) with the authorization request and the secret itself (the code verifier) when it exchanges the code for tokens, so an intercepted authorization code is useless to anyone else. The standard protection for browser and mobile apps. See [Authentication & SSO](../case-studies/auth-sso.md) and [Security Architecture](../operations/security.md).
+
 Point-in-time correctness
 :   Building each training example only from feature values that were known at that example's timestamp, so no future information leaks into training. Feature stores implement it with as-of joins. See [Recommendation System](../case-studies/recommendation-system.md).
+
+Policy as code
+:   Writing authorization or compliance rules in a dedicated language, such as Rego for OPA or Cedar, that is versioned, reviewed, tested and shipped like code and evaluated by a local engine. It suits conditions over request attributes; large, fast-changing relationship data belongs in a relationship store. See [Authorization Service](../case-studies/authorization-service.md).
 
 Postmortem
 :   A written analysis after an incident covering impact, timeline, root causes and action items, written blamelessly so people share the truth. See [SRE Practices](../operations/sre.md).
@@ -706,6 +778,9 @@ Range partitioning
 Rate limiting
 :   Capping how many requests a client can make in a time window, to protect capacity and enforce fairness. See [Rate Limiting](../building-blocks/rate-limiting.md) and [Distributed Rate Limiter](../case-studies/rate-limiter.md).
 
+RBAC (role-based access control)
+:   Granting permissions to roles and roles to users, optionally scoped to an organization or resource. Simple and easy to audit, but coarse: per-object sharing makes roles explode into "editor of folder X". Compare ABAC and ReBAC. See [Authorization Service](../case-studies/authorization-service.md) and [Security Architecture](../operations/security.md).
+
 Read amplification
 :   The number of disk reads needed per logical read; high in LSM trees, which may check several files. See [NoSQL Databases](../building-blocks/databases-nosql.md).
 
@@ -721,6 +796,9 @@ Read-through cache
 Read-your-writes
 :   A guarantee that a user always sees their own updates, even if other users may see them later. Often all that a product actually needs. See [Consistency Models](../distributed/consistency-models.md).
 
+ReBAC (relationship-based access control)
+:   Deriving permissions from relationships such as owner of, member of and parent folder of, stored as tuples and evaluated as a graph walk, as in Google's Zanzibar. It handles per-object sharing and nested groups naturally; pure attribute conditions (time, IP, MFA) fit better in a policy engine. See [Authorization Service](../case-studies/authorization-service.md) and [Zanzibar](../papers/zanzibar.md).
+
 Rebalancing
 :   Moving partitions between nodes when nodes are added, removed or overloaded. Must be throttled and incremental to avoid overloading the cluster it is trying to help. See [Partitioning](../building-blocks/partitioning.md).
 
@@ -730,11 +808,17 @@ Reciprocal rank fusion (RRF)
 Reconciliation
 :   Periodically comparing records between two systems (your ledger and a payment provider's report, for example) and fixing discrepancies. The last line of defense for correctness. See [Payment System](../case-studies/payment-system.md).
 
+Reconciliation loop
+:   A controller that repeatedly compares desired state with observed state and acts to close the difference, rather than reacting to individual events (level-triggered, not edge-triggered). Lost or duplicated events are harmless, at the cost of seconds-scale eventual convergence; Kubernetes controllers work this way. Not to be confused with financial reconciliation. See [Container Orchestrator](../case-studies/container-orchestrator.md).
+
 Redlock
 :   An algorithm for taking a lock on a majority of independent Redis nodes within a time bound. It is criticized for depending on timing assumptions and for issuing no fencing token, so it is suited to efficiency locks rather than correctness locks. See [Distributed Locks & Leases](../building-blocks/distributed-locks.md).
 
 Redundancy
 :   Extra components that can take over when one fails. Redundant parts must fail independently, or they add cost without availability. See [Availability, SLIs, SLOs & SLAs](../foundations/availability-slos.md).
+
+Refresh token rotation
+:   Issuing a new refresh token on every refresh and invalidating the old one. If an already-used token is presented, the server cannot tell the thief from the real client, so it revokes the whole token family and forces re-authentication, turning token theft into a detectable event. It needs a strongly consistent compare-and-set per refresh. See [Authentication & SSO](../case-studies/auth-sso.md).
 
 Region
 :   A geographic area containing multiple availability zones, typically hundreds to thousands of kilometers from other regions. Cross-region round trips cost tens to hundreds of milliseconds. See [Multi-Region & Cells](../patterns/multi-region-cells.md).
@@ -801,8 +885,11 @@ S2
 Saga
 :   A long-running business transaction split into local transactions, each with a compensating action if a later step fails. Orchestrated sagas use a central coordinator; choreographed sagas react to events. See [Distributed Transactions](../distributed/distributed-transactions.md).
 
+Sample ratio mismatch (SRM)
+:   An observed split between experiment variants that differs from the designed split by more than chance, detected with a chi-square test on unit counts. It almost always signals a bug (crashes, redirects or lost logging in one arm) and invalidates the results until explained. See [Experimentation Platform](../case-studies/experimentation-platform.md).
+
 Sampling (tracing)
-:   Recording only a fraction of traces to control cost. Head-based sampling decides at the start; tail-based sampling decides after seeing the whole trace, which keeps errors and slow requests. See [Observability](../operations/observability.md).
+:   Recording only a fraction of traces to control cost. Head-based sampling decides at the start; tail-based sampling decides after seeing the whole trace, which keeps errors and slow requests. See [Observability](../operations/observability.md). See also [Distributed Tracing](../case-studies/distributed-tracing.md).
 
 Saturation
 :   How full a resource is (CPU, memory, queue, connections). Latency degrades well before 100%, so alert on saturation early. See [Observability](../operations/observability.md).
@@ -822,6 +909,9 @@ Sequencer
 Sequential consistency
 :   All operations appear in one total order consistent with each client's program order, but not necessarily with real time. Weaker than linearizability. See [Consistency Models](../distributed/consistency-models.md).
 
+Sequential testing
+:   Testing for significance repeatedly as data arrives, with stopping boundaries (such as O'Brien-Fleming) or always-valid p-values that keep the false positive rate at its nominal level despite peeking. A naive p-value checked every day will eventually cross 0.05 by chance. See [Experimentation Platform](../case-studies/experimentation-platform.md).
+
 Serializability
 :   The strongest of the standard isolation levels: the outcome of concurrent transactions equals some serial (one-at-a-time) order. Implemented with two-phase locking, serializable snapshot isolation, or actual serial execution. See [Relational Databases](../building-blocks/databases-relational.md).
 
@@ -833,6 +923,9 @@ Service discovery
 
 Service mesh
 :   A layer of sidecar proxies (plus a control plane) that handles service-to-service traffic: mTLS, retries, timeouts, load balancing and telemetry. See [API Gateway, Discovery & Mesh](../building-blocks/gateway-discovery.md).
+
+SFU (selective forwarding unit)
+:   A media server for real-time calls that receives each participant's streams and forwards a chosen subset to each receiver without decoding them. Server CPU and added latency stay low and each receiver can get a different quality; the default topology for calls of three to a few hundred people. Compare mesh and MCU. See [Video Conferencing](../case-studies/video-conferencing.md).
 
 Sharding
 :   Splitting a dataset across machines by a partition key; synonymous with data partitioning. See [Partitioning](../building-blocks/partitioning.md).
@@ -846,8 +939,14 @@ Sidecar
 Silo, pool and bridge models
 :   The three multi-tenant deployment models: silo gives each tenant dedicated resources, pool shares resources and isolates by tenant ID, and bridge mixes the two per layer or per customer tier. See [Multi-Tenancy](../patterns/multi-tenancy.md).
 
+Simulcast
+:   Sending the same video source as two or three independent encodings at different resolutions and bitrates, so an SFU can forward to each receiver the one it can afford. Works with every codec, at the cost of extra uplink and encoding CPU; switching layers needs a keyframe. Compare SVC. See [Video Conferencing](../case-studies/video-conferencing.md).
+
 Single point of failure (SPOF)
 :   A component whose failure takes the whole system down. Hunting SPOFs (including shared config, DNS and deploy tooling) is a core part of design review. See [Availability, SLIs, SLOs & SLAs](../foundations/availability-slos.md).
+
+Size-tiered compaction
+:   An LSM-tree compaction strategy (Cassandra's STCS) that merges SSTables of similar size into one larger SSTable. Write amplification is lower than leveled compaction, but files overlap, so reads may check many of them, stale versions linger, and big merges need free disk headroom. See [LSM-Tree & Compaction lab](../labs/lsm-tree.md).
 
 SLA
 :   Service level agreement: a contract with customers specifying availability or performance commitments and the penalties for missing them. Set looser than the internal SLO. See [Availability, SLIs, SLOs & SLAs](../foundations/availability-slos.md).
@@ -869,6 +968,9 @@ Snapshot isolation
 
 Snowflake ID
 :   A 64-bit ID composed of a timestamp, a machine ID and a per-millisecond sequence, generated without coordination and roughly time-sortable. See [Unique ID Generation](../building-blocks/id-generation.md).
+
+Span
+:   One timed operation in a distributed trace (an RPC, a database query, a queue publish), with a trace ID, its own span ID, its parent's span ID, start and end times, a status and attributes. A trace is the tree of spans that share a trace ID. See [Distributed Tracing](../case-studies/distributed-tracing.md).
 
 SPF
 :   Sender Policy Framework: a DNS record listing which IP addresses may send mail for a domain used as the envelope sender; receivers check the connecting server's IP against it. See [Email Service](../case-studies/email-service.md).
@@ -897,10 +999,25 @@ Stream processing
 Strong consistency
 :   An informal term usually meaning linearizability: reads always reflect the latest completed write. Ask which precise guarantee is meant. See [Consistency Models](../distributed/consistency-models.md).
 
+STUN and TURN
+:   Helper protocols for NAT traversal. STUN lets a client behind a NAT discover its public (server-reflexive) address; TURN relays media through a server when no direct path works, for example over TLS on port 443 through a firewall that blocks UDP, at a cost in latency and relay bandwidth. Both feed candidates to ICE. See [Video Conferencing](../case-studies/video-conferencing.md).
+
+SVC (scalable video coding)
+:   Encoding video as one stream with layered dependencies, temporal (frame rate) and spatial (resolution), so an SFU can drop layers per receiver instantly without asking the sender. Finer and faster than simulcast, but needs codec support such as VP9 or AV1 and codec-aware forwarding. See [Video Conferencing](../case-studies/video-conferencing.md).
+
+SWIM
+:   A membership and failure-detection protocol: each period a member pings one random peer and, if that fails, asks k other members to probe it indirectly before suspecting it; a suspected member can refute the suspicion. It keeps per-node load constant and cuts false positives from a single lossy link. HashiCorp's memberlist builds on it. See [Gossip & Failure Detection lab](../labs/gossip.md).
+
+Switchback experiment
+:   An experiment design for marketplaces in which whole region-time windows (for example 30 minutes in one city) alternate between treatment and control, so units that share supply, such as couriers, are not split across arms. It reduces interference bias at the cost of statistical power. See [Experimentation Platform](../case-studies/experimentation-platform.md).
+
 ## T
 
 Tail latency
 :   The latency of the slowest requests (p99, p999). With fan-out it becomes the common case: a request touching 100 backends hits each one's p99 about 63% of the time. See [Latency Numbers](../foundations/latency-numbers.md).
+
+Taint and toleration
+:   A container-orchestrator mechanism in which a node is marked with a taint (dedicated GPU hardware, unreachable) that repels pods, and only pods that declare a matching toleration may be scheduled there or keep running there. Kubernetes uses NoExecute taints to evict pods from failed nodes after a toleration period. See [Container Orchestrator](../case-studies/container-orchestrator.md).
 
 TCP
 :   The reliable, ordered transport protocol under most traffic. Its handshake and slow start make new connections expensive over long distances, which is why connection reuse matters. See [Networking](../foundations/networking.md).
@@ -910,6 +1027,12 @@ Thundering herd
 
 Throughput
 :   Work completed per unit time (requests per second, MB/s). Throughput and latency often trade off: batching raises throughput but adds latency per item. See [Concurrency & Queueing](../foundations/concurrency-queueing.md).
+
+Tick rate
+:   How many times per second a game server advances its simulation, from 10–20 Hz for MMOs to 128 Hz for competitive shooters. Higher rates cut input-to-effect delay and sharpen hit registration, at a roughly linear cost in CPU and bandwidth. See [Multiplayer Game Backend](../case-studies/multiplayer-game.md).
+
+Tied request
+:   Sending the same request to two replicas at almost the same time, where whichever starts executing first tells the other to cancel. It removes queueing delay with almost no duplicate work, but unlike a hedged request it does not help pauses that strike during execution. See [Tail Latency & Hedging lab](../labs/tail-latency.md).
 
 Tiered storage
 :   Moving older or colder data to cheaper, slower storage (from SSD to object storage to archive) automatically. See [Object & Blob Storage](../building-blocks/object-storage.md).
@@ -937,6 +1060,9 @@ Tombstone
 
 Total order broadcast
 :   Delivering the same messages to all nodes in the same order; equivalent to consensus. It is how replicated state machines stay identical. See [Consensus](../distributed/consensus.md).
+
+Trace context
+:   The identifiers a request carries between services so their spans join one trace. W3C Trace Context defines a traceparent header (trace ID, parent span ID, sampled flag) and a tracestate header for vendor data; one hop that fails to propagate it splits the trace. See [Distributed Tracing](../case-studies/distributed-tracing.md).
 
 Training-serving skew
 :   A difference between the feature values or preprocessing a model saw in training and what it receives in production, which silently degrades quality. Prevented with shared feature definitions, a feature store and logging served features for training. See [Recommendation System](../case-studies/recommendation-system.md).
@@ -978,6 +1104,9 @@ Vector clock
 Vector tiles
 :   Map tiles that carry geometry and attributes instead of pixels and are styled and rendered on the client. They are smaller than raster tiles, restylable without re-rendering, and can be over-zoomed. See [Maps & Navigation](../case-studies/maps-navigation.md).
 
+Velocity feature
+:   A count or sum over a recent time window for one entity, such as declined attempts on this card in the last 10 minutes or distinct cards used from this device today. The workhorse signal in payment fraud, usually kept in bucketed sliding windows. See [Fraud Detection](../case-studies/fraud-detection.md).
+
 Vertical scaling
 :   Using a bigger machine (scale up). Simple and often underrated, but it has a ceiling and a single failure domain. See [Capacity, Performance & Cost](../operations/capacity-cost.md).
 
@@ -998,11 +1127,14 @@ WebSocket
 Weighted round robin
 :   Round robin where backends receive traffic in proportion to assigned weights, for mixed instance sizes or gradual traffic shifts. See [Load Balancing](../building-blocks/load-balancing.md).
 
+Wilson score interval
+:   A confidence interval for a proportion that behaves well with few observations. Ranking by its lower bound on the upvote fraction ("at least this good, given the votes so far") makes items need both a high ratio and enough votes, so one upvote out of one does not beat 100 out of 110. See [Comments & Voting](../case-studies/comments-voting.md).
+
 Windowing
 :   Grouping a stream into finite chunks for aggregation: tumbling (fixed, non-overlapping), sliding (overlapping) or session (gap-based) windows. See [Data Pipelines](../patterns/data-pipelines.md).
 
 Write amplification
-:   The number of bytes physically written per byte of logical write, caused by compaction, page rewrites or replication. It drives SSD wear and I/O cost. See [NoSQL Databases](../building-blocks/databases-nosql.md).
+:   The number of bytes physically written per byte of logical write, caused by compaction, page rewrites or replication. It drives SSD wear and I/O cost. See [NoSQL Databases](../building-blocks/databases-nosql.md). See also [LSM-Tree & Compaction lab](../labs/lsm-tree.md).
 
 Write-around cache
 :   Writes go straight to the store, bypassing the cache, which is filled only on read. Avoids caching data that is never read. See [Caching](../building-blocks/caching.md).

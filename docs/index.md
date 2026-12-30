@@ -13,8 +13,8 @@ the building blocks, the trade-offs, the failure modes, and the judgment. Built 
 dangerous in a design review and calm in a system design interview.</p>
 
 <div class="sd-badges">
-<span>140+ pages</span><span>37 case studies</span><span>14 classic papers</span>
-<span>12 real-world architectures</span><span>13 interactive labs</span><span>260+ spaced-repetition flashcards</span>
+<span>160+ pages</span><span>49 case studies</span><span>14 classic papers</span>
+<span>12 real-world architectures</span><span>19 interactive labs</span><span>330+ spaced-repetition flashcards</span>
 </div>
 
 [Start here :material-arrow-right:](start/index.md){ .md-button .md-button--primary }
@@ -96,7 +96,8 @@ flowchart LR
 
     ---
 
-    37 end-to-end designs, from URL shorteners to stock exchanges, payment systems and RAG platforms,
+    49 end-to-end designs, from URL shorteners to stock exchanges, video conferencing, Kubernetes-style
+    orchestrators, identity providers and data lakehouses,
     each with estimates, APIs, data models, deep dives and failure tables.
 
     [:octicons-arrow-right-24: Case studies](case-studies/index.md)
@@ -134,7 +135,8 @@ flowchart LR
     ---
 
     Interactive simulations: consistent hashing, queueing, load balancing, rate limiters,
-    cache eviction, quorums, Raft, Bloom filters, retry storms, geohashes, logical clocks and more.
+    cache eviction, quorums, Raft, Bloom filters, retry storms, geohashes, logical clocks, tail latency,
+    sharding, autoscaling, LSM compaction, gossip and CRDTs.
 
     [:octicons-arrow-right-24: Play with the labs](labs/index.md)
 

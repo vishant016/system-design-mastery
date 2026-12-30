@@ -13,11 +13,11 @@ A principal-architect-grade, hands-on curriculum for system design, published as
 | Distributed Systems | CAP/PACELC, consistency models, clocks, consensus (Paxos/Raft), distributed transactions, failure modes, CRDTs |
 | Patterns | Microservices & DDD, event-driven/CQRS/event sourcing, resilience, multi-region & cells, data pipelines, multi-tenancy, serverless & edge |
 | Operations | Observability, SRE, deployment, capacity & cost, security |
-| Case Studies | 37 full designs with estimates, APIs, data models, deep dives, failure tables |
+| Case Studies | 49 full designs with estimates, APIs, data models, deep dives, failure tables |
 | Papers | GFS/MapReduce, Bigtable, Dynamo, Cassandra, Spanner, Kafka, Chubby/ZooKeeper, Borg, TAO/Memcache, Aurora, Raft, Percolator, Dremel, Zanzibar |
 | Real World | Netflix, Uber, Discord, Stripe, Amazon, Shopify, WhatsApp, Figma, Slack, LinkedIn, Airbnb, Cloudflare |
 | Interview | 45-minute playbook, level signals, trade-offs, mistakes, 100+ questions, mock transcript, Staff+ thinking |
-| Labs | 13 interactive simulations (consistent hashing, queueing, load balancing, rate limiting, cache eviction, quorums, Raft, Bloom filters, availability, estimation, retry storms, geohash, logical clocks) |
+| Labs | 19 interactive simulations (consistent hashing, queueing, load balancing, rate limiting, cache eviction, quorums, Raft, Bloom filters, availability, estimation, retry storms, geohash, logical clocks, tail latency & hedging, sharding & hot keys, autoscaling, LSM-tree compaction, gossip & failure detection, CRDTs) |
 | Practice & Reference | Study plan, spaced-repetition flashcards, progress tracker, glossary, resources, cheat sheet |
 
 ## Run locally

@@ -114,6 +114,12 @@ extra_javascript:
   - javascripts/labs/retry-storm.js
   - javascripts/labs/geohash.js
   - javascripts/labs/logical-clocks.js
+  - javascripts/labs/tail-latency.js
+  - javascripts/labs/sharding.js
+  - javascripts/labs/autoscaling.js
+  - javascripts/labs/lsm-tree.js
+  - javascripts/labs/gossip.js
+  - javascripts/labs/crdt.js
   - javascripts/practice/flashcards.js
   - javascripts/practice/progress.js
 
@@ -200,6 +206,9 @@ nav:
           - Live Streaming & Live Comments: case-studies/live-streaming.md
           - Photo Sharing (Instagram-like): case-studies/photo-sharing.md
           - Email Service: case-studies/email-service.md
+          - Video Conferencing: case-studies/video-conferencing.md
+          - Multiplayer Game Backend: case-studies/multiplayer-game.md
+          - Comments & Voting (Reddit-like): case-studies/comments-voting.md
       - Location & Marketplace:
           - Ride Hailing: case-studies/ride-hailing.md
           - Proximity Service: case-studies/proximity-service.md
@@ -211,20 +220,31 @@ nav:
           - Payment System: case-studies/payment-system.md
           - Digital Wallet: case-studies/digital-wallet.md
           - Stock Exchange: case-studies/stock-exchange.md
+          - Fraud Detection: case-studies/fraud-detection.md
       - Infrastructure:
           - Distributed Message Queue: case-studies/distributed-message-queue.md
-          - Metrics & Monitoring: case-studies/metrics-monitoring.md
           - Distributed Cache: case-studies/distributed-cache.md
           - Object Store (S3-like): case-studies/object-store.md
           - Distributed Job Scheduler: case-studies/job-scheduler.md
           - Feature Flags & Config Service: case-studies/feature-flags.md
           - CI/CD Platform: case-studies/ci-cd-platform.md
+          - Workflow Orchestration Engine: case-studies/workflow-engine.md
+          - Container Orchestrator: case-studies/container-orchestrator.md
+      - Observability:
+          - Metrics & Monitoring: case-studies/metrics-monitoring.md
+          - Distributed Logging Platform: case-studies/logging-platform.md
+          - Distributed Tracing: case-studies/distributed-tracing.md
+      - Identity & Security:
+          - Authentication & SSO: case-studies/auth-sso.md
+          - Authorization Service: case-studies/authorization-service.md
       - Data & AI:
           - Leaderboard & Top-K: case-studies/leaderboard-top-k.md
           - Ad Click Aggregation: case-studies/ad-click-aggregation.md
           - LLM Inference Platform: case-studies/llm-serving.md
           - Recommendation System: case-studies/recommendation-system.md
           - RAG & Vector Search Platform: case-studies/rag-platform.md
+          - Experimentation (A/B) Platform: case-studies/experimentation-platform.md
+          - Data Lakehouse: case-studies/data-lakehouse.md
   - Papers:
       - papers/index.md
       - GFS & MapReduce: papers/gfs-mapreduce.md
@@ -279,6 +299,12 @@ nav:
       - Retry Storms & Circuit Breakers: labs/retry-storm.md
       - Geohash Explorer: labs/geohash.md
       - Logical Clocks: labs/logical-clocks.md
+      - Tail Latency & Hedging: labs/tail-latency.md
+      - Sharding & Hot Keys: labs/sharding.md
+      - Autoscaling: labs/autoscaling.md
+      - LSM-Tree Compaction: labs/lsm-tree.md
+      - Gossip & Failure Detection: labs/gossip.md
+      - CRDT Playground: labs/crdt.md
   - Practice:
       - practice/index.md
       - Flashcards: practice/flashcards.md

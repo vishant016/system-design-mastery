@@ -75,12 +75,13 @@ when you would *not* use it.
 
 **Labs:** [load balancer algorithms](../labs/load-balancer.md), [cache eviction](../labs/cache-eviction.md),
 [consistent hashing](../labs/consistent-hashing.md), [rate limiter algorithms](../labs/rate-limiter.md),
-[Bloom filter](../labs/bloom-filter.md).
+[Bloom filter](../labs/bloom-filter.md), [sharding & hot keys](../labs/sharding.md),
+[LSM-tree compaction](../labs/lsm-tree.md).
 
 **Case studies to practice:** [distributed rate limiter](../case-studies/rate-limiter.md),
 [distributed cache](../case-studies/distributed-cache.md), [web crawler](../case-studies/web-crawler.md),
 [notification system](../case-studies/notification-system.md),
-[search autocomplete](../case-studies/typeahead.md).
+[search autocomplete](../case-studies/typeahead.md), [comments & voting](../case-studies/comments-voting.md).
 
 **Exit test — you can:**
 
@@ -110,12 +111,15 @@ papers that defined the field.
   [Chubby & ZooKeeper](../papers/chubby-zookeeper.md), [Kafka](../papers/kafka.md),
   [Aurora](../papers/aurora.md)
 
-**Labs:** [quorum explorer](../labs/quorum.md), [Raft leader election](../labs/raft.md).
+**Labs:** [quorum explorer](../labs/quorum.md), [Raft leader election](../labs/raft.md),
+[gossip & failure detection](../labs/gossip.md), [CRDT playground](../labs/crdt.md).
 
 **Case studies to practice:** [key-value store](../case-studies/key-value-store.md),
 [distributed message queue](../case-studies/distributed-message-queue.md),
 [distributed job scheduler](../case-studies/job-scheduler.md),
-[payment system](../case-studies/payment-system.md), [ticket booking](../case-studies/ticket-booking.md).
+[payment system](../case-studies/payment-system.md), [ticket booking](../case-studies/ticket-booking.md),
+[workflow orchestration engine](../case-studies/workflow-engine.md),
+[container orchestrator](../case-studies/container-orchestrator.md).
 
 **Exit test — you can:**
 
@@ -143,6 +147,8 @@ theory, and present an evolution path from v1 to v3.
   [Discord](../real-world/discord.md), [WhatsApp](../real-world/whatsapp.md),
   [Figma](../real-world/figma.md), [Slack](../real-world/slack.md)
 
+**Labs:** [tail latency & hedging](../labs/tail-latency.md), [autoscaling](../labs/autoscaling.md).
+
 **Case studies to practice:** [news feed](../case-studies/news-feed.md),
 [chat system](../case-studies/chat-system.md), [video streaming](../case-studies/video-streaming.md),
 [file sync](../case-studies/file-sync.md), [web search engine](../case-studies/search-engine.md),
@@ -151,7 +157,10 @@ theory, and present an evolution path from v1 to v3.
 [metrics & monitoring](../case-studies/metrics-monitoring.md),
 [object store](../case-studies/object-store.md), [leaderboard & top-K](../case-studies/leaderboard-top-k.md),
 [ad click aggregation](../case-studies/ad-click-aggregation.md),
-[LLM inference platform](../case-studies/llm-serving.md).
+[LLM inference platform](../case-studies/llm-serving.md),
+[video conferencing](../case-studies/video-conferencing.md),
+[multiplayer game backend](../case-studies/multiplayer-game.md),
+[fraud detection](../case-studies/fraud-detection.md), [data lakehouse](../case-studies/data-lakehouse.md).
 
 **Exit test — you can:**
 
@@ -183,6 +192,12 @@ lead a design review.
 **Practice:** take three case studies you have already done and present only sections 8–10 (scaling and
 evolution, failure modes, trade-offs) as if to a review board. Write a 2-page design doc each week for a
 real system you know, including alternatives considered, rollout plan, rollback plan, and cost.
+The platform case studies are good material for this stage, because their hard parts are operability,
+trust and tier-0 availability rather than raw scale: [logging](../case-studies/logging-platform.md),
+[distributed tracing](../case-studies/distributed-tracing.md),
+[authentication & SSO](../case-studies/auth-sso.md),
+[authorization](../case-studies/authorization-service.md) and
+[experimentation](../case-studies/experimentation-platform.md).
 
 **Exit test — you can:**
 
@@ -204,13 +219,13 @@ timed design practice.
 | 1 | Method and numbers | [Start](index.md), [framework](framework.md), [latency](../foundations/latency-numbers.md), [estimation](../foundations/estimation.md) | [Estimation calculator](../labs/estimation-calculator.md) | [URL shortener](../case-studies/url-shortener.md) |
 | 2 | Foundations | [Availability](../foundations/availability-slos.md), [networking](../foundations/networking.md), [API design](../foundations/api-design.md), [queueing](../foundations/concurrency-queueing.md) | [Availability](../labs/availability.md), [queueing](../labs/queueing.md) | [Unique ID generator](../case-studies/unique-id-generator.md) |
 | 3 | Edge and caching | [Load balancing](../building-blocks/load-balancing.md), [CDN](../building-blocks/cdn.md), [caching](../building-blocks/caching.md) | [Load balancer](../labs/load-balancer.md), [cache eviction](../labs/cache-eviction.md) | [Distributed cache](../case-studies/distributed-cache.md) |
-| 4 | Storage | [Relational](../building-blocks/databases-relational.md), [NoSQL](../building-blocks/databases-nosql.md), [replication](../building-blocks/replication.md), [partitioning](../building-blocks/partitioning.md) | [Consistent hashing](../labs/consistent-hashing.md) | [Key-value store](../case-studies/key-value-store.md) |
+| 4 | Storage | [Relational](../building-blocks/databases-relational.md), [NoSQL](../building-blocks/databases-nosql.md), [replication](../building-blocks/replication.md), [partitioning](../building-blocks/partitioning.md) | [Consistent hashing](../labs/consistent-hashing.md), [LSM-tree](../labs/lsm-tree.md) | [Key-value store](../case-studies/key-value-store.md) |
 | 5 | Async and specialized blocks | [Messaging](../building-blocks/messaging.md), [search](../building-blocks/search.md), [object storage](../building-blocks/object-storage.md), [rate limiting](../building-blocks/rate-limiting.md), [IDs](../building-blocks/id-generation.md), [probabilistic](../building-blocks/probabilistic.md), [gateways](../building-blocks/gateway-discovery.md) | [Rate limiter](../labs/rate-limiter.md), [Bloom filter](../labs/bloom-filter.md) | [Rate limiter](../case-studies/rate-limiter.md), [notification system](../case-studies/notification-system.md) |
 | 6 | Consistency and time | [CAP & PACELC](../distributed/cap-pacelc.md), [consistency models](../distributed/consistency-models.md), [clocks](../distributed/time-clocks.md), [Dynamo](../papers/dynamo.md) | [Quorum explorer](../labs/quorum.md) | [Web crawler](../case-studies/web-crawler.md) |
-| 7 | Agreement and transactions | [Consensus](../distributed/consensus.md), [distributed transactions](../distributed/distributed-transactions.md), [failure modes](../distributed/failure-modes.md), [CRDTs](../distributed/crdts.md), [Spanner](../papers/spanner.md), [Chubby & ZooKeeper](../papers/chubby-zookeeper.md) | [Raft](../labs/raft.md) | [Payment system](../case-studies/payment-system.md), [ticket booking](../case-studies/ticket-booking.md) |
-| 8 | Architecture patterns | [Microservices](../patterns/microservices.md), [event-driven](../patterns/event-driven.md), [resilience](../patterns/resilience.md), [Kafka](../papers/kafka.md) | Revisit [queueing](../labs/queueing.md) | [News feed](../case-studies/news-feed.md), [chat](../case-studies/chat-system.md) |
+| 7 | Agreement and transactions | [Consensus](../distributed/consensus.md), [distributed transactions](../distributed/distributed-transactions.md), [failure modes](../distributed/failure-modes.md), [CRDTs](../distributed/crdts.md), [Spanner](../papers/spanner.md), [Chubby & ZooKeeper](../papers/chubby-zookeeper.md) | [Raft](../labs/raft.md), [gossip](../labs/gossip.md) | [Payment system](../case-studies/payment-system.md), [ticket booking](../case-studies/ticket-booking.md) |
+| 8 | Architecture patterns | [Microservices](../patterns/microservices.md), [event-driven](../patterns/event-driven.md), [resilience](../patterns/resilience.md), [Kafka](../papers/kafka.md) | Revisit [queueing](../labs/queueing.md), [tail latency](../labs/tail-latency.md) | [News feed](../case-studies/news-feed.md), [chat](../case-studies/chat-system.md) |
 | 9 | Scale and data | [Multi-region & cells](../patterns/multi-region-cells.md), [data pipelines](../patterns/data-pipelines.md), [GFS & MapReduce](../papers/gfs-mapreduce.md), [Bigtable](../papers/bigtable.md) | — | [Video streaming](../case-studies/video-streaming.md), [ad click aggregation](../case-studies/ad-click-aggregation.md) |
-| 10 | Operations | [Observability](../operations/observability.md), [SRE](../operations/sre.md), [deployment](../operations/deployment.md), [capacity & cost](../operations/capacity-cost.md), [security](../operations/security.md) | Revisit [availability](../labs/availability.md) | [Metrics & monitoring](../case-studies/metrics-monitoring.md), [ride hailing](../case-studies/ride-hailing.md) |
+| 10 | Operations | [Observability](../operations/observability.md), [SRE](../operations/sre.md), [deployment](../operations/deployment.md), [capacity & cost](../operations/capacity-cost.md), [security](../operations/security.md) | Revisit [availability](../labs/availability.md), [autoscaling](../labs/autoscaling.md) | [Metrics & monitoring](../case-studies/metrics-monitoring.md), [ride hailing](../case-studies/ride-hailing.md) |
 | 11 | Real systems | [Real world](../real-world/index.md) pages, [Borg](../papers/borg.md), [TAO](../papers/tao-memcache.md), [Aurora](../papers/aurora.md), [Cassandra](../papers/cassandra.md) | — | [File sync](../case-studies/file-sync.md), [collaborative editor](../case-studies/collaborative-editor.md), [LLM serving](../case-studies/llm-serving.md) |
 | 12 | Interview and judgment | [Interview](../interview/index.md) section, [Staff+ page](../interview/staff-principal.md), [cheat sheet](../reference/cheatsheet.md) | All labs: predict-then-verify review | Three mixed mocks from the [question bank](../interview/question-bank.md), one with a partner |
 
@@ -218,8 +233,18 @@ Remaining case studies ([typeahead](../case-studies/typeahead.md),
 [search engine](../case-studies/search-engine.md), [proximity](../case-studies/proximity-service.md),
 [object store](../case-studies/object-store.md), [job scheduler](../case-studies/job-scheduler.md),
 [message queue](../case-studies/distributed-message-queue.md),
-[leaderboard](../case-studies/leaderboard-top-k.md)) make good extra sessions in any week after their
-building blocks are covered.
+[leaderboard](../case-studies/leaderboard-top-k.md), and the newer
+[video conferencing](../case-studies/video-conferencing.md),
+[multiplayer game](../case-studies/multiplayer-game.md),
+[comments & voting](../case-studies/comments-voting.md), [fraud detection](../case-studies/fraud-detection.md),
+[workflow engine](../case-studies/workflow-engine.md),
+[container orchestrator](../case-studies/container-orchestrator.md),
+[logging](../case-studies/logging-platform.md), [tracing](../case-studies/distributed-tracing.md),
+[authentication & SSO](../case-studies/auth-sso.md), [authorization](../case-studies/authorization-service.md),
+[experimentation](../case-studies/experimentation-platform.md) and
+[data lakehouse](../case-studies/data-lakehouse.md)) make good extra sessions in any week after their
+building blocks are covered. Do the [sharding](../labs/sharding.md) and [CRDT](../labs/crdt.md) labs
+alongside weeks 4 and 7.
 
 ## The 4-week interview sprint
 
