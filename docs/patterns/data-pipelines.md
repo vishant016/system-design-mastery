@@ -391,14 +391,14 @@ Walkthrough:
 
 ## Numbers to remember
 
-- **Event volume to storage**: 1 million events/s × 500 bytes = 500 MB/s; × 10^5 s/day ≈ **50 TB/day
+- **Event volume to storage**: 1 million events/s × 500 bytes = 500 MB/s; × 10⁵ s/day ≈ **50 TB/day
   raw**, roughly 5–10 TB/day as compressed Parquet.
 - **Kafka**: a single partition sustains on the order of 10 MB/s per consumer comfortably; size partition
   counts for peak with 2x headroom.
 - **Parquet**: 5–10x compression versus raw rows is common; row groups ~128 MB; target files
   **128 MB–1 GB**.
 - **Columnar win**: projection (columns read / total) × partition pruning × compression; often
-  10^3–10^5 fewer bytes scanned.
+  10³–10⁵ fewer bytes scanned.
 - **Checkpoint interval**: 10 s to a few minutes; this bounds end-to-end exactly-once latency and the
   amount of work replayed after a failure.
 - **Watermark delay**: seconds to minutes; set from the measured distribution of event-time lateness

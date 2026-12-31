@@ -161,7 +161,7 @@ haystack into an index.
 | DEBUG | Developer detail | Off by default; enable dynamically per service or per request |
 
 **Volume math.** A service at 50,000 RPS writing 5 log lines of 500 bytes per request produces
-50,000 × 5 × 500 B = 125 MB/s, or about 125 MB/s × 10^5 s ≈ **12.5 TB/day**. At an illustrative
+50,000 × 5 × 500 B = 125 MB/s, or about 125 MB/s × 10⁵ s ≈ **12.5 TB/day**. At an illustrative
 $0.50/GB to ingest and index, that is roughly $6,000/day, over $2M/year, for one service. Options,
 in order of preference:
 

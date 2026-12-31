@@ -353,7 +353,7 @@ t_{\text{now}} - \delta \cdot \beta \cdot \ln(\text{rand}()) \ \ge\ t_{\text{exp
 $$
 
 where \( \text{rand}() \in (0, 1] \), so \( -\ln(\text{rand}()) \) is an exponential random
-variable with mean 1, and \( \beta \ge 1 \) (default 1) makes it more eager. Expensive keys
+variable with mean 1, and \( \beta > 0 \) (default 1) tunes eagerness: \( \beta > 1 \) refreshes earlier, \( \beta < 1 \) later. Expensive keys
 (large \( \delta \)) start refreshing earlier. With many readers, one of them almost certainly
 refreshes before expiry, so the key never actually goes cold. Vattani, Chierichetti and
 Lowenstein showed this exponential choice is optimal
@@ -411,6 +411,194 @@ purpose. Two cautions:
 - For large keyspaces under attack, a [Bloom filter](probabilistic.md) of existing keys in front
   of the cache rejects most bogus keys without storing one entry per miss.
 
+### Cache failure modes
+
+The sections above each fix one mechanism. In incident reviews and interviews, the same problems
+come up under three names that describe **what the database sees**: **penetration** (misses for
+keys that exist nowhere), **breakdown** (one hot key expires), and **avalanche** (many keys, or
+the whole cache, disappear at once). Cold starts and warming sit next to them, because every one
+of these failures ends the same way: the database receives traffic it was never sized for.
+
+```mermaid
+flowchart LR
+    REQ["Requests"] --> VAL["Input validation<br/>reject malformed IDs"]
+    VAL --> BF["Bloom filter<br/>of existing keys"]
+    BF -->|"maybe present"| L1["L1 in-process<br/>short TTL"]
+    BF -.->|"definitely absent"| NF["404, no DB read"]
+    L1 -->|"miss"| L2["L2 distributed cache<br/>jittered TTL, replicas"]
+    L2 -->|"miss"| SF["Single-flight<br/>per key"]
+    SF --> CB["Circuit breaker +<br/>concurrency limit"]
+    CB --> DB[("Database")]
+    CB -.->|"open or full"| DEG["Serve stale or<br/>degrade"]
+```
+
+Each layer in the diagram removes one class of miss before it reaches the database: validation
+and the Bloom filter stop penetration, the L1 and single-flight stop breakdown, jitter and
+replicas prevent avalanche, and the breaker keeps the remaining misses below what the database
+can serve.
+
+#### Cache penetration
+
+**What it is.** Requests for keys that exist neither in the cache nor in the database. Every
+such request misses the cache by definition, so the cache gives no protection at all. Sources
+include enumeration attacks (`/users/1`, `/users/2`, …), scrapers with random IDs, a client bug
+that retries a deleted ID in a loop, and links to removed content.
+
+**Symptom.** Database QPS rises while the cache hit ratio looks normal for real keys. The miss
+log is full of keys that return no rows.
+
+**Mitigations, in the order you apply them:**
+
+1. **Validate input at the edge.** Reject IDs with the wrong format, length, checksum or range
+   before any lookup. If IDs are Snowflake-style, an ID whose embedded timestamp is in the future
+   cannot exist. If IDs are exposed publicly, consider making them unguessable (random, or signed
+   with an HMAC) so enumeration does not work. This is the cheapest defense and stops most
+   accidental traffic.
+2. **Negative caching with a short TTL.** Cache `NOT_FOUND` for 30–300 s, as described in
+   [Negative caching](#negative-caching). It works well for a few repeated bad keys. It does not
+   work against random keys, because every new key is a new miss and the negative entries just
+   fill memory.
+3. **A Bloom filter of existing keys in front of the cache.** A Bloom filter never gives a false
+   negative, so a "definitely absent" answer lets you return 404 without touching the cache or the
+   database. A "maybe present" answer (a real key, or a false positive at the configured rate)
+   proceeds normally. At 1% false positives it costs about 9.6 bits per key, so 100M keys need
+   about 120 MB. Add each key to the filter **before** the create commits, or new items will be
+   rejected for a moment. Standard Bloom filters cannot delete, so deleted keys stay "maybe
+   present" until you rebuild the filter on a schedule, or you use a counting or cuckoo filter.
+   See [Bloom filters](probabilistic.md#bloom-filters) and the [Bloom Filter lab](../labs/bloom-filter.md).
+4. **Rate-limit misses per client.** A caller whose requests are 90% not-found is almost certainly
+   scanning. Limit on miss rate, not only on total rate (see [Rate Limiting](rate-limiting.md)).
+
+#### Cache breakdown (hot-key expiry)
+
+**What it is.** One very hot key expires or is evicted, and every concurrent reader misses at
+the same moment. This is the [stampede](#thundering-herd-and-cache-stampede) applied to a single
+key: the request rate multiplied by the recomputation time arrives at the database as identical
+queries.
+
+**Symptom.** A sharp, short spike of identical queries at a regular interval (the key's TTL),
+often with a latency spike on one endpoint.
+
+**Mitigations:**
+
+- **Mutex or single-flight rebuild.** Only one caller recomputes, and the rest wait or get the
+  previous value. Do this per process with singleflight, and across processes with a short
+  `SET lock:k NX PX` lock or a lease, as described in
+  [Thundering herd and cache stampede](#thundering-herd-and-cache-stampede). Always give the lock
+  a timeout, so a crashed rebuilder does not block the key forever.
+- **Logical expiry.** Do not let hot keys physically expire. Store the value with an
+  `expires_at` field inside it, and set a long physical TTL (or none). A reader that sees a
+  logically expired value **returns it anyway** and, if it wins a rebuild lock, refreshes the
+  value in the background. Readers never wait and the database sees one rebuild at a time, as
+  long as the lock timeout is longer than a rebuild. The cost is staleness: about one rebuild's
+  duration past the logical expiry, or longer if rebuilds fail, so alert on value age.
+
+    ```python
+    def get_hot(cache, key, ttl, rebuild):
+        entry = cache.get(key)                    # {"value": ..., "expires_at": ...}
+        if entry is None:
+            return rebuild_and_set(cache, key, ttl, rebuild)   # true cold miss: single-flight
+        if time.time() >= entry["expires_at"] and cache.set(f"lock:{key}", 1, nx=True, px=5000):
+            submit_background(lambda: rebuild_and_set(cache, key, ttl, rebuild))
+        return entry["value"]                     # stale for at most one rebuild
+    ```
+
+- **Probabilistic early refresh.** XFetch lets each reader refresh slightly early with a
+  probability that rises toward expiry, so the key is usually refreshed before it expires and no
+  lock is needed. Vattani, Chierichetti and Lowenstein proved the exponential form optimal in
+  [Optimal Probabilistic Cache Stampede Prevention (VLDB 2015)](https://www.vldb.org/pvldb/vol8/p886-vattani.pdf);
+  the formula and code are [above](#thundering-herd-and-cache-stampede).
+- **Make the hot key cheaper to lose.** Put it in an L1 in-process cache as well
+  (see [Hot keys](#hot-keys)), so an L2 expiry is absorbed by hundreds of local copies.
+
+#### Cache avalanche
+
+**What it is.** A large fraction of the cache becomes unavailable at once. There are two
+causes with different fixes:
+
+- **Mass simultaneous expiry.** A bulk load or a deploy wrote millions of keys with the same TTL,
+  and they all expire in the same minute.
+- **Cache cluster loss.** A cache node, a whole cluster or an availability zone goes down, or a
+  bad deploy or `FLUSHALL` empties it.
+
+**Symptom.** The hit ratio falls off a cliff across many key prefixes at once. Database CPU and
+connection counts saturate, latency rises everywhere, and retries make it worse. If the cache
+absorbed 95% of reads, the database now sees 20 times its normal load.
+
+**Mitigations:**
+
+- **TTL jitter.** Spread expiry with a random ±10–20% factor, as in [TTL design](#ttl-design).
+  It turns a one-minute cliff into a spread-out trickle of misses at almost no cost, which is
+  usually enough for the first cause; it does nothing for the second.
+- **Multi-level caches.** An L1 in-process cache in front of the L2 cluster keeps serving the
+  hottest keys, possibly stale, while L2 is down. Read-mostly reference data can also be served
+  from a local snapshot.
+- **Warm standby and redundancy.** Replicate each shard across availability zones, so losing one
+  node triggers a failover to a warm replica instead of a cold rebuild. Spread shards so no zone
+  holds a large share of primaries. For node loss, send misses to a small
+  [gutter pool](#what-facebook-learned-running-memcache-at-scale) instead of rehashing onto
+  neighbors. Persistence (RDB snapshots) lets a restarted node come back partly warm.
+- **Circuit-break the path to the database.** Put a [circuit breaker](../patterns/resilience.md#circuit-breakers)
+  and a concurrency limit on the miss path. When the database is saturated, excess misses fail
+  fast, serve stale data or a degraded response, or are shed with a 503 and `Retry-After`.
+  A slower, partial service is better than a database that falls over and takes every feature
+  with it. See [Load shedding and admission control](../patterns/resilience.md#load-shedding-and-admission-control).
+- **Provision for the bad day.** Know the database's real capacity, and decide in advance what
+  miss ratio it can survive. The [sizing example](#sizing-the-working-set-and-hit-ratio-math)
+  works this through for the loss of one shard.
+
+#### Cache warming strategies
+
+A new or flushed cache has a 0% hit ratio. Warming fills it before, or while, it takes real
+traffic.
+
+- **Pre-load from logs.** Take the top-N keys from yesterday's access logs, or from a heavy-hitter
+  sketch kept by the clients, and load them before cutover. Because access is skewed, the top
+  1–5% of keys usually cover most reads. Load at a throttled rate so the warmer itself does not
+  overload the database, and use jittered TTLs so the warmed keys do not expire together later.
+- **Read from a warm peer.** Fill misses from another cache cluster (an existing region or the
+  old cluster) instead of the database. Facebook warms new memcache clusters this way.
+- **Shadow traffic.** Mirror a copy of production reads to the new cluster, which fills itself
+  from misses while the old cluster still serves users. Responses from the shadow are discarded.
+  Its misses still reach the database, so mirror a throttled sample or fill it from the old
+  cluster. Watch its hit ratio and switch over once it matches the old one.
+- **Gradual traffic ramp.** Shift traffic by weight (1% → 5% → 25% → 50% → 100%) and gate each
+  step on hit ratio and database load. If the cluster takes 300K reads/s at full traffic, the
+  database can absorb 20K reads/s, and a cold cluster misses about 50% in its first minutes, then
+  the first step can carry at most \( 20{,}000 / (300{,}000 \times 0.5) \approx 13\% \) of
+  traffic. Start at 5% and move up as the miss ratio falls.
+
+#### Thundering herd on cold start
+
+A cold start combines every problem above: after a full restart, a new region launch or a cache
+flush, **every** key misses at once, not just one. On top of the data herd there is often a
+**connection herd**: thousands of app servers reconnect at the same moment, retry with the same
+backoff schedule, and synchronize their load.
+
+Prevent it rather than survive it:
+
+- **Never send full traffic to a cold cache.** Warm it first, then ramp, as described above.
+- **Restart cache nodes one at a time**, waiting for each to warm (or to resync from its replica)
+  before the next.
+- **Single-flight and a concurrency limit on misses** cap duplicate and total database load while
+  the cache fills.
+- **Jitter everything**: reconnection delays, retry backoff and TTLs (see
+  [Retries with exponential backoff and jitter](../patterns/resilience.md#retries-with-exponential-backoff-and-jitter)).
+  You can watch synchronized retries keep a system down in the
+  [Retry Storms lab](../labs/retry-storm.md).
+- **Serve stale or degraded responses** for non-critical features until the hit ratio recovers.
+
+#### Summary: problem, symptom, mitigation
+
+| Problem | What triggers it | Symptom | Primary mitigations |
+|---|---|---|---|
+| Penetration | Requests for keys that exist nowhere | DB load rises; misses return no rows; hit ratio on real keys looks fine | Input validation, Bloom filter of existing keys, short-TTL negative caching, per-client miss rate limits |
+| Breakdown | One hot key expires or is evicted | Spike of identical queries every TTL period | Single-flight or mutex rebuild, logical expiry with background refresh, XFetch early refresh, L1 copy |
+| Avalanche (expiry) | Many keys written with the same TTL | Hit ratio cliff at a fixed time after a bulk load | TTL jitter, staggered loading |
+| Avalanche (cluster loss) | Node, cluster or zone failure; flush | Hit ratio cliff across all prefixes; DB saturates | Replicas across zones, gutter pool, L1 caches, circuit breaker and load shedding on the miss path |
+| Cold-start herd | Restart, new region, new cluster | 0% hit ratio, connection storm, retry storm | Pre-load from logs, warm-peer fill, shadow traffic, gradual ramp, jittered reconnects |
+| Hot key (not expiring) | One key exceeds a shard's capacity | One shard at 100% CPU, others idle | L1 cache, key replication, read replicas (see [Hot keys](#hot-keys)) |
+
 ## How it works under the hood
 
 ### Sizing: the working set and hit-ratio math
@@ -459,6 +647,50 @@ Peak reads at 300K/s spread over 8 shards is about 37K ops/s per shard, comforta
 range. Losing one shard sends one eighth of the traffic to the database: 300K × 1/8 ≈ 37K
 reads/s. **Check that the database survives that number**, or have a fallback such as a gutter
 pool or replica promotion that keeps the miss storm short.
+
+### Redis as a distributed cache
+
+Redis is the default distributed cache in most designs, so know the four things it is judged on.
+
+**Data structures.** Redis is a data structure server, not only a byte store. Strings (with
+`INCR` and bitmaps) hold serialized objects and counters. Hashes hold an object's fields, so you
+can read or update one field without rewriting the whole value. Sorted sets hold leaderboards,
+timelines and sliding-window rate limiters. Lists and streams hold queues and logs, and
+HyperLogLog counts distinct items in at most 12 KB. Picking the right structure often removes a
+read-modify-write race, because each command is atomic on the single command thread
+([Redis data types](https://redis.io/docs/latest/develop/data-types/)).
+
+**Eviction.** Set `maxmemory` and a `maxmemory-policy`. On 64-bit builds `maxmemory` defaults to
+0 (no limit), so an unconfigured Redis grows until the OS kills it. The open-source default
+policy is `noeviction`, which returns errors on commands that add data once memory is full. That
+is right for a primary data store and wrong for a cache. For a pure cache, use `allkeys-lru` (the
+docs' suggested default when a subset of keys is much hotter than the rest) or `allkeys-lfu` for
+stable popularity. The `volatile-*` policies evict only keys with a TTL and are meant for an
+instance that mixes cache keys with keys that must not be evicted; with no TTL keys they behave
+like `noeviction`. Managed services differ: ElastiCache's default parameter group uses
+`volatile-lru`, so check the setting rather than assuming. Running two instances is usually
+cleaner than mixing. Leave memory headroom for replication and persistence
+buffers, which are not counted against `maxmemory`
+([Redis key eviction](https://redis.io/docs/latest/develop/reference/eviction/)).
+
+**Replication.** Each primary streams its writes to one or more replicas **asynchronously**.
+Replicas can serve reads, and Sentinel or Cluster promotes one if the primary dies. Because
+replication is asynchronous, a failover can lose writes the primary had already acknowledged.
+`WAIT` reduces that window but does not make Redis strongly consistent
+([Redis replication](https://redis.io/docs/latest/operate/oss_and_stack/management/replication/)).
+For a cache that is acceptable, because a lost write is just a future miss. It is not acceptable
+for data that exists only in Redis.
+
+**Cluster mode.** Redis Cluster splits the keyspace into 16,384 hash slots, with
+`slot = CRC16(key) mod 16384`, and assigns slot ranges to primaries. Clients cache the slot map
+and are redirected with `MOVED` (slot has moved) or `ASK` (slot is migrating) when it is stale.
+Multi-key commands and Lua scripts work only when all keys are in the same slot. Force that with
+a **hash tag**: only the part inside braces is hashed, so `{user42}:profile` and `{user42}:feed`
+land together. Resharding moves slots between nodes while the cluster stays online
+([Redis Cluster specification](https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/)).
+The alternative is client-side or proxy-based sharding of independent primaries, which is how
+many Memcached and older Redis fleets run. The [Distributed Cache](../case-studies/distributed-cache.md)
+case study designs both.
 
 ### Redis vs Memcached
 
@@ -682,6 +914,29 @@ Related case studies: [Distributed Cache](../case-studies/distributed-cache.md),
     positive ones. For high-volume misses, consider a Bloom filter of existing IDs instead of
     one negative entry per key.
 
+??? question "A scraper requests millions of random product IDs. Negative caching did not help. Why, and what does?"
+    This is cache penetration with random keys. Every key is new, so every request misses the
+    negative cache too, and the negative entries only waste memory. Validate the ID format first,
+    then put a Bloom filter of existing IDs in front of the cache: "definitely absent" returns 404
+    with no database read, at about 9.6 bits per key for 1% false positives. Add a per-client
+    limit on not-found responses to cut off the scraper itself.
+
+??? question "Distinguish cache breakdown from cache avalanche, and give the fix that is specific to each."
+    Breakdown is one hot key expiring, which causes a burst of identical queries. Fix it with
+    single-flight or a lock on the rebuild, logical expiry that serves the old value while one
+    caller refreshes, or XFetch early refresh. Avalanche is many keys disappearing at once,
+    through synchronized TTLs or loss of a cache node or cluster. Fix it with TTL jitter, replicas
+    across zones, L1 caches, and a circuit breaker and concurrency limit that keep the database
+    alive while the cache recovers.
+
+??? question "Why is `noeviction` the wrong `maxmemory-policy` for a Redis cache, and what would you choose?"
+    With `noeviction`, Redis returns errors on writes once memory is full, so the cache stops
+    accepting new entries and the application sees failures instead of evictions. Use
+    `allkeys-lru` for typical skewed access, or `allkeys-lfu` when popularity is stable. Use
+    `volatile-*` only if the instance must also hold keys that may never be evicted, and prefer
+    separate instances in that case. Check managed defaults too: ElastiCache uses `volatile-lru`,
+    which evicts nothing if your cache keys have no TTL.
+
 ## Further reading
 
 - [Scaling Memcache at Facebook — Nishtala et al., NSDI '13](https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala)
@@ -691,4 +946,6 @@ Related case studies: [Distributed Cache](../case-studies/distributed-cache.md),
 - [ARC: A Self-Tuning, Low Overhead Replacement Cache — Megiddo and Modha, FAST '03](https://www.usenix.org/conference/fast-03/arc-self-tuning-low-overhead-replacement-cache)
 - [A large scale analysis of hundreds of in-memory cache clusters at Twitter — OSDI '20](https://www.usenix.org/conference/osdi20/presentation/yang)
 - [Redis key eviction documentation](https://redis.io/docs/latest/develop/reference/eviction/)
+- [Redis replication](https://redis.io/docs/latest/operate/oss_and_stack/management/replication/) and the
+  [Redis Cluster specification](https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/)
 - [How Uber serves over 40 million reads per second with an integrated cache](https://www.uber.com/blog/how-uber-serves-over-40-million-reads-per-second-using-an-integrated-cache/)

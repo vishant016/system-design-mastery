@@ -54,7 +54,7 @@
   **fail closed**; never fail open.
 - **Correctness:** no "new enemy" anomalies for protected content; revocations visible within a bounded
   staleness (5 s) for everything else; writers read their own writes.
-- **Scale:** ~1.2M checks/s at peak, ~10^10 to 10^11 tuples, ~20K tuple writes/s at peak.
+- **Scale:** ~1.2M checks/s at peak, ~10¹⁰ to 10¹¹ tuples, ~20K tuple writes/s at peak.
 - **Isolation:** no cross-tenant leakage; per-tenant quotas so one tenant's bulk job cannot degrade
   another's checks.
 - **Auditability:** immutable logs of grants, revokes, schema and policy changes, and decisions.
@@ -115,7 +115,7 @@ path (doc → folder → folder → team → user) at ~1.5 ms per indexed read i
 effects. Hence: parallel evaluation of branches, caching of intermediate results, and a flattened
 group index.
 
-**Decision logs.** 4 × 10^5 decisions/s × 10^5 s = 4 × 10^10 decisions/day. At ~200 B each that is 8 TB/day
+**Decision logs.** 4 × 10⁵ decisions/s × 10⁵ s = 4 × 10¹⁰ decisions/day. At ~200 B each that is 8 TB/day
 raw, under 1 TB/day compressed in columnar files. Logging every decision is affordable if it goes to a
 [data lakehouse](data-lakehouse.md), not to a search cluster.
 
@@ -701,7 +701,7 @@ explainability and shadow comparisons.
 
 | Decision | Chosen | Alternative | Why / when to switch |
 |---|---|---|---|
-| Permission model | ReBAC tuples + local policies + tuple caveats | Pure RBAC; pure policy engine | RBAC cannot express per-object sharing; a policy engine cannot hold 10^10 relationships in memory |
+| Permission model | ReBAC tuples + local policies + tuple caveats | Pure RBAC; pure policy engine | RBAC cannot express per-object sharing; a policy engine cannot hold 10¹⁰ relationships in memory |
 | Store | Tenant-homed sharded SQL with replicas | Globally consistent database (Spanner-like) | Choose global when objects have no tenant home and are shared across the world (Zanzibar's case) |
 | Consistency | Tokens for content, bounded staleness elsewhere | Fully consistent every check | Fully consistent costs cross-region latency on every check for remote users |
 | Cache invalidation | Snapshot-keyed entries | Invalidate on change events | Invalidation is simpler to build but has a race window; snapshot keys cost some hit rate |

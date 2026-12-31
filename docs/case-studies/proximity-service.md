@@ -43,7 +43,7 @@ itself (see [search & inverted indexes](../building-blocks/search.md)).
 
 ## 3. Back-of-the-envelope estimates
 
-- **Search QPS**: 100M × 5 = 5 × 10^8/day → \( 5 \times 10^{8} / 10^{5} = 5{,}000 \) QPS average, **~15K QPS peak**.
+- **Search QPS**: 100M × 5 = 5 × 10⁸/day → \( 5 \times 10^{8} / 10^{5} = 5{,}000 \) QPS average, **~15K QPS peak**.
   Each results page triggers several detail/photo fetches (served mostly by cache/CDN).
 - **Writes**: business updates of 1–5 million per day → ~10–50 writes/s. Searches alone are ~100–500:1
   read:write; counting detail-page and photo reads it is ~1,000:1 or more.

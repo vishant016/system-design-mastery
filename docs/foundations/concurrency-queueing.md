@@ -452,7 +452,7 @@ Sample questions:
     cut this loop.
 
 ??? question "What is the probability a request fanning out to 50 servers sees at least one response slower than the per-server p99? What would you do about it?"
-    1 − 0.99^50 ≈ 1 − 0.605 = 39.5%. Mitigations: hedged or tied requests for idempotent reads (cheap,
+    1 − 0.99⁵⁰ ≈ 1 − 0.605 = 39.5%. Mitigations: hedged or tied requests for idempotent reads (cheap,
     since only ~1–5% of calls hedge), reducing per-leaf variability (GC tuning, isolation from batch
     work), returning partial results when a leaf misses its deadline, and tracking leaf p99.9 instead
     of p99.

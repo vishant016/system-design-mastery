@@ -182,6 +182,15 @@ Track what you have finished in the [progress tracker](../practice/progress.md).
 
     [:octicons-arrow-right-24: Read](framework.md)
 
+-   :material-school-outline:{ .lg .middle } **Course Track: 28 Modules**
+
+    ---
+
+    A sequenced course through the whole site: fundamentals to multi-region, six product designs, and
+    interview practice. Every topic links to the section that teaches it, with checkpoint questions.
+
+    [:octicons-arrow-right-24: Start the track](course-track.md)
+
 -   :material-speedometer:{ .lg .middle } **Foundations**
 
     ---

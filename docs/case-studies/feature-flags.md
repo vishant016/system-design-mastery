@@ -60,10 +60,10 @@
 
 **Evaluations are enormous — which is why they must be local.**
 
-- Assume ~5M requests/s across all internal services, each checking ~20 flags: 10^8 evaluations/s.
-- Local evaluation at ~1 µs → 10^8 × 1 µs = **100 CPU cores** spread across the entire fleet. Negligible.
+- Assume ~5M requests/s across all internal services, each checking ~20 flags: 10⁸ evaluations/s.
+- Local evaluation at ~1 µs → 10⁸ × 1 µs = **100 CPU cores** spread across the entire fleet. Negligible.
 - Remote evaluation at a 0.5 ms same-datacenter round trip would add latency to every request and require a
-  service handling **10^8 RPS** — larger than most of the company's products combined. Not an option.
+  service handling **10⁸ RPS** — larger than most of the company's products combined. Not an option.
 
 **Server SDK payloads.**
 
@@ -83,7 +83,7 @@
 - Heartbeats every 30 s to keep NATs and proxies from dropping idle connections: 50M / 30 ≈ **1.7M tiny writes/s**
   fleet-wide ≈ 3.3K/s per server.
 - Mobile apps in the background are not connected: on foreground they fetch evaluated flags. 300M daily users ×
-  10 foregrounds/day = 3 × 10^9 requests/day → 30K RPS average, ~90K RPS peak, mostly `304 Not Modified` via ETags.
+  10 foregrounds/day = 3 × 10⁹ requests/day → 30K RPS average, ~90K RPS peak, mostly `304 Not Modified` via ETags.
 
 **Telemetry.**
 
@@ -92,7 +92,7 @@
   or deduplicated per user per flag per day.
 
 !!! info "The defining asymmetry"
-    Writes: ~0.05/s. Evaluations: ~10^8/s. Connected readers: ~50M. Everything follows from that: evaluate where
+    Writes: ~0.05/s. Evaluations: ~10⁸/s. Connected readers: ~50M. Everything follows from that: evaluate where
     the reader is, push small deltas, and make the write path slow, careful and audited.
 
 ## 4. API design
@@ -276,7 +276,7 @@ sequenceDiagram
 | Edge evaluation for clients | Edge holds context and rules, streams values | Network for initial load; then local cache on device | Edge outage → device uses cached values | Only values reach the device | Web and mobile |
 | Ship rules to clients | Client evaluates | Local | None | Leaks targeting rules and feature names | Almost never; only for non-sensitive public flags |
 
-**Decision: local evaluation for every server, edge evaluation for every client.** The 10^8 evaluations/s estimate
+**Decision: local evaluation for every server, edge evaluation for every client.** The 10⁸ evaluations/s estimate
 makes remote evaluation impossible for servers; the data-exposure column makes local evaluation unacceptable for
 clients. The cost of local evaluation is **consistency across languages**: the same flag must produce the same
 variation for the same context in the Go, Java, Python and JavaScript SDKs. That requires a precise written
@@ -544,7 +544,7 @@ first incident caused by a fat-fingered config value is what justifies validatio
 ## 11. Interview follow-ups
 
 ??? question "Why not just store flags in Redis and read them on each request?"
-    At ~20 checks per request and millions of requests per second you would send ~10^8 reads/s to Redis, add network
+    At ~20 checks per request and millions of requests per second you would send ~10⁸ reads/s to Redis, add network
     latency to every check, and make every service fail when Redis does. Local evaluation from an in-memory copy costs
     a microsecond and survives a total outage of the flag service.
 

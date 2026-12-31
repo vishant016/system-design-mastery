@@ -109,11 +109,11 @@ traffic.
 
 | State | Count | Size each | Total |
 | --- | --- | --- | --- |
-| Users and credentials | 1.2 × 10^8 | ~2 KB (profile, hash, factors) | ~240 GB |
-| IdP SSO sessions | ~6 × 10^7 active | ~1 KB | ~60 GB |
-| Refresh token families | ~1.5 × 10^8 | ~300 B (hash, family, state) | ~45 GB |
-| WebAuthn credentials | ~5 × 10^7 | ~500 B (credential ID, public key, counter) | ~25 GB |
-| Audit events | ~10^9/day (logins, MFA, refreshes, admin) | ~400 B | ~400 GB/day |
+| Users and credentials | 1.2 × 10⁸ | ~2 KB (profile, hash, factors) | ~240 GB |
+| IdP SSO sessions | ~6 × 10⁷ active | ~1 KB | ~60 GB |
+| Refresh token families | ~1.5 × 10⁸ | ~300 B (hash, family, state) | ~45 GB |
+| WebAuthn credentials | ~5 × 10⁷ | ~500 B (credential ID, public key, counter) | ~25 GB |
+| Audit events | ~10⁹/day (logins, MFA, refreshes, admin) | ~400 B | ~400 GB/day |
 
 Everything except audit fits comfortably in a replicated database with a memory cache; the hard
 requirements are consistency and availability, not size.
@@ -467,7 +467,7 @@ signing for low-volume, long-lived trust anchors such as SAML signing certificat
 ### 7.3 Password storage and verification
 
 - **Algorithm:** Argon2id, minimum m = 19 MiB, t = 2, p = 1 (or OWASP's equivalent trade-offs such as 12 MiB with
-  t = 3); scrypt (N = 2^17, r = 8, p = 1) where Argon2id is unavailable; bcrypt (work factor at least 10,
+  t = 3); scrypt (N = 2¹⁷, r = 8, p = 1) where Argon2id is unavailable; bcrypt (work factor at least 10,
   72-byte input limit) only for legacy systems; PBKDF2-HMAC-SHA256 at 600,000 iterations where FIPS-140 is
   required
   ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)).

@@ -45,7 +45,7 @@ in depth, ads in suggestions.
 
 ## 3. Back-of-the-envelope estimates
 
-- **Searches**: 2 × 10^9/day. An average query is ~20 characters, but clients do not send a request per
+- **Searches**: 2 × 10⁹/day. An average query is ~20 characters, but clients do not send a request per
   keystroke: with debouncing and client caching, assume ~6 suggestion requests per search.
 - **Suggestion QPS**: \( 2 \times 10^9 \times 6 / 10^5 = 120{,}000 \) QPS average, ~300K QPS peak.
   CDN/browser caching of non-personalized short prefixes can absorb a meaningful share of that.

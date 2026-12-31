@@ -457,7 +457,7 @@ abandoning SQL. See [NoSQL Databases](databases-nosql.md).
 ## Numbers to remember
 
 - Page size: 8 KB (Postgres), 16 KB (InnoDB). B+tree fan-out ~hundreds; 3–4 levels covers
-  10^7–10^10 rows.
+  10⁷–10¹⁰ rows.
 - A well-indexed primary: ~5K–20K writes/s and tens of thousands of simple reads/s. Commit
   latency is dominated by WAL `fsync`, ~0.1–1 ms on NVMe and more with synchronous replication.
 - LSM leveled compaction: write amplification often 10–30×; Bloom filters at ~10 bits/key give

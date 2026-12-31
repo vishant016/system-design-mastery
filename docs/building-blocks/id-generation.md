@@ -28,7 +28,7 @@ shorteners, chat message ordering and feeds.
 |---|---|---|
 | Uniqueness scope | Global, per tenant, per table? | Per-tenant scope allows much smaller IDs |
 | Ordering | None, roughly time-ordered (k-sortable), or strictly monotonic? | Strict global order requires coordination |
-| Size | 64-bit integer, 128-bit, or short human-facing string? | 64-bit fits in a `BIGINT` and in JavaScript only up to 2^53 safely |
+| Size | 64-bit integer, 128-bit, or short human-facing string? | 64-bit fits in a `BIGINT` and in JavaScript only up to 2⁵³ safely |
 | Throughput | IDs per second per node and globally? | Determines sequence bits or segment size |
 | Coordination | Can generation depend on a central service? | Availability: a central service is a dependency on every write |
 | Exposure | Is the ID visible to users or in URLs? | Visible IDs must not leak counts or be enumerable |

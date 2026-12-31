@@ -458,7 +458,7 @@ payout while other sub-pools still hold funds, which is the price of avoiding on
 | Sub-accounts by hash | Credit-hot accounts, fee accounts | Reads sum \(k\) rows; payouts need a sweep |
 | Append + roll-up | Very high credit rates | Balance lags up to the roll-up interval unless reads add the tail |
 | Pre-funded sub-pools | Debit-hot pools | Possible false declines; rebalancing between pools |
-| Single-threaded engine (v3) | Everything | Hot account is limited by one core, roughly 10^5–10^6 updates/s, which is usually enough |
+| Single-threaded engine (v3) | Everything | Hot account is limited by one core, roughly 10⁵–10⁶ updates/s, which is usually enough |
 
 Note how the v3 engine changes the picture: with no locks and in-memory balances, a single account can
 absorb hundreds of thousands of updates per second, so sub-accounts become an exception rather than

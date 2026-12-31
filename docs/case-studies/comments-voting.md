@@ -71,7 +71,7 @@ from shared caches.
 - Comments: \( 10^{7} / 10^{5} = 100 \)/s average, ~300/s peak. A single viral thread can take 50 comments/s.
 - Votes: \( 3 \times 10^{8} / 10^{5} = 3{,}000 \)/s average, ~9,000/s peak. A viral post can draw 1,000+ votes/s on
   itself and its top comments: **the hot-key problem**, not the total, is what breaks naive designs (see the [sharding and hot keys lab](../labs/sharding.md)).
-- Read:write ratio for comments ≈ 3 × 10^6 object reads per second vs ~300 writes: ~10,000:1.
+- Read:write ratio for comments ≈ 3 × 10⁶ object reads per second vs ~300 writes: ~10,000:1.
 
 **Storage.**
 

@@ -14,3 +14,33 @@
   font-size: 0.65rem; padding: 0.15rem 0.6rem; border-radius: 999px;
   border: 1px solid var(--md-primary-fg-color); color: var(--md-primary-fg-color);
 }
+
+/* --- Accessibility & layout fixes --- */
+/* Dark mode: indigo text on the slate background is only ~2.3:1. Use a lighter indigo for
+   outlined text (badges, secondary buttons) so it clears WCAG AA (~7:1). */
+:root { --sd-outline-text: var(--md-primary-fg-color); }
+[data-md-color-scheme="slate"] { --sd-outline-text: #9fa8da; }
+.sd-badges span { border-color: var(--sd-outline-text); color: var(--sd-outline-text); }
+.md-typeset .md-button:not(.md-button--primary) { color: var(--sd-outline-text); border-color: var(--sd-outline-text); }
+.md-typeset .md-button:not(.md-button--primary):is(:hover, :focus) { color: var(--md-accent-bg-color); border-color: var(--md-accent-fg-color); }
+
+/* Hero call-to-action buttons: spaced, and full-width stacked on phones. */
+.sd-cta p { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.6rem 0 0; }
+.sd-cta .md-button { margin: 0; }
+@media screen and (max-width: 30em) {
+  .sd-cta .md-button { flex: 1 1 100%; text-align: center; }
+}
+
+/* Top tabs: inactive links at 0.7 opacity are 4.3:1 on indigo; raise to ~5.5:1. Tighter
+   padding so all 14 tabs fit at desktop widths; a thin scrollbar appears if they ever don't. */
+.md-tabs__link { opacity: 0.85; }
+.md-tabs__item { padding-left: 0.4rem; padding-right: 0.4rem; }
+.md-tabs__list { scrollbar-width: thin; }
+
+/* Links inside running text are underlined so they are distinguishable without colour. */
+.md-typeset :is(p, li, td, dd) > a:not(.md-button):not(.headerlink),
+.md-typeset :is(p, li, td, dd) > :is(strong, em) > a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}

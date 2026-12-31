@@ -74,22 +74,22 @@ moderation ML itself (we show where it plugs in).
 
 ### Reads
 
-- **Image views:** 500M DAU × ~100 images/day (feed, stories, explore) = 5 × 10^10/day → **500K/s
+- **Image views:** 500M DAU × ~100 images/day (feed, stories, explore) = 5 × 10¹⁰/day → **500K/s
   average, 1.5M/s peak**.
 - **Image egress:** ~100 KB average delivered (mostly 640/1080 px in modern formats, plus thumbnails):
   500K × 100 KB = 50 GB/s = **400 Gbps average, ~1.2 Tbps peak**; 5 PB/day.
 - **Origin reads:** at a 95% CDN hit ratio, 5% of 500K = **25K/s average (75K/s peak)** reach storage —
   disproportionately the long tail of old photos, which is exactly the traffic that defeats caches.
-- **Feed loads:** 500M × 10 = 5 × 10^9/day → 50K/s average, 150K/s peak (identical to the
+- **Feed loads:** 500M × 10 = 5 × 10⁹/day → 50K/s average, 150K/s peak (identical to the
   [news feed](news-feed.md) estimate, so we reuse that design).
 
 ### Engagement
 
-- **Likes:** 500M × 10/day = 5 × 10^9/day → **50K/s average, 150K/s peak**. Stored twice (by post and by
-  user) at ~100 B per row including index overhead: 5 × 10^9 × 200 B = **1 TB/day**.
+- **Likes:** 500M × 10/day = 5 × 10⁹/day → **50K/s average, 150K/s peak**. Stored twice (by post and by
+  user) at ~100 B per row including index overhead: 5 × 10⁹ × 200 B = **1 TB/day**.
 - **Comments:** 500M/day → 5K/s average; ~300 B each → 150 GB/day.
 - **Counter reads:** every rendered post shows counts and "liked by you": 500M × 50 posts/day =
-  2.5 × 10^10/day → **250K/s average, 750K/s peak**, batched 20 per feed page.
+  2.5 × 10¹⁰/day → **250K/s average, 750K/s peak**, batched 20 per feed page.
 - **Celebrity post:** an account with 400M followers posts; 10% view it in the first hour = 40M views
   ≈ 11K/s average, several times that in the first minutes. If 10% of viewers like it, that is 4M likes in
   an hour ≈ 1,100/s average and ~10K/s at the start — **all on one counter**.
@@ -508,7 +508,7 @@ physically deleted soon after.
 | Option | Write cost | Read cost | Notes |
 |---|---|---|---|
 | Pull: for each of ~200 followees, check "has an active story" | None | ~200 key lookups per tray load × 150K/s peak = 30M lookups/s | Simple, fresh, expensive reads |
-| Push: when an author posts their first story in a 24 h window, add them to each follower's tray set | 100M authors/day × 200 followers = 2 × 10^10 inserts/day ≈ 200K/s average | One key read | Celebrity problem again |
+| Push: when an author posts their first story in a 24 h window, add them to each follower's tray set | 100M authors/day × 200 followers = 2 × 10¹⁰ inserts/day ≈ 200K/s average | One key read | Celebrity problem again |
 | **Hybrid**: push for normal authors, pull for the few hundred celebrity accounts a viewer follows | ~Push cost minus celebrities | One key read + a handful of cached celebrity heads | Same trade as the feed |
 
 **Decision:** hybrid, mirroring the feed. A viewer's tray is a small set of `(author_id, expires_at)`
@@ -518,7 +518,7 @@ over the ~50 entries.
 
 **Seen state.** Per `(viewer, author)`, store the newest story ID the viewer has seen; an author is
 "unseen" if their latest story ID is greater. Clients batch seen reports every few seconds. Volume:
-~1.5 × 10^10 pairs/day × ~40 B ≈ 600 GB written per day; with a 48 h TTL and repeat pairs overwritten in
+~1.5 × 10¹⁰ pairs/day × ~40 B ≈ 600 GB written per day; with a 48 h TTL and repeat pairs overwritten in
 place, ~0.6–1.2 TB is live — a modest distributed cache or KV cluster.
 **Story viewers** ("seen by") are `(story_id, viewer_id)` rows in a table partitioned by story, written
 from the same batched reports.

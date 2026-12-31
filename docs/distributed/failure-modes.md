@@ -83,7 +83,7 @@ $$
 
 where \( P_{\text{later}} \) is the probability that a heartbeat arrives *later* than the time already
 elapsed. \( \varphi = 1 \) means about a 10% chance that suspecting the node is a mistake,
-\( \varphi = 2 \) about 1%, \( \varphi = 8 \) about 10^-8. Applications choose a threshold. Because the
+\( \varphi = 2 \) about 1%, \( \varphi = 8 \) about 10⁻⁸. Applications choose a threshold. Because the
 distribution is learned, the detector adapts automatically to a network that is normally jittery.
 Cassandra and Akka use phi-accrual detectors (Cassandra's `phi_convict_threshold` defaults to 8).
 
@@ -297,7 +297,7 @@ The defensive toolkit, each item aimed at a specific dynamic above. Details live
 - Retry amplification: r attempts per layer across L layers gives up to r^L load. 3 attempts × 3
   layers = 27×.
 - Losing 1 of N nodes raises survivors' load by N/(N−1): +33% for N = 4, +11% for N = 10.
-- Phi-accrual: φ = 8 corresponds to roughly a 10^-8 chance the suspicion is wrong under the learned
+- Phi-accrual: φ = 8 corresponds to roughly a 10⁻⁸ chance the suspicion is wrong under the learned
   distribution.
 - SWIM dissemination: O(log n) protocol periods to reach all members; constant per-member load.
 - GC and VM pauses of seconds are realistic; detection timeouts below that cause false positives.

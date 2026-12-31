@@ -436,7 +436,7 @@ battery-backed write caches; the principle is the same.
 
 **Snapshots and recovery.** Take a snapshot of each book at a quiet point (after the close, or by a
 standby that pauses briefly and then catches up). Recovery = load snapshot + replay the journal from
-the snapshot's sequence number. A full day is 10^9 records; at a few million records per second that
+the snapshot's sequence number. A full day is 10⁹ records; at a few million records per second that
 replay takes minutes, which is why snapshots matter even though full replay is possible. Outputs need
 not be stored at all: a deterministic engine can recompute them from the journal, so the input journal
 is the one thing you must never lose.

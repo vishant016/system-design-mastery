@@ -62,41 +62,41 @@ $$
 | Zoom | Tiles at this level | Tile edge at the equator | Typical content |
 |---|---|---|---|
 | 0 | 1 | 40,075 km | Whole world |
-| 10 | 4^10 ≈ 1.0 × 10^6 | ~39 km | Metro area, major roads |
-| 14 | 4^14 ≈ 2.7 × 10^8 | ~2.4 km | Neighborhood, all streets |
-| 18 | 4^18 ≈ 6.9 × 10^10 | ~153 m | Building footprints, house numbers |
+| 10 | 4¹⁰ ≈ 1.0 × 10⁶ | ~39 km | Metro area, major roads |
+| 14 | 4¹⁴ ≈ 2.7 × 10⁸ | ~2.4 km | Neighborhood, all streets |
+| 18 | 4¹⁸ ≈ 6.9 × 10¹⁰ | ~153 m | Building footprints, house numbers |
 
 The tile edge is \( 40{,}075\ \text{km} / 2^z \): at z14 that is 40,075 / 16,384 ≈ 2.4 km, at z18 it is
 40,075 / 262,144 ≈ 153 m. Every level down quadruples the tile count — that one fact drives the raster vs
 vector decision.
 
-**Raster storage if you pre-render everything.** z18 alone is 6.9 × 10^10 tiles. Suppose 90% of them are
-ocean or empty land that deduplicates to a handful of shared images, leaving 6.9 × 10^9 unique tiles at
+**Raster storage if you pre-render everything.** z18 alone is 6.9 × 10¹⁰ tiles. Suppose 90% of them are
+ocean or empty land that deduplicates to a handful of shared images, leaving 6.9 × 10⁹ unique tiles at
 ~15 KB each: ≈ **100 TB for one style, one label language, one pixel density at one zoom level**. Multiply by
 5 styles × 10 label-language variants × 2 densities (1x and 2x screens) and you are at ~10 PB, rebuilt every
 time the map changes. That is why nobody pre-renders raster at high zooms anymore.
 
 **Vector storage.** Vector tiles carry geometry and attributes, not pixels; the client styles them, and it
-"over-zooms" z14 tiles to show z15–z20 detail. Pre-render z0–z14: 4/3 × 2.7 × 10^8 ≈ 3.6 × 10^8 tiles. If
+"over-zooms" z14 tiles to show z15–z20 detail. Pre-render z0–z14: 4/3 × 2.7 × 10⁸ ≈ 3.6 × 10⁸ tiles. If
 ~25% are non-empty and average ~20 KB compressed (rural tiles are tiny, dense downtown tiles can be hundreds of
-KB): 9 × 10^7 × 20 KB ≈ **1.8 TB**, one copy for every style, language and screen density. Labels for all
+KB): 9 × 10⁷ × 20 KB ≈ **1.8 TB**, one copy for every style, language and screen density. Labels for all
 languages ride along as attributes.
 
 **Tile traffic.**
 
-- 300M users × 2 sessions × ~50 tile fetches that miss the on-device cache = 3 × 10^10 tile requests/day.
+- 300M users × 2 sessions × ~50 tile fetches that miss the on-device cache = 3 × 10¹⁰ tile requests/day.
 - \( 3 \times 10^{10} / 10^{5} = 300{,}000 \) RPS average, **~900K RPS at peak** (3×).
 - At ~25 KB average: 300K × 25 KB = 7.5 GB/s ≈ 60 Gbps average, ~180 Gbps at peak. This is CDN traffic.
 - Tiles are shared by everyone looking at the same city, so a 98% CDN hit ratio is realistic: origin sees
   2% × 900K ≈ **18K RPS at peak**.
 
 **Road graph.** Assume the routable world graph, after collapsing degree-2 shape points into edges, has
-~5 × 10^8 nodes (intersections) and ~1.2 × 10^9 directed edges (an assumption for sizing, not a measured
+~5 × 10⁸ nodes (intersections) and ~1.2 × 10⁹ directed edges (an assumption for sizing, not a measured
 figure).
 
-- Nodes: lat/lng as two int32 (8 B) + first-edge offset (4 B) = 12 B → 5 × 10^8 × 12 B = 6 GB.
+- Nodes: lat/lng as two int32 (8 B) + first-edge offset (4 B) = 12 B → 5 × 10⁸ × 12 B = 6 GB.
 - Edges: target (4 B) + length (4 B) + road class, access and turn flags (4 B) + geometry pointer (4 B) =
-  16 B → 1.2 × 10^9 × 16 B ≈ 19 GB.
+  16 B → 1.2 × 10⁹ × 16 B ≈ 19 GB.
 - Speed-up overlay (shortcuts or cell cliques) of comparable size: ~20–30 GB. Geometry for drawing routes,
   turn restrictions and names: tens of GB, kept separately and loaded lazily.
 - Total **~100 GB per full replica**. Fits in RAM on one large server; the natural partition is by continent,
@@ -104,7 +104,7 @@ figure).
 
 **Routing load.**
 
-- Fresh route requests including API callers: ~5 × 10^8/day → 5,000 QPS average, **~15K QPS peak**.
+- Fresh route requests including API callers: ~5 × 10⁸/day → 5,000 QPS average, **~15K QPS peak**.
 - Navigation sessions: 50M/day × 25 min average. Concurrent = 50M × 25 / 1,440 ≈ **0.87M average**,
   ~2.6M at commute peak.
 - Each session's route is re-evaluated against live traffic every ~60 s: 2.6M / 60 ≈ **43K QPS at peak**.
@@ -116,12 +116,12 @@ figure).
 **Probe ingestion.**
 
 - Navigating devices sample at 1 Hz and upload a batch every 10 s.
-- Peak: 2.6M points/s in 260K uploads/s. Average: 0.87M points/s × 10^5 s ≈ 8.7 × 10^10 points/day.
+- Peak: 2.6M points/s in 260K uploads/s. Average: 0.87M points/s × 10⁵ s ≈ 8.7 × 10¹⁰ points/day.
 - At ~32 B per point (time, lat, lng, speed, heading, accuracy), that is ≈ **2.8 TB/day** raw. Map-matched
   output is far smaller: per-edge traversal times.
 
-**Traffic metric.** One travel time per directed edge at 4 B = 1.2 × 10^9 × 4 B ≈ 4.8 GB for a full metric.
-Each minute perhaps 5 × 10^7 edges have fresh observations: a delta of 5 × 10^7 × 8 B (edge id + time) =
+**Traffic metric.** One travel time per directed edge at 4 B = 1.2 × 10⁹ × 4 B ≈ 4.8 GB for a full metric.
+Each minute perhaps 5 × 10⁷ edges have fresh observations: a delta of 5 × 10⁷ × 8 B (edge id + time) =
 400 MB/min ≈ 6.7 MB/s to every routing replica.
 
 !!! info "The defining numbers"
@@ -345,7 +345,7 @@ metric that changes every minute.
 splits preprocessing into a slow, metric-independent part and a fast, metric-dependent part:
 
 1. **Partition** (metric-independent, hours, rare): recursively cut the graph into nested cells (several levels,
-   e.g. cells of ~2^8, ~2^12, ~2^16 nodes) so that few edges cross cell borders. Road networks partition well
+   e.g. cells of ~2⁸, ~2¹², ~2¹⁶ nodes) so that few edges cross cell borders. Road networks partition well
    because of natural cuts: rivers, mountains, motorways. This depends only on topology, so it is redone only
    when the map build changes.
 2. **Customize** (metric-dependent, fast, every traffic update): for each cell, bottom-up by level, compute the
@@ -628,7 +628,7 @@ and a frequent weight phase, which is the only arrangement that serves both low 
     rendered road geometry.
 
 ??? question "How would you compute a 10,000 x 10,000 travel-time matrix for a logistics customer?"
-    Not with 10^8 point-to-point queries. CH supports efficient many-to-many computation by running one upward search
+    Not with 10⁸ point-to-point queries. CH supports efficient many-to-many computation by running one upward search
     per source and per target and combining them through buckets at meeting nodes. That is why logistics APIs often
     use CH over a recent metric even when the interactive planner uses CRP.
 

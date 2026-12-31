@@ -510,7 +510,7 @@ Sample questions:
     idempotent requests, and protect writes with idempotency keys anyway.
 
 ??? question "How many bytes must be in flight to saturate a 1 Gbps path with 80 ms RTT, and why does it matter?"
-    BDP = 10^9 bits/s × 0.08 s = 8 × 10^7 bits = 10 MB. If socket buffers cap the window at, say,
+    BDP = 10⁹ bits/s × 0.08 s = 8 × 10⁷ bits = 10 MB. If socket buffers cap the window at, say,
     2 MB, one flow reaches at most 2 MB / 0.08 s = 25 MB/s = 200 Mbps. Bulk transfers across regions
     need larger buffers, parallel streams or BBR to use the link.
 

@@ -64,7 +64,7 @@ $$
 
 Trivial for object storage in aggregate; the per-object and per-prefix behavior is what matters.
 
-**Files and commits.** At a 512 MB target file size, 50 TB/day is ~10^5 well-sized files per day. But
+**Files and commits.** At a 512 MB target file size, 50 TB/day is ~10⁵ well-sized files per day. But
 streaming writers commit on a timer, not on size. 300 CDC tables committing every minute:
 
 $$
@@ -72,11 +72,11 @@ $$
 $$
 
 If each commit writes ~4 files (one per active partition per writer task), that is ~1.7M small files a
-day. Left alone for a year that becomes ~6 × 10^8 files, each with a metadata entry and each costing an
+day. Left alone for a year that becomes ~6 × 10⁸ files, each with a metadata entry and each costing an
 object-store request to read. **Compaction is not optional.** Rewriting the streamed bytes once
 (say 5 TB/day of CDC data) roughly doubles the write I/O for those tables.
 
-**Metadata.** 20 PB / 512 MB ≈ 4 × 10^7 data files across all tables. The 4 PB table has ~8 × 10^6
+**Metadata.** 20 PB / 512 MB ≈ 4 × 10⁷ data files across all tables. The 4 PB table has ~8 × 10⁶
 files; at ~1 KB per manifest entry (path, partition, row count, per-column min, max and null counts for
 ~50 columns) that is ~8 GB of manifests. Planning must never read all of it: a query for one day touches
 ~20,000 files (10 TB / 512 MB), so the planner should read ~20 MB of manifest entries selected by

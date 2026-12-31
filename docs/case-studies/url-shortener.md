@@ -49,7 +49,7 @@ The questions worth asking, with the answers this design assumes:
 
 ## 3. Back-of-the-envelope estimates
 
-Using 1 day ≈ 10^5 s and peak ≈ 3x average (see
+Using 1 day ≈ 10⁵ s and peak ≈ 3x average (see
 [back-of-the-envelope estimation](../foundations/estimation.md)):
 
 **Writes**

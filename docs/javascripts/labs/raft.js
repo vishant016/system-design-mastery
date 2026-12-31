@@ -350,6 +350,7 @@
       "[data-md-color-scheme='slate'] #lab-raft .rf-ok{color:#81c784;} [data-md-color-scheme='slate'] #lab-raft .rf-bad{color:#ef9a9a;}",
       "#lab-raft .rf-legend span{margin-right:.9rem;white-space:nowrap;}",
       "#lab-raft .rf-dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;vertical-align:middle;margin-right:.25em;}",
+      "#lab-raft .rf-ring{display:inline-block;width:.7em;height:.7em;border-radius:50%;border:2px solid currentColor;box-sizing:border-box;vertical-align:middle;margin-right:.25em;opacity:.7;}",
       "#lab-raft .rf-dead-row{opacity:.5;}"
     ].join("\n"));
 
@@ -374,9 +375,10 @@
     var noopCb = S.el("input", { type: "checkbox", id: "rf-noop" });
     noopCb.addEventListener("change", function () { sim.cfg.noop = noopCb.checked; });
 
-    var ctl1 = S.el("div", { class: "sd-controls" }, [playBtn, stepBtn, speedS.wrap,
+    var ctl1 = S.el("div", { class: "sd-controls" }, [playBtn, stepBtn,
       S.button("Reset", function () { reset(); }, "sd-secondary"),
-      S.button("Reseed", function () { seed = (seed * 16807) % 2147483647; reset(); }, "sd-secondary")]);
+      S.button("Reseed", function () { seed = (seed * 16807) % 2147483647; reset(); }, "sd-secondary"),
+      speedS.wrap]);
     var ctl2 = S.el("div", { class: "sd-controls" }, [
       S.button("Client request", function () { cmdCounter++; sim.clientRequest(+targetSel.value, "x" + cmdCounter); draw(); }),
       S.el("label", {}, ["to ", targetSel]),
@@ -414,7 +416,7 @@
       S.el("span", {}, [S.el("span", { class: "rf-dot", style: "background:var(--rf-rv)" }), "RequestVote"]),
       S.el("span", {}, [S.el("span", { class: "rf-dot", style: "background:var(--rf-ae)" }), "AppendEntries (big = carries entries)"]),
       S.el("span", {}, [S.el("span", { class: "rf-dot", style: "background:var(--rf-resp)" }), "reply (hollow = rejected)"]),
-      S.el("span", {}, "ring = election timer")
+      S.el("span", {}, [S.el("span", { class: "rf-ring" }), "ring = election timer"])
     ]);
     var statGrid = S.el("div", { class: "sd-grid" });
     var safety = S.el("div", { class: "sd-stat", "aria-live": "polite" });

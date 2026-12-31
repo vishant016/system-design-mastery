@@ -76,12 +76,12 @@ $$
 6{,}000 \times 8 = 48{,}000 \text{ reads/s} + 48{,}000 \text{ increments/s at peak}, \quad \sim 160{,}000 \text{ each on a spike day}
 $$
 
-An in-memory KV store shard handles ~10^5 simple operations/s. A windowed read-and-increment is a
+An in-memory KV store shard handles ~10⁵ simple operations/s. A windowed read-and-increment is a
 small script rather than one operation, so budget a few operations each: a dozen or so shards (plus
 replicas) cover the spike day, about what the memory below needs anyway. Throughput is not the problem;
 **hot keys** are (one merchant's counter receiving every one of its 1,000 TPS).
 
-**Counter memory.** Say ~10^9 tracked entities. Dense bucketed windows (an hour in 12 five-minute
+**Counter memory.** Say ~10⁹ tracked entities. Dense bucketed windows (an hour in 12 five-minute
 buckets, a day in 24 hourly buckets, a week in 168 hourly buckets) for 4 counters per entity is
 \( 204 \times 4 \times 4 \text{ B} \approx 3.3 \) KB per entity, or 3.3 TB. Most entities are cold
 (a card is used a few times a month), so store **sparse** buckets, only the non-zero ones, at an average

@@ -547,7 +547,7 @@ Practical rules:
     as defense in depth on the final few chunks.
 
 ??? question "How much memory does a 1B-chunk vector index need?"
-    At 1,024 dimensions: float32 is 4 KB × 10^9 = 4.1 TB, plus ~128 GB of HNSW graph. int8 cuts the
+    At 1,024 dimensions: float32 is 4 KB × 10⁹ = 4.1 TB, plus ~128 GB of HNSW graph. int8 cuts the
     vectors to ~1 TB; 64-byte PQ codes to 64 GB (with full vectors on SSD for re-scoring). Double for
     replicas. The choice depends on recall needs, QPS and budget, and you should measure recall on
     your own data after quantization.

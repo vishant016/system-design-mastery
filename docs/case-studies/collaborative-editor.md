@@ -58,7 +58,7 @@
 - **Fan-out**: each op goes to the other N−1 sessions: with an average of 1.5 sessions, fan-out adds ~0.5×;
   a 100-editor doc at 50 ops/s fans out to 5,000 messages/s — still one server's job.
 - **Op log storage**: ~100 bytes per op batch (op + metadata) → 7.5M × 100 B = 750 MB/s at peak. Over a
-  day, use the average (peak ≈ 2.5× average → ~3M batches/s): 300 MB/s × 10^5 s ≈ **30 TB/day** raw.
+  day, use the average (peak ≈ 2.5× average → ~3M batches/s): 300 MB/s × 10⁵ s ≈ **30 TB/day** raw.
   That is why fine-grained ops are compacted: keep full-fidelity ops for a recent window, then retain
   snapshots and coarse revisions for older history.
 - **Documents at rest**: billions of documents × ~50 KB average compressed snapshot ≈ **hundreds of TB**,

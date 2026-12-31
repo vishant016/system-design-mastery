@@ -40,8 +40,11 @@
       if (c === null || c === undefined || c === false) return;
       node.appendChild(typeof c === "string" || typeof c === "number" ? document.createTextNode(String(c)) : c);
     });
+    // Browsers flag form fields with neither id nor name; give each a unique name.
+    if (/^(input|select|textarea)$/.test(tag) && !node.id && !node.name) node.name = "sd-field-" + (++fieldSeq);
     return node;
   }
+  var fieldSeq = 0;
 
   var SVG_NS = "http://www.w3.org/2000/svg";
   function svg(tag, attrs, children) {

@@ -356,7 +356,7 @@ contracts differ.
 
 **Traffic and data**
 
-- API: 10M × 30 = 300M calls/day ≈ 300M / 10^5 = **3,000 RPS average**, **9,000 RPS peak** (3×).
+- API: 10M × 30 = 300M calls/day ≈ 300M / 10⁵ = **3,000 RPS average**, **9,000 RPS peak** (3×).
 - Image bytes served: 10M × 50 × 200 KB = 100 TB/day ≈ **3,000 TB/month**.
 - New storage: 1M uploads × 2.5 MB = 2.5 TB/day ≈ **75 TB/month**, accumulating.
 

@@ -49,13 +49,13 @@ scanning internals, billing.
 - **Logical storage**: 500M users × 5 GB = **2.5 EB** logical. Dedup across and within users (same
   installers, photos copied twice, versions sharing most blocks) commonly saves 20–40%; assume ~1.8 EB
   physical before redundancy. With erasure coding at ~1.5× overhead → ~2.7 EB raw.
-- **File count**: assume 2,000 files per user → 10^12 files. Each file's metadata row (path, size, block
+- **File count**: assume 2,000 files per user → 10¹² files. Each file's metadata row (path, size, block
   list, version, timestamps) ~ 500 bytes plus block list entries → ~1 KB → **~1 PB of metadata** including
   versions and indexes. Big, but a fraction of a percent of the block store.
-- **Write rate (metadata)**: 100M DAU × 20 file changes/day = 2 × 10^9 commits/day → \( 2 \times 10^9 / 10^5 = 20{,}000 \) commits/s average, ~60K/s peak.
-- **Upload bandwidth**: if the average change uploads 1 MB of new blocks after dedup and delta: 2 × 10^9 × 1 MB = **2 PB/day** ≈ 20 GB/s ≈ 160 Gbps average ingress.
+- **Write rate (metadata)**: 100M DAU × 20 file changes/day = 2 × 10⁹ commits/day → \( 2 \times 10^9 / 10^5 = 20{,}000 \) commits/s average, ~60K/s peak.
+- **Upload bandwidth**: if the average change uploads 1 MB of new blocks after dedup and delta: 2 × 10⁹ × 1 MB = **2 PB/day** ≈ 20 GB/s ≈ 160 Gbps average ingress.
 - **Download bandwidth**: each change propagates to ~1.5 other devices on average (user's other devices plus collaborators) → ~3 PB/day egress.
-- **Blocks**: at 4 MB blocks, 1.8 EB / 4 MB ≈ 4.5 × 10^11 blocks if every block were full. But the average file (5 GB / 2,000 ≈ 2.5 MB) is smaller than one block, so every small file costs a block of its own and the count is driven by file count: roughly 0.5–1 × 10^12 unique blocks after dedup. A block index entry (32-byte hash + location + refcount ≈ 64 bytes) → **~30–60 TB of block index** — needs a sharded key-value store, not one machine.
+- **Blocks**: at 4 MB blocks, 1.8 EB / 4 MB ≈ 4.5 × 10¹¹ blocks if every block were full. But the average file (5 GB / 2,000 ≈ 2.5 MB) is smaller than one block, so every small file costs a block of its own and the count is driven by file count: roughly 0.5–1 × 10¹² unique blocks after dedup. A block index entry (32-byte hash + location + refcount ≈ 64 bytes) → **~30–60 TB of block index** — needs a sharded key-value store, not one machine.
 - **Notification connections**: if 50% of 200M devices are online at peak → **100M concurrent long-poll connections**. At ~100K idle connections per server, that is ~1,000 notification servers.
 
 !!! info "Two different systems"

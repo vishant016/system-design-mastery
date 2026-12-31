@@ -53,7 +53,7 @@ $$
 
 - Payload ~100 bytes (driver_id, lat, lng, heading, speed, accuracy, timestamp, status) → 25 MB/s ingest.
 - History for ETAs, fraud, receipts and disputes: 25 MB/s is the peak; averaged over the day (peak ≈ 2.5×
-  average) it is ~10 MB/s × 10^5 s ≈ **1 TB/day**, appended to a log and then cold storage.
+  average) it is ~10 MB/s × 10⁵ s ≈ **1 TB/day**, appended to a log and then cold storage.
 - The **live index is tiny**: 1M drivers × ~200 bytes ≈ **200 MB**. It fits on one machine. You shard it
   for write throughput, availability and locality — not for memory.
 

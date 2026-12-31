@@ -19,7 +19,7 @@
 }
 .sd-btn:hover { filter: brightness(1.1); }
 .sd-btn:focus-visible { outline: 2px solid var(--md-accent-fg-color); outline-offset: 2px; }
-.sd-btn.sd-secondary { background: transparent; color: var(--md-primary-fg-color); }
+.sd-btn.sd-secondary { background: transparent; color: var(--sd-outline-text, var(--md-primary-fg-color)); border-color: var(--sd-outline-text, var(--md-primary-fg-color)); }
 .sd-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
 .sd-slider { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 240px; }
 .sd-slider-label { white-space: nowrap; }

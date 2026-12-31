@@ -43,7 +43,7 @@
 
 - (a) p99 update and rank query < 50 ms. 99.95% availability during events. Leaderboard state can
   be rebuilt from durable score events. Server-authoritative scores (anti-cheat).
-- (b) Handle 10^5 events/s average and spikes 3–5x higher. Bounded memory. Top-K read latency < 50 ms
+- (b) Handle 10⁵ events/s average and spikes 3–5x higher. Bounded memory. Top-K read latency < 50 ms
   (served from cache). Documented error bounds.
 
 **Out of scope:** matchmaking, the anti-cheat models themselves, and the video recommendation system

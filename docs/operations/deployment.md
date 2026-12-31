@@ -373,7 +373,7 @@ the pipeline never proceeds blind.
 - Bake times: about 1 hour for early waves, several hours for large waves; global rollout of core
   services over days.
 - Blue/green costs about 2× capacity during the cutover.
-- 10 independent flags produce 2^10 = 1,024 combinations.
+- 10 independent flags produce 2¹⁰ = 1,024 combinations.
 - Rollback target: minutes, fully automated.
 
 ## Failure modes and gotchas

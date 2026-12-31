@@ -117,7 +117,7 @@ calculation that changes nothing.
 **Why it hurts.** Time is the scarcest resource in the interview. Precision beyond one significant
 figure rarely changes a design decision.
 
-**Do this instead.** Use round numbers: a day is about 10^5 seconds, a year about 3 × 10^7.
+**Do this instead.** Use round numbers: a day is about 10⁵ seconds, a year about 3 × 10⁷.
 Round aggressively and say so. Practice with the [Estimation Calculator](../labs/estimation-calculator.md)
 until order-of-magnitude reasoning is fast.
 

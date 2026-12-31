@@ -1,7 +1,7 @@
 # Case Studies
 
 !!! abstract "In one minute"
-    Forty-nine end-to-end designs, each written as the answer a strong senior candidate would give in
+    Fifty-two end-to-end designs, each written as the answer a strong senior candidate would give in
     a 45-minute interview, plus the layer a principal architect adds on top: migration paths, cost,
     blast radius, and the decisions that are expensive to reverse. Every case study follows the same
     eleven-step skeleton, so after a few you will be able to run the skeleton on a problem you have
@@ -34,7 +34,7 @@ Use this loop for every case study:
 !!! tip "What each case study gives you"
     - A **clarification script**: the questions worth asking and the assumptions to state.
     - **Estimates with the arithmetic shown**, using the shared constants from
-      [back-of-the-envelope estimation](../foundations/estimation.md) (1 day ≈ 10^5 s, peak ≈ 2–3x
+      [back-of-the-envelope estimation](../foundations/estimation.md) (1 day ≈ 10⁵ s, peak ≈ 2–3x
       average).
     - **Diagrams**: an architecture flowchart and at least one sequence diagram.
     - **Deep dives** where options are compared in a table and a decision is made, with the
@@ -56,7 +56,7 @@ A good four-week plan for someone with a job:
 
 | Week | Case studies | Focus skill |
 |---|---|---|
-| 1 | URL shortener, unique ID generator, rate limiter, key-value store | Estimation, key design, partitioning, quorums |
+| 1 | URL shortener, Pastebin, unique ID generator, rate limiter, key-value store | Estimation, key design, partitioning, quorums |
 | 2 | Notification system, news feed, chat system, web crawler | Fan-out, queues, persistent connections, politeness |
 | 3 | Two from Media & Content, two from Location & Marketplace, one from Finance & Trading | Blob pipelines, geo-indexing, correctness under contention, ledgers |
 | 4 | Two from Infrastructure or Observability, two from Data & AI, then mock interviews | Platform thinking, streaming aggregation, GPU economics |
@@ -78,6 +78,7 @@ bank.
 | Case study | Difficulty | Key concepts tested | Where the problem type commonly shows up |
 |---|---|---|---|
 | [URL shortener](url-shortener.md) | Easy | Key generation, base62, read-heavy caching, 301 vs 302, TTL cleanup | Almost everywhere; common as a first or screening design round |
+| [Pastebin](pastebin.md) | Medium | Random IDs sized by fill ratio for unlisted pastes, metadata vs object storage, TTL cleanup, CDN caching of immutable content, user-content domain, abuse scanning, GDPR crypto-shredding | Common early-round design; developer-tool, hosting and trust-and-safety teams |
 | [Distributed rate limiter](rate-limiter.md) | Medium | Token bucket vs sliding window, atomic counters in Redis, fail-open, multi-region | API platforms, cloud providers, payments and developer-tool companies |
 | [Key-value store](key-value-store.md) | Hard | Consistent hashing, N/R/W quorums, hinted handoff, vector clocks, LSM trees, gossip | Infrastructure and database teams at large tech companies |
 | [Unique ID generator](unique-id-generator.md) | Easy | Snowflake layout, clock skew, worker-ID leasing, ordering guarantees | Common warm-up or sub-problem at large consumer tech companies |
@@ -108,6 +109,8 @@ bank.
 | [Fraud detection](fraud-detection.md) | Hard | Scoring inside a 100 ms authorization budget, velocity counters, feature store and skew, rules plus ML, cost-based thresholds, label delay and selection bias, fail-open fallback | Payments, fintech, marketplaces and e-commerce companies |
 | [Distributed message queue](distributed-message-queue.md) | Hard | Partitioned log, replication and ISR, consumer groups, delivery semantics | Infrastructure and cloud companies |
 | [Distributed cache](distributed-cache.md) | Medium | Sharding, replication, eviction, hot keys, cache stampede | Almost everywhere; common for backend and infra roles |
+| [Distributed counter](distributed-counter.md) | Hard | Row-lock contention math, sharded and salted counters, write-behind buffering, 1M/s hot key, idempotent increments, Kafka + Flink two-stage aggregation, G/PN-Counter CRDTs, HyperLogLog | Social, video and ads platforms; any large consumer product |
+| [Distributed lock service](lock-service.md) | Hard | Raft core, sessions and leases, fencing tokens, Redlock debate, herd-free lock queue, watches, client jeopardy/grace period, multi-region cells, why idempotency keys beat locks for payments | Infrastructure, cloud and platform teams; senior and staff rounds |
 | [Object store (S3-like)](object-store.md) | Hard | Metadata service, erasure coding, durability math, multipart upload | Cloud providers and storage teams |
 | [Distributed job scheduler](job-scheduler.md) | Medium | Leasing, exactly-once-ish execution, time wheels, retries, fairness | Infrastructure, data-platform and SaaS companies |
 | [Feature flags and config service](feature-flags.md) | Medium | Local SDK evaluation, SSE streaming with polling fallback, deterministic percentage bucketing, staged config rollout, kill switches, last-known-good | Platform and developer-tool companies; infra roles almost everywhere |
@@ -145,6 +148,14 @@ bank.
     Key generation strategies, base62, redirects and analytics, hot-link caching, abuse defense.
 
     [:octicons-arrow-right-24: Read](url-shortener.md)
+
+-   :material-clipboard-text-outline:{ .lg .middle } **Pastebin**
+
+    ---
+
+    Unguessable IDs for unlisted pastes, metadata vs object storage, expiry, immutable CDN caching, abuse scanning.
+
+    [:octicons-arrow-right-24: Read](pastebin.md)
 
 -   :material-speedometer:{ .lg .middle } **Distributed Rate Limiter**
 
@@ -409,6 +420,22 @@ bank.
     Sharding, replication, eviction, hot keys and stampede protection.
 
     [:octicons-arrow-right-24: Read](distributed-cache.md)
+
+-   :material-counter:{ .lg .middle } **Distributed Counter**
+
+    ---
+
+    Views and likes at scale: sharded and salted counters, a 1M/s hot key, idempotent increments, CRDTs, HyperLogLog.
+
+    [:octicons-arrow-right-24: Read](distributed-counter.md)
+
+-   :material-lock-outline:{ .lg .middle } **Distributed Lock Service**
+
+    ---
+
+    A Chubby/ZooKeeper-style service: consensus core, sessions and leases, fencing tokens, herd-free lock queues.
+
+    [:octicons-arrow-right-24: Read](lock-service.md)
 
 -   :material-bucket:{ .lg .middle } **Object Store (S3-like)**
 

@@ -93,7 +93,7 @@ something you explicitly parked, and it shows prioritization.
 
 Estimate only what will change a decision: request rates (average and peak), storage growth, hot
 working-set size for caching, bandwidth if media is involved. Use the canonical constants in the
-[estimation guide](../foundations/estimation.md): one day ≈ 10^5 seconds, peak ≈ 2–3× average.
+[estimation guide](../foundations/estimation.md): one day ≈ 10⁵ seconds, peak ≈ 2–3× average.
 
 > "100 million writes a month is about 40 per second on average, call it 100 at peak. Reads at 100:1
 > are 4,000 per second average, 10,000 at peak. Each record is around 500 bytes, so 100 million a

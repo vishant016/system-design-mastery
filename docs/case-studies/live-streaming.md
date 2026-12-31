@@ -59,8 +59,8 @@ $$
 20{,}000 \times 16 \approx 3.2 \times 10^{5}\ \text{vCPUs at peak}
 $$
 
-  The other 80K channels get passthrough plus one cheap 360p rung (~2 vCPUs each, 1.6 × 10^5 vCPUs), so
-  the total is ~4.8 × 10^5 vCPUs — about 30% of the 1.6 × 10^6 a full ladder for every channel would
+  The other 80K channels get passthrough plus one cheap 360p rung (~2 vCPUs each, 1.6 × 10⁵ vCPUs), so
+  the total is ~4.8 × 10⁵ vCPUs — about 30% of the 1.6 × 10⁶ a full ladder for every channel would
   need. Even so, this is why large live platforms move to hardware encoders (GPUs or dedicated ASICs).
 
 - **Egress:** 15M viewers × 3.5 Mbps average delivered bitrate ≈ **52.5 Tbps at peak**. At the 6M
@@ -90,8 +90,8 @@ $$
 $$
 
   Pointless as well as expensive: a human reads perhaps 5–10 comments per second. Capping display at
-  10 comments/s per viewer gives 10^7 comment deliveries/s; batching them into 2 frames/s gives
-  **2 × 10^6 frames/s**, at ~1.5 KB per frame ≈ 3 GB/s ≈ 24 Gbps out of the gateways.
+  10 comments/s per viewer gives 10⁷ comment deliveries/s; batching them into 2 frames/s gives
+  **2 × 10⁶ frames/s**, at ~1.5 KB per frame ≈ 3 GB/s ≈ 24 Gbps out of the gateways.
 - **Reactions:** 20% of 1M viewers tapping twice a second = **400K reactions/s**. Each gateway sums them
   over 250 ms windows: 300 gateways × 4 windows/s = 1,200 partial counts/s into the aggregator, which
   publishes one merged count 4 times a second. Aggregation turns 400K/s into ~1K/s.
@@ -100,7 +100,7 @@ $$
   room is spread across essentially all of them, so **one published batch reaches ~300 gateways, not 1M
   sockets**; each gateway does the last-hop fan-out in memory.
 - **Platform-wide chat storage:** 5% of 15M = 750K chatters × 1/30 s ≈ 25K comments/s at peak; at
-  ~10K/s on average that is ~10^9 comments/day × 200 B ≈ **200 GB/day**. Small next to video.
+  ~10K/s on average that is ~10⁹ comments/day × 200 B ≈ **200 GB/day**. Small next to video.
 
 !!! info "The shape of the problem"
     Video is a bandwidth problem solved by the CDN; its hard parts are latency and synchronized
@@ -399,7 +399,7 @@ Options:
 
 | Option | What viewers see | Pros | Cons |
 |---|---|---|---|
-| Deliver everything | Unreadable wall of text | Simple, "fair" | 1.7 × 10^9 deliveries/s; clients choke |
+| Deliver everything | Unreadable wall of text | Simple, "fair" | 1.7 × 10⁹ deliveries/s; clients choke |
 | Uniform random sample to N/s | A representative trickle | Cheap, stateless | Drops paid and moderator messages; ignores relationships |
 | **Priority sampling** | Paid, creator, moderator and verified messages always; the rest sampled by quality score | Matches what people value | Needs a scoring step and tuning |
 | Sharded sub-rooms (each shard of ~20K viewers sees mostly its own shard's chat) | A local conversation that feels alive | Conversation is readable; work splits naturally | Viewers in different shards see different chat; screenshots disagree |

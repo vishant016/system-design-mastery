@@ -135,7 +135,7 @@ a month is 100 GB a month, 1.2 TB a year, about 6 TB over five years. With three
 holding a full copy and the store's own replication factor of three, that's around 50 TB of
 provisioned storage over five years. Large but unremarkable.
 
-Code length: base62 with seven characters gives 62^7, about 3.5 trillion codes. Over ten years we'd
+Code length: base62 with seven characters gives 62⁷, about 3.5 trillion codes. Over ten years we'd
 create about 24 billion links, so seven characters leaves enormous headroom even if we waste most of
 the space.
 

@@ -49,7 +49,7 @@
 
 ## 3. Back-of-the-envelope estimates
 
-Using 1 month ≈ 2.5 x 10^6 s:
+Using 1 month ≈ 2.5 x 10⁶ s:
 
 $$
 \frac{10^9 \text{ pages}}{2.5 \times 10^6 \text{ s}} = 400 \text{ pages/s average}, \approx 1{,}000 \text{ pages/s peak}

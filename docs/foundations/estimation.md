@@ -31,26 +31,26 @@ build it. Pair this page with [latency numbers](latency-numbers.md); try the
 
 | Power of 2 | Exact | ≈ Power of 10 | Name | Bytes |
 |---|---|---|---|---|
-| 2^10 | 1,024 | 10^3 | Thousand | 1 KB |
-| 2^20 | 1,048,576 | 10^6 | Million | 1 MB |
-| 2^30 | ~1.07 billion | 10^9 | Billion | 1 GB |
-| 2^40 | ~1.1 trillion | 10^12 | Trillion | 1 TB |
-| 2^50 | ~1.13 × 10^15 | 10^15 | Quadrillion | 1 PB |
-| 2^60 | ~1.15 × 10^18 | 10^18 | Quintillion | 1 EB |
+| 2¹⁰ | 1,024 | 10³ | Thousand | 1 KB |
+| 2²⁰ | 1,048,576 | 10⁶ | Million | 1 MB |
+| 2³⁰ | ~1.07 billion | 10⁹ | Billion | 1 GB |
+| 2⁴⁰ | ~1.1 trillion | 10¹² | Trillion | 1 TB |
+| 2⁵⁰ | ~1.13 × 10¹⁵ | 10¹⁵ | Quadrillion | 1 PB |
+| 2⁶⁰ | ~1.15 × 10¹⁸ | 10¹⁸ | Quintillion | 1 EB |
 
-Also handy: 2^16 = 65,536 (ports, small IDs); 2^32 ≈ 4.3 billion (32-bit IDs and IPv4 run out
-here); 2^64 ≈ 1.8 × 10^19 (64-bit IDs effectively never run out). The difference between 2^10 and
-10^3 is 2.4%, and it compounds to ~15% at 2^60 — irrelevant for estimates.
+Also handy: 2¹⁶ = 65,536 (ports, small IDs); 2³² ≈ 4.3 billion (32-bit IDs and IPv4 run out
+here); 2⁶⁴ ≈ 1.8 × 10¹⁹ (64-bit IDs effectively never run out). The difference between 2¹⁰ and
+10³ is 2.4%, and it compounds to ~15% at 2⁶⁰ — irrelevant for estimates.
 
 ### Standard constants (used on every page of this site)
 
 | Constant | Value for estimation |
 |---|---|
-| Seconds per day | 86,400 ≈ **10^5** |
-| Seconds per month | ≈ **2.5 × 10^6** |
-| Seconds per year | ≈ **3 × 10^7** |
+| Seconds per day | 86,400 ≈ **10⁵** |
+| Seconds per month | ≈ **2.5 × 10⁶** |
+| Seconds per year | ≈ **3 × 10⁷** |
 | Peak-to-average ratio | **2–3x** unless stated (events and launches can be 10x+) |
-| 1 million requests/day | ≈ **12 RPS** average (10^6 / 86,400) |
+| 1 million requests/day | ≈ **12 RPS** average (10⁶ / 86,400) |
 | 1 billion requests/day | ≈ **12K RPS** average (use 10K for speed) |
 | DRAM reference | ~100 ns |
 | SSD random read | ~16–100 µs |
@@ -60,7 +60,7 @@ here); 2^64 ≈ 1.8 × 10^19 (64-bit IDs effectively never run out). The differe
 | Cached key-value server | ~10K–100K simple RPS |
 | Relational primary | ~5K–20K writes/s; tens of thousands of simple reads/s |
 
-Using 10^5 instead of 86,400 understates per-second rates by ~14% (10 RPS instead of ~11.6 per million
+Using 10⁵ instead of 86,400 understates per-second rates by ~14% (10 RPS instead of ~11.6 per million
 requests/day), which is acceptable and makes mental arithmetic trivial. Because it errs low, round
 loads up and let the 2–3x peak factor absorb the difference when you size capacity.
 
@@ -115,7 +115,7 @@ Replication is usually 3x for databases. Object stores with erasure coding have 
 (and the provider absorbs it in the price). Indexes and storage engine overhead add 20–100%.
 
 **Step 4 — Bandwidth.** Ingress = write QPS × write size. Egress = read QPS × response size. Convert to
-bits for network capacity (× 8) and to GB/month for cost (× 2.5 × 10^6 s).
+bits for network capacity (× 8) and to GB/month for cost (× 2.5 × 10⁶ s).
 
 **Step 5 — Memory for cache.** Access usually follows a skewed (Zipf-like) distribution, so a
 small fraction of items takes most requests. The classic rule of thumb: cache the ~20% of daily
@@ -141,8 +141,8 @@ database sees 3K RPS — one primary plus two read replicas."
 
 ### Precision discipline
 
-- Keep **one or two significant figures**. 2.3 × 10^4 is fine; 23,148 is false precision.
-- Multiply mantissas and add exponents: 2 × 10^8 users × 5 × 10^1 actions = 10 × 10^9 = 10^10
+- Keep **one or two significant figures**. 2.3 × 10⁴ is fine; 23,148 is false precision.
+- Multiply mantissas and add exponents: 2 × 10⁸ users × 5 × 10¹ actions = 10 × 10⁹ = 10¹⁰
   actions/day.
 - Write units on every number. Most estimation errors are unit errors (bits vs bytes, per day vs per
   second, KB vs KiB is fine to ignore).
@@ -212,7 +212,7 @@ average delivered bitrate of 2.5 Mbps. Keep everything.
 
 **Upload bandwidth**
 
-- 100 TB/day / 10^5 s = 1 GB/s ≈ **8 Gbps avg** ingress, ~20 Gbps peak. Modest.
+- 100 TB/day / 10⁵ s = 1 GB/s ≈ **8 Gbps avg** ingress, ~20 Gbps peak. Modest.
 
 **Egress**
 
@@ -302,11 +302,11 @@ assumption, then plan capacity from telemetry.
 
 ## Numbers to remember
 
-- 1 day ≈ 10^5 s; 1 month ≈ 2.5 × 10^6 s; 1 year ≈ 3 × 10^7 s.
+- 1 day ≈ 10⁵ s; 1 month ≈ 2.5 × 10⁶ s; 1 year ≈ 3 × 10⁷ s.
 - 1M/day ≈ 12/s; 1B/day ≈ 12K/s; peak ≈ 2–3x average.
 - 1 KB × 1M/day = 1 GB/day ≈ 365 GB/year.
 - 1 Gbps ≈ 125 MB/s ≈ 10 TB/day.
-- 1 PB = 10^6 GB; at $0.02/GB-month, 1 PB ≈ $20K/month in object storage (illustrative list-price
+- 1 PB = 10⁶ GB; at $0.02/GB-month, 1 PB ≈ $20K/month in object storage (illustrative list-price
   order of magnitude).
 - Replication 3x for databases; erasure coding 1.2–1.5x raw overhead for object storage.
 

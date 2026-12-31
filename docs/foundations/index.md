@@ -39,21 +39,42 @@ without being prompted.
 
 ## Suggested reading order
 
-1. [Latency numbers](latency-numbers.md) — the inputs to all other reasoning.
-2. [Back-of-the-envelope estimation](estimation.md) — turn those inputs into capacity; then practice in the
+1. [System design fundamentals](core-concepts.md) — the vocabulary: HLD vs LLD, requirements, the "-ilities",
+   latency vs throughput, scaling and state.
+2. [From 1 to 1 million users](scaling-journey.md) — the request lifecycle and how an architecture grows.
+3. [Latency numbers](latency-numbers.md) — the inputs to all other reasoning.
+4. [Back-of-the-envelope estimation](estimation.md) — turn those inputs into capacity; then practice in the
    [estimation calculator lab](../labs/estimation-calculator.md).
-3. [Availability, SLIs, SLOs & SLAs](availability-slos.md) — then the
+5. [Availability, SLIs, SLOs & SLAs](availability-slos.md) — then the
    [availability calculator lab](../labs/availability.md).
-4. [Concurrency & queueing theory](concurrency-queueing.md) — then the [queueing lab](../labs/queueing.md).
-5. [Networking for architects](networking.md).
-6. [API design](api-design.md).
+6. [Concurrency & queueing theory](concurrency-queueing.md) — then the [queueing lab](../labs/queueing.md).
+7. [Networking for architects](networking.md).
+8. [API design](api-design.md).
 
-If you are short on time, pages 1–3 are the minimum before any case-study practice. Budget about two
+If you are short on time, pages 1–5 are the minimum before any case-study practice. Budget about two
 weeks for the whole section at 8–10 hours a week, including labs (see the [roadmap](../start/roadmap.md)).
 
 ## Pages in this section
 
 <div class="grid cards" markdown>
+
+-   :material-shape-outline:{ .lg .middle } **System Design Fundamentals**
+
+    ---
+
+    HLD vs LLD, functional vs non-functional requirements, availability vs reliability vs durability,
+    latency vs throughput, scaling, state, monolith vs microservices, finding bottlenecks.
+
+    [:octicons-arrow-right-24: Read](core-concepts.md)
+
+-   :material-stairs-up:{ .lg .middle } **From 1 to 1 Million Users**
+
+    ---
+
+    The request lifecycle from DNS to database, forward vs reverse proxies, connection pooling, and the
+    staged evolution of an architecture as traffic grows.
+
+    [:octicons-arrow-right-24: Read](scaling-journey.md)
 
 -   :material-speedometer:{ .lg .middle } **Latency Numbers**
 

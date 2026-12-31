@@ -48,8 +48,8 @@ anti-spam internals.
 
 **Corpus and index size**
 
-- Pages: 5 × 10^10. Average extracted text ~10 KB (HTML is larger; markup, scripts and boilerplate are stripped).
-- Raw text: 5 × 10^10 × 10 KB = **500 TB**.
+- Pages: 5 × 10¹⁰. Average extracted text ~10 KB (HTML is larger; markup, scripts and boilerplate are stripped).
+- Raw text: 5 × 10¹⁰ × 10 KB = **500 TB**.
 - Inverted index: postings with delta-encoded doc ids, term frequencies and positions compress to roughly
   25–50% of raw text → **~125–250 TB**. Call it 200 TB.
 - Document store (compressed text for snippets, plus per-doc features): ~200 TB.
@@ -74,7 +74,7 @@ anti-spam internals.
 
 **Crawl and indexing**
 
-- To refresh 50B pages on average every 2 weeks: 5 × 10^10 / (14 × 10^5 s) ≈ **36K pages/s**, at ~100 KB
+- To refresh 50B pages on average every 2 weeks: 5 × 10¹⁰ / (14 × 10⁵ s) ≈ **36K pages/s**, at ~100 KB
   of HTML each ≈ 3.6 GB/s ≈ 29 Gbps of fetch bandwidth. Popular pages are refreshed far more often, the
   tail far less.
 

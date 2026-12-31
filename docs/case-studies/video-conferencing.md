@@ -117,7 +117,7 @@ updates). Roster updates fan out to every participant: a 300-person meeting wher
 generates far more messages than the joins themselves, which is why roster events are batched.
 
 **Recording.** If 3% of meeting-hours are recorded as a 720p composite at ~1 Mbps (~0.45 GB/hour) and the
-platform carries ~2.4 × 10^7 meeting-hours/day (1M concurrent meetings averaged over the day):
+platform carries ~2.4 × 10⁷ meeting-hours/day (1M concurrent meetings averaged over the day):
 
 $$
 2.4 \times 10^{7} \times 0.03 \times 0.45\ \text{GB} \approx 320\ \text{TB/day}

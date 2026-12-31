@@ -49,7 +49,7 @@
 - **Correctness:** false positive rate at the nominal level (5%) even when people look at results
   daily; every number traceable to its query and data version.
 - **Freshness:** guardrails within ~15–60 minutes; full scorecards daily.
-- **Scale:** ~10^10 events/day, ~2 × 10^9 exposures/day, ~1,000 scorecards recomputed daily with
+- **Scale:** ~10¹⁰ events/day, ~2 × 10⁹ exposures/day, ~1,000 scorecards recomputed daily with
   hundreds of metrics each.
 - **Cost:** analysis compute must grow with the number of experiments times metrics, not with the number
   of events per experiment.
@@ -67,7 +67,7 @@ $$
 
 At ~500 B per event that is 5 TB/day raw, roughly 0.5–1 TB/day as compressed columnar files.
 
-**Assignments.** ~500 flag or experiment evaluations per user per day is 5 × 10^10/day ≈ 5 × 10^5/s. At
+**Assignments.** ~500 flag or experiment evaluations per user per day is 5 × 10¹⁰/day ≈ 5 × 10⁵/s. At
 ~1 µs each that is half a CPU core across the whole fleet. As a remote call it would be a 500K RPS
 service on the critical path of every product. LinkedIn reports that with hash-based assignment about
 99.98% of evaluations happen inside application instances, and it handles "up to 35 trillion evaluations
@@ -75,7 +75,7 @@ and 41,000 A/B tests"
 ([LinkedIn Engineering](https://www.linkedin.com/blog/engineering/ab-testing-experimentation/a-b-testing-variant-assignment)).
 
 **Exposures.** Each user is exposed to ~20 experiments per day; deduplicated per (user, experiment, day)
-that is 2 × 10^9 rows/day, ~200 GB raw.
+that is 2 × 10⁹ rows/day, ~200 GB raw.
 
 **Sample size.** For a two-sided test at \( \alpha = 0.05 \) with 80% power, the per-variant sample size
 is approximately
@@ -97,8 +97,8 @@ users, because sample size scales with \( 1/\delta^2 \); that is why large compa
 reduction so hard.
 
 **Analysis compute.** The unit of analysis is the user, so the pipeline first aggregates events into a
-user-day metrics table: 10^8 users × ~300 metrics stored as compressed columns ≈ tens of GB per day. The
-daily job joins it with active assignments (~20 per user, so ~2 × 10^9 joined rows), updates per-(user,
+user-day metrics table: 10⁸ users × ~300 metrics stored as compressed columns ≈ tens of GB per day. The
+daily job joins it with active assignments (~20 per user, so ~2 × 10⁹ joined rows), updates per-(user,
 experiment) cumulative values, and reduces them to **sufficient statistics** per (experiment, variant,
 metric): counts, sums, sums of squares and cross-products. 1,000 experiments × 3 variants × 300 metrics ×
 6 numbers is ~5 million numbers: the statistics engine never touches raw events.

@@ -345,7 +345,7 @@ user's ISP and phone are together ~99.5% available, a 99.999% backend is indisti
 - Two independent 99% replicas → 99.99%; three → 99.9999% (independence rarely holds fully).
 - \( A = \text{MTBF} / (\text{MTBF} + \text{MTTR}) \); cutting MTTR is usually the cheapest lever.
 - Burn rates 14.4 (1 h / 5 min), 6 (6 h / 30 min), 1 (3 d / 6 h) for page/page/ticket on a 30-day SLO.
-- Eleven nines of durability ≈ one lost object per 10^11 object-years.
+- Eleven nines of durability ≈ one lost object per 10¹¹ object-years.
 
 ## Failure modes and gotchas
 

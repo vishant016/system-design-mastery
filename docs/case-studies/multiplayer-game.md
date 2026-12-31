@@ -95,7 +95,7 @@ groups in a pool partitioned by region, mode, platform and party size.
 **Persistence.** At match end each player gets a rating update, XP, stats and possibly item grants:
 ~2,200 players/s × a few writes ≈ **10K writes/s** to progression stores, plus store purchases and trades
 (assume ~500/s at peak, each a multi-row transaction). Match records: 220 matches/s × ~20 KB summary ≈ 4.4 MB/s,
-at most ~440 GB/day before replays (4.4 MB/s × 10^5 s; the true daily figure is lower because 220/s is the peak
+at most ~440 GB/day before replays (4.4 MB/s × 10⁵ s; the true daily figure is lower because 220/s is the peak
 rate). Telemetry for anti-cheat and analytics is far larger: if each server emits ~5 KB/s
 per player of events, that is 4M × 5 KB/s = 20 GB/s, which is why it is sampled and aggregated at the server.
 

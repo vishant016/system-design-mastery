@@ -419,8 +419,8 @@ Where do these patterns physically live?
 ## Numbers to remember
 
 - Timeout from the dependency's **p99.9** plus padding (for a 0.1% false-timeout rate).
-- Retry amplification: attempts per layer raised to the number of layers: **3^5 = 243**,
-  **4^5 = 1024**. With a 10% retry budget: **1.1^5 ≈ 1.6**.
+- Retry amplification: attempts per layer raised to the number of layers: **3⁵ = 243**,
+  **4⁵ = 1024**. With a 10% retry budget: **1.1⁵ ≈ 1.6**.
 - Full jitter: `sleep = random(0, min(cap, base * 2^attempt))`.
 - Queueing: latency multiplier \( 1/(1-\rho) \): **2x at 50%, 10x at 90%, 20x at 95%** utilization.
 - Bulkhead size ≈ 2 × RPS × p99 latency (Little's Law with headroom).

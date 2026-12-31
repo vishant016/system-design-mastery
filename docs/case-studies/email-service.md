@@ -54,23 +54,23 @@ plug into), end-to-end encryption (S/MIME and OpenPGP; noted in follow-ups), ads
 
 ### Traffic
 
-- **Inbound delivered:** 1B mailboxes × 40 = 4 × 10^10 messages/day → **400K/s average, ~1.2M/s peak**.
+- **Inbound delivered:** 1B mailboxes × 40 = 4 × 10¹⁰ messages/day → **400K/s average, ~1.2M/s peak**.
 - **Inbound SMTP attempts:** a large share of connections are spam that is rejected before delivery.
   Assume attempts are 2× deliveries: **~800K SMTP transactions/s average**. The SMTP edge is sized by
   connections and in-session checks, not by stored messages.
-- **Outbound:** 500M DAU × 10 = 5 × 10^9 sent messages/day (50K/s average, 150K/s peak). At ~2
-  recipients each, 10^10 recipient deliveries/day; if half are external, **5 × 10^9 external SMTP
+- **Outbound:** 500M DAU × 10 = 5 × 10⁹ sent messages/day (50K/s average, 150K/s peak). At ~2
+  recipients each, 10¹⁰ recipient deliveries/day; if half are external, **5 × 10⁹ external SMTP
   deliveries/day ≈ 50K/s**. The other half never leave the system.
-- **Client API:** 500M DAU × ~50 operations/day (list, open, label, sync) = 2.5 × 10^10/day →
+- **Client API:** 500M DAU × ~50 operations/day (list, open, label, sync) = 2.5 × 10¹⁰/day →
   **250K/s average, ~750K/s peak**.
-- **Search:** 500M × 2/day = 10^9/day → **10K/s average, ~30K/s peak**, each touching one user's index.
+- **Search:** 500M × 2/day = 10⁹/day → **10K/s average, ~30K/s peak**, each touching one user's index.
 - **Push notifications:** each delivered message notifies ~1.5 connected clients on average →
   400K × 1.5 = **600K notifications/s** average.
 
 ### Storage
 
 - **New mail:** mean message size ~75 KB including attachments (the median is far smaller; attachments
-  drive the mean). 4 × 10^10 × 75 KB = **3 PB/day logical**.
+  drive the mean). 4 × 10¹⁰ × 75 KB = **3 PB/day logical**.
 - **After attachment dedup and compression:** assume ~50% saving (the same PDF sent to a team, the same
   newsletter images) → ~1.5 PB/day ≈ **550 PB/year**; at ~1.5× erasure-coding overhead, ~0.8 EB/year of
   raw disk. Mail is rarely deleted, so this compounds.
@@ -79,7 +79,7 @@ plug into), end-to-end encryption (S/MIME and OpenPGP; noted in follow-ups), ads
 - **Metadata:** ~1 KB per message (header summary, labels, thread, flags, blob references) → 40 TB/day ≈
   15 PB/year logical, replicated 3× for fast access ≈ 45 PB/year. Metadata must live on fast storage;
   bodies need not.
-- **Search index:** ~8 KB of text per message, index ≈ 30% of text → 4 × 10^10 × 2.4 KB ≈ **100 TB/day**.
+- **Search index:** ~8 KB of text per message, index ≈ 30% of text → 4 × 10¹⁰ × 2.4 KB ≈ **100 TB/day**.
 
 !!! info "The shape of the problem"
     The volume is enormous, but every operation a user triggers touches **one mailbox**. There are no

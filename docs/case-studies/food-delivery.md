@@ -57,7 +57,7 @@ recommendation and search ranking models, grocery picking.
 
 - 10M orders/day → \( 10^{7} / 10^{5} = 100 \) orders/s on average.
 - Food is not uniform over the day. Assume 30% of daily orders land in the 2-hour dinner window:
-  3 × 10^6 / 7,200 s ≈ **417 orders/s** across the window, and the busiest minute is ~2× that ≈ **800 orders/s**.
+  3 × 10⁶ / 7,200 s ≈ **417 orders/s** across the window, and the busiest minute is ~2× that ≈ **800 orders/s**.
 - Peak-to-average is therefore **4–8×**, well above the generic 2–3× rule. Every number below uses 417/s for
   sustained dinner load.
 
@@ -71,8 +71,8 @@ recommendation and search ranking models, grocery picking.
   that to ~25 minutes of courier time per order. Busy couriers = 417/s × 1,500 s ≈ 625K.
 - Add ~20% idle couriers waiting near restaurants: **~750K online couriers at peak**.
 - Location every 5 s: 750K / 5 = **150K location updates/s** at peak.
-- History: courier time per day ≈ 10^7 orders × 25 min ≈ 2.5 × 10^8 courier-minutes busy, plus 20% idle ≈
-  3 × 10^8 minutes = 1.8 × 10^10 s; one point per 5 s = 3.6 × 10^9 points/day × 100 B ≈ **360 GB/day**.
+- History: courier time per day ≈ 10⁷ orders × 25 min ≈ 2.5 × 10⁸ courier-minutes busy, plus 20% idle ≈
+  3 × 10⁸ minutes = 1.8 × 10¹⁰ s; one point per 5 s = 3.6 × 10⁹ points/day × 100 B ≈ **360 GB/day**.
 
 **Tracking reads.**
 
@@ -81,23 +81,23 @@ recommendation and search ranking models, grocery picking.
 
 **Browse.**
 
-- 40M daily customers × 25 views (home feed, store page, item modals, search) = 10^9 views/day →
+- 40M daily customers × 25 views (home feed, store page, item modals, search) = 10⁹ views/day →
   10,000 RPS average; with the 4× meal-time peak, **~40K RPS**. Read-mostly and cacheable per area.
 
 **Catalog storage.**
 
 - 500K restaurants × 300 items × ~1.5 KB (name, description, price, option groups, tags) ≈ **225 GB** of menu
   data; photos live in object storage behind a CDN.
-- Item availability toggles: 500K stores × ~20 toggles/day = 10^7/day ≈ 100/s average.
+- Item availability toggles: 500K stores × ~20 toggles/day = 10⁷/day ≈ 100/s average.
 
 **Order state writes.**
 
-- ~10 state transitions per order → 10^8/day → 1,000 writes/s average; 417 × 10 ≈ **4.2K writes/s** at dinner
+- ~10 state transitions per order → 10⁸/day → 1,000 writes/s average; 417 × 10 ≈ **4.2K writes/s** at dinner
   peak, ~8K/s in the peak minute. Each transition also emits an event.
 
 **Notifications.**
 
-- ~8 per order (confirmations, ready, picked up, arriving, delivered; restaurant and courier alerts) → 8 × 10^7/day
+- ~8 per order (confirmations, ready, picked up, arriving, delivered; restaurant and courier alerts) → 8 × 10⁷/day
   ≈ 800/s average; in the dinner peak minute, 800 orders/s × 8 ≈ **6.4K/s** (more with retries).
 
 **Payments.**

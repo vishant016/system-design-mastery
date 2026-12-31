@@ -13,17 +13,17 @@
 
 | Quantity | Use this | Notes |
 |---|---|---|
-| 1 day | 86,400 s ≈ **10^5 s** | Rounding up by ~15% is fine for estimates |
-| 1 month | ≈ **2.5 × 10^6 s** | |
-| 1 year | ≈ **3 × 10^7 s** | |
+| 1 day | 86,400 s ≈ **10⁵ s** | Rounding up by ~15% is fine for estimates |
+| 1 month | ≈ **2.5 × 10⁶ s** | |
+| 1 year | ≈ **3 × 10⁷ s** | |
 | 1M requests/day | ≈ **12 RPS** average | 100M/day ≈ 1,200 RPS; 1B/day ≈ 12K RPS |
 | Peak | **2–3× average** | Unless the domain says otherwise (flash sales, live events: 10×+) |
 | Read:write ratio | Ask; social and content apps often 10:1 to 100:1 | Drives cache and replica decisions |
 | Replication factor | **3** | Multiply raw storage by 3 (or ~1.5 with erasure coding) |
-| KB, MB, GB, TB, PB | 10^3, 10^6, 10^9, 10^12, 10^15 bytes | Close enough to powers of two for estimates |
-| 2^10, 2^20, 2^30, 2^40 | ≈ 1 thousand, 1 million, 1 billion, 1 trillion | 2^32 ≈ 4.3 billion; 2^64 ≈ 1.8 × 10^19 |
+| KB, MB, GB, TB, PB | 10³, 10⁶, 10⁹, 10¹², 10¹⁵ bytes | Close enough to powers of two for estimates |
+| 2¹⁰, 2²⁰, 2³⁰, 2⁴⁰ | ≈ 1 thousand, 1 million, 1 billion, 1 trillion | 2³² ≈ 4.3 billion; 2⁶⁴ ≈ 1.8 × 10¹⁹ |
 
-**Formulas.** QPS ≈ daily requests ÷ 10^5 (dividing by the exact 86,400 gives the ~12 RPS per
+**Formulas.** QPS ≈ daily requests ÷ 10⁵ (dividing by the exact 86,400 gives the ~12 RPS per
 million/day above; either is fine as long as you are consistent). Storage/year = writes/day × object size × 365 ×
 replication. Bandwidth = QPS × payload size. Cache size ≈ 20% of the data read per day (the
 80/20 rule). Servers = peak QPS ÷ per-server QPS × headroom (1.5–2×). Little's law:
@@ -237,7 +237,7 @@ See the [Trade-off Cheat Sheet](../interview/tradeoffs-cheatsheet.md) for phrasi
 Compressed photo ~200 KB–2 MB. 1080p video at ~5 Mbit/s ≈ 40 MB per minute. A log line
 ~200–500 bytes. A metric data point ~10–20 bytes after compression (much more before).
 
-**Quick sanity checks.** 1 billion rows × 1 KB = 1 TB. 10K writes/s × 1 KB × 10^5 s/day = 1 TB/day.
+**Quick sanity checks.** 1 billion rows × 1 KB = 1 TB. 10K writes/s × 1 KB × 10⁵ s/day = 1 TB/day.
 100K RPS × 10 KB response = 1 GB/s egress = 8 Gbit/s. A cache for 100M users × 1 KB = 100 GB:
 a few cache nodes. See [Capacity, Performance & Cost](../operations/capacity-cost.md).
 

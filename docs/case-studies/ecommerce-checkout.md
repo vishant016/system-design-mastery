@@ -68,9 +68,9 @@ $$
 At a 95% CDN and cache hit rate, origin services see ~3,000 RPS at peak. Browsing is a caching problem.
 
 **Carts.** ~30M active carts × ~2 KB = **~60 GB**. Cart operations: if 20M users touch their cart ~5
-times a day, that is 10^8 ops/day ≈ **1,000/s average, ~3,000/s peak**. Small for a key-value store.
+times a day, that is 10⁸ ops/day ≈ **1,000/s average, ~3,000/s peak**. Small for a key-value store.
 
-**Inventory rows.** 50M SKUs × ~4 locations on average = 2 × 10^8 rows × ~100 B = **~20 GB**. Fits on
+**Inventory rows.** 50M SKUs × ~4 locations on average = 2 × 10⁸ rows × ~100 B = **~20 GB**. Fits on
 a modest sharded cluster, with room for reservation rows.
 
 **The flash sale.** 2M shoppers clicking "buy" in the first 10 seconds:
@@ -196,7 +196,7 @@ erDiagram
 | Carts | Key lookup by cart id, frequent small writes | Key-value store (DynamoDB, Cassandra, or Redis with persistence) | Single-key access, high availability over strict consistency |
 | Inventory and reservations | Conditional updates, multi-row transactions per SKU | Relational, sharded by SKU | Atomic "check and reserve"; constraints prevent negatives |
 | Orders | Point reads, state transitions, history | Relational, sharded by order id or user id | ACID for state + outbox in one transaction |
-| Hot flash-sale stock | Very high rate atomic decrements | Redis (in-memory) in front of the inventory DB | 10^5 ops/s per shard; atomic scripts |
+| Hot flash-sale stock | Very high rate atomic decrements | Redis (in-memory) in front of the inventory DB | 10⁵ ops/s per shard; atomic scripts |
 
 `CHECK (on_hand >= 0 AND reserved >= 0 AND reserved <= on_hand)` on `INVENTORY` is the last line of
 defense against overselling, regardless of application bugs.
@@ -355,7 +355,7 @@ backs it up. The problem is a single SKU receiving hundreds of thousands of atte
 
 === "3. Redis pre-deduction + async DB"
     Keep the flash-sale stock as integers in Redis, one key per bucket, and decrement with an atomic
-    Lua script. Redis serves ~10^5 such operations per second per shard entirely in memory, so losers
+    Lua script. Redis serves ~10⁵ such operations per second per shard entirely in memory, so losers
     get "sold out" in a millisecond. Only winners are written to the database, asynchronously through a
     queue at a rate the database can absorb. This is the pattern used for the biggest flash sales.
 
@@ -545,7 +545,7 @@ taking the rest of the store down with it:
 | --- | --- | --- | --- |
 | v1 | ~10 orders/s | Monolith with one relational DB: catalog, carts, inventory, orders in one transaction | Read load on the primary; one slow query takes checkout down |
 | v2 | ~100–1,000 orders/s | Services split (catalog, cart, checkout/order, inventory, pricing); CDN and caches for browsing; KV cart store; reservations with TTL; saga with outbox; search via CDC | Hot SKUs during promotions; cross-service consistency bugs; payment timeouts |
-| v3 | Flash sales at 10^5+ attempts/s, multiple markets | Waiting room at the edge; Redis pre-deduction with bucketed DB inventory; isolated flash-sale cell; per-market regional deployments; inventory sharded by SKU with location-aware allocation | Undersell reconciliation, bot pressure, operational rehearsal |
+| v3 | Flash sales at 10⁵+ attempts/s, multiple markets | Waiting room at the edge; Redis pre-deduction with bucketed DB inventory; isolated flash-sale cell; per-market regional deployments; inventory sharded by SKU with location-aware allocation | Undersell reconciliation, bot pressure, operational rehearsal |
 
 The v1 → v2 split changes inventory from "a column updated in the order transaction" to "a reservation
 held by another service". Migrate by introducing the reservation table inside the monolith first, then

@@ -53,8 +53,8 @@ copyright matching (we mention where it plugs in).
 
 ### Playback (the read side)
 
-- Views: 1B DAU × 5 videos/day = 5 × 10^9 views/day → \( 5 \times 10^9 / 10^5 = 50{,}000 \) view starts/s average, ~150K/s at peak.
-- Watch time: 1B × 30 min = 3 × 10^10 minutes/day. Average concurrency = total watch-minutes / minutes per day:
+- Views: 1B DAU × 5 videos/day = 5 × 10⁹ views/day → \( 5 \times 10^9 / 10^5 = 50{,}000 \) view starts/s average, ~150K/s at peak.
+- Watch time: 1B × 30 min = 3 × 10¹⁰ minutes/day. Average concurrency = total watch-minutes / minutes per day:
 
 $$
 \text{concurrent streams} \approx \frac{3 \times 10^{10}}{1440} \approx 2.1 \times 10^{7}
@@ -77,7 +77,7 @@ $$
 - Renditions: an H.264 ladder of 240p/360p/480p/720p/1080p sums to roughly 0.4 + 0.8 + 1.5 + 3 + 5 ≈ 10.7 Mbps; adding a second codec (VP9 or AV1) at ~60% of the bitrate brings the total to ~17 Mbps ≈ 7.7 GB per hour of video → **~5.5 PB/day** of renditions if every video gets every rendition.
 - Total growth ≈ 8.7 PB/day ≈ **3.2 EB/year** at naive full replication of the ladder. This single number justifies most of the storage deep dive: you cannot afford to store every rendition of every video in hot storage with 3× replication.
 - Transcoding compute: assume encoding the full H.264 ladder costs ~5 CPU-hours per hour of 1080p input, and a modern codec such as AV1 costs 5–10× more per rung. H.264 alone: 720K × 5 = 3.6M CPU-hours/day = **150K cores busy around the clock**. Encoding everything in AV1 would multiply that several times — which is why advanced codecs are applied only to videos that earn it (see deep dive 7.2).
-- Upload ingress: 3.2 PB/day / 10^5 s ≈ 32 GB/s ≈ **260 Gbps** average ingress. Large, but more than two orders of magnitude (~240×) below the 63 Tbps of egress.
+- Upload ingress: 3.2 PB/day / 10⁵ s ≈ 32 GB/s ≈ **260 Gbps** average ingress. Large, but more than two orders of magnitude (~240×) below the 63 Tbps of egress.
 
 ### Metadata
 

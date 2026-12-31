@@ -6,7 +6,7 @@ site_description: >-
 site_author: System Design Mastery
 site_url: https://vishant016.github.io/system-design-mastery/
 repo_url: https://github.com/vishant016/system-design-mastery
-repo_name: vishant016/system-design-mastery
+repo_name: system-design-mastery
 edit_uri: edit/main/docs/
 copyright: Built for learning. Content is original study material with links to primary sources.
 
@@ -99,6 +99,7 @@ extra_css:
 
 extra_javascript:
   - javascripts/mathjax.js
+  - javascripts/a11y.js
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
   - javascripts/labs/common.js
   - javascripts/labs/consistent-hashing.js
@@ -135,8 +136,11 @@ nav:
       - start/index.md
       - Learning Roadmap: start/roadmap.md
       - The Design Framework: start/framework.md
+      - "Course Track: 28 Modules": start/course-track.md
   - Foundations:
       - foundations/index.md
+      - System Design Fundamentals: foundations/core-concepts.md
+      - From 1 to 1 Million Users: foundations/scaling-journey.md
       - Latency Numbers: foundations/latency-numbers.md
       - Back-of-the-Envelope Estimation: foundations/estimation.md
       - Availability, SLIs, SLOs & SLAs: foundations/availability-slos.md
@@ -190,6 +194,7 @@ nav:
       - case-studies/index.md
       - Classics:
           - URL Shortener: case-studies/url-shortener.md
+          - Pastebin: case-studies/pastebin.md
           - Distributed Rate Limiter: case-studies/rate-limiter.md
           - Key-Value Store: case-studies/key-value-store.md
           - Unique ID Generator: case-studies/unique-id-generator.md
@@ -224,6 +229,8 @@ nav:
       - Infrastructure:
           - Distributed Message Queue: case-studies/distributed-message-queue.md
           - Distributed Cache: case-studies/distributed-cache.md
+          - Distributed Counter: case-studies/distributed-counter.md
+          - Distributed Lock Service: case-studies/lock-service.md
           - Object Store (S3-like): case-studies/object-store.md
           - Distributed Job Scheduler: case-studies/job-scheduler.md
           - Feature Flags & Config Service: case-studies/feature-flags.md
