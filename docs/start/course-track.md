@@ -70,7 +70,7 @@ flowchart LR
 | 21 | [Design Instagram](#module-21-design-instagram) | 11 | Photo sharing, news feed | Timed design |
 | 22 | [Design WhatsApp](#module-22-design-whatsapp) | 11 | Chat system | Timed design |
 | 23 | [Design Uber](#module-23-design-uber) | 12 | Ride hailing, geospatial | Geohash lab + timed design |
-| 24 | [Design Discord](#module-24-design-discord) | 12 | Chat system, Discord | Timed design |
+| 24 | [Design Discord](#module-24-design-discord) | 12 | Community chat, Discord | Timed design |
 | 25 | [Design Zoom](#module-25-design-zoom) | 13 | Video conferencing | Timed design |
 | 26 | [Interview framework](#module-26-interview-framework) | 13 | Framework, playbook | Mock transcript |
 | 27 | [Interview deep dive](#module-27-interview-deep-dive) | 14 | Playbook, trade-offs | Scored debrief |
@@ -273,7 +273,7 @@ becoming an outage and knows the named cache failure modes and their fixes.
 | Topic | Where it is covered |
 |---|---|
 | Design a rate limiter | [Distributed Rate Limiter](../case-studies/rate-limiter.md); [The algorithms](../building-blocks/rate-limiting.md#the-algorithms); [Distributed rate limiting](../building-blocks/rate-limiting.md#distributed-rate-limiting) |
-| Design a CDN | [How a CDN routes and caches](../building-blocks/cdn.md#how-a-cdn-routes-and-caches); [Pull vs push](../building-blocks/cdn.md#pull-vs-push); [Multi-CDN](../building-blocks/cdn.md#multi-cdn); [Cloudflare](../real-world/cloudflare.md) |
+| Design a CDN | [Case study: Design a CDN](../case-studies/cdn.md); [How a CDN routes and caches](../building-blocks/cdn.md#how-a-cdn-routes-and-caches); [Pull vs push](../building-blocks/cdn.md#pull-vs-push); [Multi-CDN](../building-blocks/cdn.md#multi-cdn); [Cloudflare](../real-world/cloudflare.md) |
 | Handling traffic spikes | [Load shedding and admission control](../patterns/resilience.md#load-shedding-and-admission-control); [Rate limiting vs load shedding](../building-blocks/rate-limiting.md#rate-limiting-versus-load-shedding-and-adaptive-concurrency); [Flash-sale isolation](../case-studies/ecommerce-checkout.md#76-flash-sale-isolation) |
 | Redis as a distributed cache | [Redis as a distributed cache](../building-blocks/caching.md#redis-as-a-distributed-cache); [Redis vs Memcached](../building-blocks/caching.md#redis-vs-memcached); [Distributed Cache](../case-studies/distributed-cache.md) |
 | Cache stampede and cache penetration | [Cache failure modes](../building-blocks/caching.md#cache-failure-modes); [Cache penetration](../building-blocks/caching.md#cache-penetration); [Cache breakdown (hot-key expiry)](../building-blocks/caching.md#cache-breakdown-hot-key-expiry); [Cache avalanche](../building-blocks/caching.md#cache-avalanche) |
@@ -947,13 +947,13 @@ how a hot channel becomes a hot partition.
 
 | Topic | Where it is covered |
 |---|---|
-| Persistent connections | [C10K to C10M](../foundations/networking.md#c10k-to-c10m); [NAT and long-lived connections](../foundations/networking.md#nat-and-long-lived-connections); [Discord: real-time guilds as Elixir processes](../real-world/discord.md#real-time-guilds-as-elixir-processes) |
-| Chat infrastructure | [Chat system: high-level design](../case-studies/chat-system.md#6-high-level-design) |
-| Message storage | [Discord: the message data model](../real-world/discord.md#the-message-data-model); [The migration to ScyllaDB](../real-world/discord.md#the-migration-to-scylladb); [Cassandra paper: Discord](../papers/cassandra.md#discord-from-cassandra-to-scylladb) |
-| Fan-out | [Group fan-out and its limits](../case-studies/chat-system.md#74-group-fan-out-and-its-limits); [Live comments for a million-viewer room](../case-studies/live-streaming.md#73-live-comments-and-reactions-for-a-million-viewer-room) |
-| Presence and notifications | [Presence at scale](../case-studies/chat-system.md#75-presence-at-scale); [Push notifications for offline users](../case-studies/chat-system.md#78-push-notifications-for-offline-users); [Notification System](../case-studies/notification-system.md) |
+| Persistent connections | [Community chat: the gateway](../case-studies/community-chat.md#71-the-gateway-sessions-heartbeats-resume-and-compression); [C10K to C10M](../foundations/networking.md#c10k-to-c10m); [NAT and long-lived connections](../foundations/networking.md#nat-and-long-lived-connections); [Discord: real-time guilds as Elixir processes](../real-world/discord.md#real-time-guilds-as-elixir-processes) |
+| Chat infrastructure | [Case study: Community Chat (Discord-like)](../case-studies/community-chat.md); [Chat system: high-level design](../case-studies/chat-system.md#6-high-level-design) |
+| Message storage | [Community chat: message storage and hot partitions](../case-studies/community-chat.md#73-message-storage-hot-partitions-and-data-services); [Discord: the message data model](../real-world/discord.md#the-message-data-model); [The migration to ScyllaDB](../real-world/discord.md#the-migration-to-scylladb); [Cassandra paper: Discord](../papers/cassandra.md#discord-from-cassandra-to-scylladb) |
+| Fan-out | [Guild as actor: fan-out through relays](../case-studies/community-chat.md#72-guild-as-actor-one-owner-per-server-fan-out-through-relays); [Group fan-out and its limits](../case-studies/chat-system.md#74-group-fan-out-and-its-limits); [Live comments for a million-viewer room](../case-studies/live-streaming.md#73-live-comments-and-reactions-for-a-million-viewer-room) |
+| Presence and notifications | [Presence at guild scale](../case-studies/community-chat.md#77-presence-at-guild-scale); [Presence at scale](../case-studies/chat-system.md#75-presence-at-scale); [Push notifications for offline users](../case-studies/chat-system.md#78-push-notifications-for-offline-users); [Notification System](../case-studies/notification-system.md) |
 
-**Do this.** Before reading the [Discord](../real-world/discord.md) page, design message storage
+**Do this.** Before reading the [community chat case study](../case-studies/community-chat.md) and the [Discord](../real-world/discord.md) page, design message storage
 for channels with up to 1M members on paper: partition key, read path for "latest 50 messages",
 and what happens when one channel goes viral.
 

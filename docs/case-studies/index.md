@@ -1,7 +1,7 @@
 # Case Studies
 
 !!! abstract "In one minute"
-    Fifty-two end-to-end designs, each written as the answer a strong senior candidate would give in
+    Fifty-four end-to-end designs, each written as the answer a strong senior candidate would give in
     a 45-minute interview, plus the layer a principal architect adds on top: migration paths, cost,
     blast radius, and the decisions that are expensive to reverse. Every case study follows the same
     eleven-step skeleton, so after a few you will be able to run the skeleton on a problem you have
@@ -86,6 +86,7 @@ bank.
 | [Notification system](notification-system.md) | Medium | Multi-channel fan-out, preferences, idempotency, provider failover, scheduling | Consumer apps, marketplaces, fintech |
 | [News feed](news-feed.md) | Medium | Fan-out on write vs read, celebrity problem, ranking pipeline, cursor pagination | Social and content platforms; very common at large consumer tech companies |
 | [Chat system](chat-system.md) | Hard | WebSocket gateways, session registry, per-conversation ordering, presence, E2EE | Messaging, collaboration and social companies |
+| [Community chat (Discord-like)](community-chat.md) | Hard | Guild-as-actor fan-out, passive sessions, read-state pointers, role-bitset permissions, lazy member lists, gateway resume | Community and collaboration platforms; large-audience real-time fan-out with permission-filtered delivery |
 | [Video streaming platform](video-streaming.md) | Hard | Upload pipeline, transcoding DAG, adaptive bitrate, CDN strategy | Media and streaming companies, large consumer platforms |
 | [File sync and storage](file-sync.md) | Hard | Chunking, content-addressed dedup, metadata vs blob split, sync conflicts | Productivity and cloud storage companies |
 | [Search autocomplete](typeahead.md) | Medium | Tries, top-K precomputation, latency budget, freshness vs cost | Search, e-commerce and consumer apps |
@@ -108,6 +109,7 @@ bank.
 | [Stock exchange](stock-exchange.md) | Hard | Order book, price-time priority, single-threaded deterministic matching, sequencer and journal, hot standby, market data fan-out | Trading firms, exchanges and fintech; also infra teams that value low-latency design |
 | [Fraud detection](fraud-detection.md) | Hard | Scoring inside a 100 ms authorization budget, velocity counters, feature store and skew, rules plus ML, cost-based thresholds, label delay and selection bias, fail-open fallback | Payments, fintech, marketplaces and e-commerce companies |
 | [Distributed message queue](distributed-message-queue.md) | Hard | Partitioned log, replication and ISR, consumer groups, delivery semantics | Infrastructure and cloud companies |
+| [CDN](cdn.md) | Hard | Anycast vs GeoDNS, PoP tiers and origin shield, consistent hashing inside a PoP, request coalescing, hit ratio math, second-hit admission, global purge, TLS at scale, staged config rollout | Any design serving static or video content worldwide; edge, DDoS and control-plane blast-radius questions |
 | [Distributed cache](distributed-cache.md) | Medium | Sharding, replication, eviction, hot keys, cache stampede | Almost everywhere; common for backend and infra roles |
 | [Distributed counter](distributed-counter.md) | Hard | Row-lock contention math, sharded and salted counters, write-behind buffering, 1M/s hot key, idempotent increments, Kafka + Flink two-stage aggregation, G/PN-Counter CRDTs, HyperLogLog | Social, video and ads platforms; any large consumer product |
 | [Distributed lock service](lock-service.md) | Hard | Raft core, sessions and leases, fencing tokens, Redlock debate, herd-free lock queue, watches, client jeopardy/grace period, multi-region cells, why idempotency keys beat locks for payments | Infrastructure, cloud and platform teams; senior and staff rounds |
@@ -212,6 +214,14 @@ bank.
     WebSocket gateways, per-conversation ordering, multi-device delivery, presence and E2EE.
 
     [:octicons-arrow-right-24: Read](chat-system.md)
+
+-   :material-forum-outline:{ .lg .middle } **Community Chat (Discord-like)**
+
+    ---
+
+    Million-member servers: escaping quadratic fan-out, read state per user per channel, permission checks on every delivery, a 15M-connection gateway.
+
+    [:octicons-arrow-right-24: Read](community-chat.md)
 
 </div>
 
@@ -412,6 +422,14 @@ bank.
     A Kafka-like partitioned log: replication, consumer groups and delivery semantics.
 
     [:octicons-arrow-right-24: Read](distributed-message-queue.md)
+
+-   :material-earth:{ .lg .middle } **CDN (Content Delivery Network)**
+
+    ---
+
+    Design the CDN itself: anycast and PoP tiers, one cache per PoP, origin shielding, global purge, and config pushes that can't take the Internet down.
+
+    [:octicons-arrow-right-24: Read](cdn.md)
 
 -   :material-memory:{ .lg .middle } **Distributed Cache**
 
