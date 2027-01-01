@@ -255,6 +255,9 @@ Defense in depth
 Definition level
 :   In the Dremel (and Parquet) encoding of nested data, the number of optional or repeated fields in a value's path that are actually present. It records where a NULL or missing field occurs, so nested records can be stored as flat columns. See [Dremel](../papers/dremel.md).
 
+Delay queue
+:   A queue that holds each message until a due time before delivering it, used for retries with backoff, timeouts and reminders. Built from broker timers, per-delay wait queues, sorted sets, or a table indexed by due time. See [Messaging](../building-blocks/messaging.md#retry-queues-and-delayed-delivery).
+
 Delta sync
 :   Transferring only the changed parts of a file (often fixed-size or content-defined chunks) instead of the whole file. See [File Sync & Storage](../case-studies/file-sync.md).
 
@@ -263,6 +266,9 @@ Denormalization
 
 Deterministic replay
 :   Rebuilding a process's state by re-running its code against a recorded log of inputs and results. It works only if the code makes the same calls in the same order every time, so wall clocks, randomness and direct I/O must go through recorded APIs. Durable-execution engines recover workflows this way. See [Workflow Orchestration Engine](../case-studies/workflow-engine.md) and [Stock Exchange](../case-studies/stock-exchange.md).
+
+Directory-based partitioning
+:   Placing data by an explicit stored map (key, tenant or bucket → shard) instead of a formula, so individual tenants can be moved, pinned or kept in a region. Routers cache the map, and shards reject requests for data they no longer own. See [Partitioning](../building-blocks/partitioning.md#directory-based-lookup-partitioning).
 
 Dirty read
 :   Reading data written by a transaction that has not yet committed (and may roll back). Prevented by read committed and stronger isolation levels. See [Relational Databases](../building-blocks/databases-relational.md).
@@ -846,6 +852,9 @@ Reranker
 
 REST
 :   An API style built on resources identified by URLs and manipulated with standard HTTP methods; cacheable and widely understood. See [API Design](../foundations/api-design.md).
+
+Retry topic
+:   In Kafka, a topic with one fixed delay (for example `orders.retry.10m`) where failed messages wait before another attempt, so they do not block the main partition. A chain of them ends in a dead letter queue. See [Messaging](../building-blocks/messaging.md#retry-queues-and-delayed-delivery).
 
 Retry budget
 :   A cap on retries as a fraction of total requests (for example 10%) so retries cannot multiply load during an outage. See [Resilience Patterns](../patterns/resilience.md).

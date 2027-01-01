@@ -1,7 +1,7 @@
 # Flashcards
 
 !!! abstract "In one minute"
-    Over 380 cards cover the facts, mechanisms and numbers a principal engineer recalls instantly in a design
+    Over 390 cards cover the facts, mechanisms and numbers a principal engineer recalls instantly in a design
     review: foundations, building blocks, databases, distributed systems, patterns, operations, security, case study
     insights and numbers to know. The deck uses the **Leitner system**: cards you know move to boxes you review less
     often, and cards you miss go back to box 1. Ten minutes a day beats a weekend of cramming. Progress is saved in

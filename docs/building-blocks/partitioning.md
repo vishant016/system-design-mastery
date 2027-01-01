@@ -177,6 +177,97 @@ deliberately trades a little extra disruption for near-perfect balance and const
 | Jump hash | O(ln N) | None | Perfect | ~1/N | **No**, end only | Sharded storage with numbered buckets |
 | Maglev | O(1) table lookup | Table of size M | Near-perfect | Small, slightly above 1/N | Yes | L4 load balancers |
 
+### Directory-based (lookup) partitioning
+
+Every scheme above **computes** the location from the key: a range boundary, a hash, a ring
+position. **Directory-based partitioning looks it up**: an explicit, stored map says where each
+key or group of keys lives. Because the map is data rather than a function, you can put any key
+on any shard and move one key without touching the others.
+
+```mermaid
+flowchart LR
+    C["Request<br/>tenant_id = 42"] --> R["Router<br/>cached directory"]
+    R -->|"42 → shard B, v7"| SB["Shard B"]
+    R -.->|"other tenants"| SA["Shard A"]
+    R -.->|"EU tenants"| SE["Shard EU-1"]
+    DIR[("Directory<br/>tenant → shard, version<br/>consensus-backed store")] -.->|"watch or refresh"| R
+```
+
+**Granularity is the key design choice.**
+
+| Maps | Directory size | Strength | Weakness |
+|---|---|---|---|
+| **Every key** (`user_id → shard`) | As large as the dataset | Total freedom | The directory is now a huge, hot, global index: every read pays for it |
+| **Entity group** (`tenant_id`, `shop_id`, `workspace_id` → shard) | One entry per tenant: 10M tenants × ~50 bytes ≈ 500 MB | Move, pin or isolate individual tenants; data residency | Still large; needs a placement policy for new tenants |
+| **Logical bucket** (`hash(key) mod 4,096 → bucket`, bucket → shard) | 4,096 entries, a few kilobytes | Tiny, cached everywhere; rebalancing moves whole buckets | Cannot place a single tenant on its own |
+
+Production systems usually combine the last two: hash keys into a fixed set of buckets for the
+common case, plus an **override table** that pins specific large tenants to dedicated shards. The
+router checks the override first, then the bucket map. Notice that some schemes you already know
+are directories at bucket granularity: Redis Cluster's 16,384-slot → node map, Kafka's
+partition → broker assignment, and the "logical shards → physical hosts" layer at Notion and
+Figma. Range partitioning in Bigtable, HBase and MongoDB is a directory of *ranges*: the
+boundaries and owners live in a metadata table (`METADATA` tablets, `hbase:meta`, MongoDB config
+servers) rather than in a formula.
+
+**Why choose a directory:**
+
+- **Isolate the whale.** The tenant that is 30% of load gets its own shard, without resharding
+  everyone else.
+- **Data residency.** EU tenants go to EU shards by rule at creation time.
+- **Tiers and hardware.** Premium tenants on dedicated or larger shards; shards need not be equal.
+- **Gradual migrations.** Moving from an old database to a new one becomes "flip one tenant's
+  entry at a time", with per-tenant rollback (cheap only while changes are still replicated back
+  to the old store).
+
+**What it costs:**
+
+- **A lookup on every request.** Routers and clients cache the map; a cache hit is a memory read.
+- **A critical dependency.** If the directory is the only way to find data, its outage is a total
+  outage. Design for **static stability**: routers keep serving from their cached copy while the
+  directory is down, so only tenant moves and new-tenant placement stop. Store the source of truth
+  in a consensus-backed store (etcd, ZooKeeper, Spanner) or a small replicated SQL database, never
+  in one of the shards it describes.
+- **Stale caches.** A router with an old entry sends a write to a shard that no longer owns the
+  tenant. Every entry carries a **version**, and every shard knows which tenants it owns at which
+  version. A shard rejects requests for tenants it does not own with "wrong shard, current version
+  v8" (MongoDB's `StaleConfig` error; Redis Cluster's `MOVED` reply, which names the new owner
+  instead of a version), and the router refreshes and retries. The shard's check is what makes
+  staleness safe; the cache's TTL only makes it rare.
+- **A placement policy.** Someone must decide where each new tenant goes: least-loaded shard,
+  the region required by residency rules, or the tier the customer pays for.
+
+**Moving one tenant with a few seconds of write pause:**
+
+1. **Copy** a snapshot of the tenant's rows from shard A to shard B.
+2. **Tail changes**: stream A's binlog or CDC events for that tenant into B until B is seconds behind.
+3. **Fence**: mark the tenant read-only and bump its version, in the directory *and on A
+   itself*, then wait for writes already in flight on A to commit or abort. A now rejects the
+   tenant's writes, so no new change can start there. The check must be part of each write (in
+   its transaction, or behind a lock), or a write that passed the check just before the fence
+   could still commit after it.
+4. **Drain and verify**: apply A's remaining changes, up to its log position after the fence,
+   until B has everything, then compare row counts or checksums.
+5. **Flip**: record on B that it owns the tenant at the new version, update the directory entry
+   to shard B with compare-and-set on the version, and clear read-only.
+6. **Clean up**: A keeps rejecting the tenant, reads as well as writes; delete the old copy after
+   a grace period.
+
+Writes for that one tenant pause for steps 3 to 5, usually seconds. Reads can continue from A
+until the flip, because A is read-only and up to date; after it, A must reject reads too, or a
+router with a stale entry could read data that B has since changed. Every other tenant is
+unaffected. Shopify moves shops between its database "pods" this way with its open-source tool
+Ghostferry; its fence is an application-level write lock on the shop, held while the last binlog
+events are applied and the routing table is updated. Step 3 is the one people skip and regret:
+without fencing, a write that reaches A after the final catch-up (a slow request, or a router
+with a stale entry) is silently lost.
+
+An alternative to a directory is to **encode the location in the ID**: Pinterest's 64-bit IDs
+carry the shard number, so any service can route without a lookup. The cost is that an object
+can never move to another *logical* shard without changing its ID; Pinterest keeps flexibility
+by mapping its many logical shards to fewer physical hosts in configuration, which is itself a
+small directory.
+
 ### Hot partitions and the celebrity problem
 
 Hashing balances **keys**, not **load**. If one key gets 30% of the traffic (a celebrity's
@@ -397,6 +488,7 @@ unique" while partitioning users by `user_id` needs either a separate table part
 | Decision | Option A | Option B | Choose A when | Choose B when |
 |---|---|---|---|---|
 | Scheme | Range | Hash | Range scans on the key dominate; keys are not sequential, or you can prefix them | Point lookups dominate; keys are sequential or skewed |
+| Placement | Computed (hash or range function) | Directory (stored lookup) | Keys are uniform and small; nothing needs to live in a particular place | You must move, pin or isolate individual tenants, or meet data-residency rules |
 | Partition count | Fixed, many (e.g. 1,024) | Dynamic splitting | Data growth is predictable; simple ops wanted | Growth is unpredictable or skewed; range-partitioned |
 | Routing | Partition-aware client | Proxy tier | Few languages, latency-critical, you control clients | Many clients and languages; want central control |
 | Secondary index | Local | Global | Writes heavy, index queries rare or include the partition key | Index lookups frequent and latency-critical |
@@ -437,6 +529,14 @@ unique" while partitioning users by `user_id` needs either a separate table part
 - **Uneven shard sizes over time.** Tenants grow at different rates. Plan for moving individual
   tenants between shards (a directory-based mapping, tenant → shard, makes this easy) rather than
   relying only on hash ranges.
+- **The directory as a single point of failure.** Routers that must call the directory on every
+  request go down with it. Cache the whole map (or the hot part of it) in every router, serve
+  from the cache when the directory is unreachable, and keep the directory off the shards it
+  describes.
+- **Moving a tenant without a fence.** A write lands on the old shard after the final catch-up
+  and vanishes when traffic flips. Make the old shard itself reject the tenant's writes
+  (read-only plus a version bump, checked inside each write) before the final catch-up, and its
+  reads after the flip.
 
 ## In the real world
 
@@ -456,6 +556,15 @@ unique" while partitioning users by `user_id` needs either a separate table part
   proxy that routes by key:
   [Figma engineering](https://www.figma.com/blog/how-figmas-databases-team-lived-to-tell-the-scale/);
   see [Figma](../real-world/figma.md).
+- **Shopify** runs each shop on one of many database "pods" and rebalances by moving individual
+  shops between pods with Ghostferry:
+  [Shard balancing: moving shops with zero downtime](https://shopify.engineering/mysql-database-shard-balancing-terabyte-scale).
+- **Vitess** routes by *vindexes*; a lookup vindex is a directory table from a column value to a
+  keyspace ID, used when the shard cannot be computed from the key:
+  [Vitess vindexes](https://vitess.io/docs/reference/features/vindexes/).
+- **Pinterest** puts the shard ID inside every object ID and maps its logical shards to MySQL
+  hosts in configuration:
+  [Sharding Pinterest](https://medium.com/pinterest-engineering/sharding-pinterest-how-we-scaled-our-mysql-fleet-3f341e96ca6f).
 - **Vimeo** put consistent hashing with bounded loads into HAProxy:
   [Google Research blog](https://research.google/blog/consistent-hashing-with-bounded-loads/).
 
@@ -496,6 +605,7 @@ answers:
 Sample questions:
 
 1. Design the sharding scheme for a multi-tenant SaaS database where one tenant is 30% of the load.
+   (A directory with a pinned shard for that tenant is the usual answer; explain how you move it.)
 2. Explain consistent hashing. Why do we need virtual nodes, and how many?
 3. How would you reshard a live 64-shard MySQL fleet to 256 shards with no downtime?
 4. A query needs "all orders with status = FAILED in the last hour" but orders are sharded by
@@ -539,6 +649,26 @@ Related case studies: [Key-Value Store](../case-studies/key-value-store.md),
     newer live write and silently lose data. "Upsert if newer" makes them converge regardless
     of order, and makes retries safe.
 
+??? question "When would you choose directory-based partitioning over hashing by tenant ID?"
+    When individual tenants must be placed deliberately: one tenant is a large fraction of the
+    load and needs its own shard, EU tenants must stay on EU shards, premium tenants get dedicated
+    hardware, or you are migrating tenants one at a time between databases. Pure hashing cannot
+    move one tenant without moving a whole range of others. If tenants are many, small and similar,
+    hashing (or hashing into buckets) is simpler and has no directory to run.
+
+??? question "The directory service is down for 10 minutes. What should still work?"
+    Reads and writes for every existing tenant, served by routers from their cached copy of the
+    directory; the shards still check ownership by version, so a stale cache cannot cause a wrong
+    write. What stops is anything that changes the map: creating tenants (no placement) and moving
+    them. If routers query the directory per request instead of caching it, the whole product is
+    down, which is why the cache is part of the design rather than an optimization.
+
+??? question "A router has a stale entry and sends tenant 42's write to shard A, which gave the tenant to shard B a minute ago. What prevents data loss?"
+    Shard A's own ownership check. After the move, A's record says it no longer owns tenant 42
+    (or owns it only at an older version), so it rejects the write with "wrong shard, current
+    version v8". The router refreshes its entry and retries on B. The rejection must come from the
+    shard, because the router cannot know its cache is stale.
+
 ??? question "A celebrity's follower-count key receives 50K increments/s, and a partition handles 1K writes/s. Design a fix."
     Salt the counter across at least 50 sub-keys, say 64 for headroom. Each increment goes to a
     random sub-key, and reads sum all 64, cached for a second or two since exact real-time counts
@@ -554,4 +684,7 @@ Related case studies: [Key-Value Store](../case-studies/key-value-store.md),
 - [Rendezvous hashing — overview](https://en.wikipedia.org/wiki/Rendezvous_hashing)
 - [Herding elephants: lessons learned from sharding Postgres at Notion](https://www.notion.com/blog/sharding-postgres-at-notion)
 - [How Figma's databases team lived to tell the scale](https://www.figma.com/blog/how-figmas-databases-team-lived-to-tell-the-scale/)
+- [Shard balancing at Shopify: moving shops with zero downtime](https://shopify.engineering/mysql-database-shard-balancing-terabyte-scale)
+- [Vitess vindexes](https://vitess.io/docs/reference/features/vindexes/)
+- [Bigtable: A Distributed Storage System for Structured Data, OSDI 2006](https://research.google/pubs/bigtable-a-distributed-storage-system-for-structured-data/) (section 5.1, tablet location hierarchy)
 - [DynamoDB burst and adaptive capacity](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/burst-adaptive-capacity.html)

@@ -188,6 +188,124 @@ Good DLQ hygiene:
 - In an ordered stream, decide explicitly: skip the poison message (and break order for that key)
   or halt the partition (and break availability). Payments usually halt; analytics usually skips.
 
+### Retry queues and delayed delivery
+
+The DLQ is the last stop. Between the first failure and the DLQ sits the **retry path**, and how
+you build it decides whether one failing message delays everyone else. There are three ways to
+retry.
+
+**1. Retry in place.** The consumer catches the error, sleeps, and calls the handler again. This is
+fine for short blips (a few attempts within a second or two). Beyond that it is harmful. In a log,
+everything behind the message on that partition waits (head-of-line blocking), and a long sleep
+pushes the consumer past `max.poll.interval.ms`, so it is evicted and the group rebalances. In a
+queue, it ties up a worker slot doing nothing.
+
+**2. Redeliver later (queue-native).** Give the message back to the broker with a delay, freeing
+the worker at once.
+
+- **SQS:** do not delete the message; call `ChangeMessageVisibility` with the backoff delay, and it
+  reappears when the delay ends. `ApproximateReceiveCount` tells you the attempt number, and
+  `maxReceiveCount` on the redrive policy sends it to the DLQ in the end.
+- **Google Pub/Sub:** set a retry policy with exponential backoff (minimum and maximum backoff,
+  defaults 10 s and 600 s) and a dead-letter topic with `maxDeliveryAttempts` (5 to 100).
+- **RabbitMQ:** the portable pattern is to reject the message into a "wait" queue that has a TTL
+  and a dead-letter exchange pointing back at the work queue; when the TTL expires the message
+  returns for another attempt. Use **one wait queue per delay** (`wait.5s`, `wait.1m`,
+  `wait.10m`), because expired messages are only dead-lettered when they reach the head of the
+  queue (in both classic and quorum queues). If you mix delays in one queue, a 5-second message
+  waits behind a 10-minute one. Recent versions make this simpler: quorum queues in RabbitMQ 4.3+
+  can delay the redelivery of rejected messages with a linear back-off ("delayed retry"), and
+  4.4 adds a per-message delivery time (`x-opt-delivery-time`).
+
+**3. Retry topics (log-native).** Kafka has no per-message delay, so the standard pattern,
+popularized by Uber's engineering blog and built into Spring Kafka as "non-blocking retries", is
+a chain of topics with fixed delays:
+
+```mermaid
+flowchart LR
+    M["orders<br/>main topic"] --> C0["Main consumer"]
+    C0 -->|"transient failure"| R1["orders.retry.1m"]
+    C0 -->|"permanent failure"| D["orders.dlq"]
+    R1 --> C1["Retry consumer 1m"]
+    C1 -->|"fails again"| R2["orders.retry.10m"]
+    R2 --> C2["Retry consumer 10m"]
+    C2 -->|"fails again"| R3["orders.retry.1h"]
+    R3 --> C3["Retry consumer 1h"]
+    C3 -->|"attempts used up"| D
+    D -.->|"redrive after the fix"| M
+```
+
+Each failed message is republished with headers: `attempt`, `not_before` (the time it may run
+again), the original topic, partition and offset, the first failure time and the last error. The
+retry consumer runs the *same handler* as the main consumer. The trick that makes this cheap is
+that **every message in one retry topic has the same delay**, so the topic is already in due-time
+order. If the message at the head is not due yet, nothing behind it is due either, so the consumer
+pauses that partition (`consumer.pause()`) until `not_before`, without polling message by message.
+A single topic with *mixed* delays loses this property; that is why there is one topic per tier.
+
+**Backoff schedule.** Before retry \(n\) (counting from 0), wait
+\( d_n = \min(\text{cap},\ \text{base} \times 2^n) \), then apply **full jitter**: pick the actual
+delay uniformly between 0 and \(d_n\), so a thousand messages that failed together do not retry
+together. With base 1 s and cap 15 minutes, ten retries wait at most
+1 + 2 + … + 512 = 1,023 s in total, about 17 minutes (about half that on average with full
+jitter). In a retry-topic chain the tier delay is fixed, so add jitter as a small spread instead
+(say up to 10% of the tier delay): the topic is then only roughly in due-time order, and a
+message stuck behind a later-due head is late by at most that spread. See
+[Retries with exponential backoff and jitter](../patterns/resilience.md#retries-with-exponential-backoff-and-jitter).
+
+**Message failure versus dependency failure.** This distinction is what separates a retry path
+that helps from one that makes an outage worse.
+
+- A **message-specific** failure (this order references a product that is still replicating, this
+  one payload hits a bug) should be retried or dead-lettered *individually* while the rest flow.
+- A **dependency-wide** failure (the payment provider is down, so *every* message fails) should not
+  go through the retry tiers at all. If the retry schedule gives up after at most 17 minutes and
+  the outage lasts 30, every message that arrived in the first 13 minutes (and, with jitter, many
+  later ones) ends up in the DLQ, and someone must redrive all of them by hand. Instead, open a
+  **circuit breaker** and **stop consuming**: pause the partitions and let lag build. The log is
+  the buffer; that is what it is for. Resume when the breaker half-opens and probe messages
+  succeed.
+
+A simple rule tells the two apart: if the failure rate across *all* messages jumps, it is the
+dependency; if a few messages fail while others succeed, it is the messages. Each retry is also
+another call to the struggling dependency, so cap retries with a
+[retry budget](../patterns/resilience.md#retry-amplification-and-retry-budgets).
+
+**Ordering.** Sending a message for key K to a retry topic lets later messages for K overtake it.
+That is harmless for independent events (send this email) and corrupting for state changes
+(`OrderCancelled` applied before `OrderPlaced`). If order matters, **park the key**: record that K
+has a message in retry, and divert every later message for K to a per-key holding area instead
+of processing it. When the head message finally succeeds or is dead-lettered, replay the held
+messages in order. This is the "halt only the affected key" middle ground from the section above.
+
+**Delay queues in general.** Retries are one use of delayed delivery. Others are "cancel this
+unpaid order in 30 minutes", "send a reminder in 3 days" and "expire this hold at 14:05". The
+usual implementations:
+
+| Mechanism | How it works | Delay range | Notes |
+|---|---|---|---|
+| SQS message timer or `DelaySeconds` | Message is invisible until its delay passes | Up to 15 minutes | Per-message timers are not supported on FIFO queues (queue-level delay only) |
+| SQS visibility timeout | Redeliver a received message later | Up to 12 hours | Retries of received messages only |
+| RabbitMQ TTL + dead-letter exchange | Wait queue per delay tier, dead-letters back to the work queue | Any, but fixed tiers | Works on any version. The old delayed-message exchange plugin is archived and unmaintained, keeps one copy of each delayed message, and was never suited to large volumes |
+| RabbitMQ quorum queue delays | `x-opt-delivery-time` per message (4.4+); delayed retry of rejected messages with linear back-off (4.3+) | Any | Replicated like any quorum-queue message; delayed messages count toward the queue length limit |
+| Pulsar delayed delivery | `deliverAfter` / `deliverAt` per message | Long delays supported | Shared and Key_Shared subscriptions only (others deliver at once); the broker keeps a time index of delayed messages |
+| RocketMQ | 18 fixed delay levels in 4.x; arbitrary timer messages in 5.x | 1 s to 2 h in 4.x | Fixed levels behave like retry tiers |
+| Redis sorted set | `ZADD delayed <due_ms> <id>`; a poller atomically moves due entries (`ZRANGEBYSCORE … LIMIT`, then `ZREM`, in a Lua script) to a ready list | Any | Sidekiq's `schedule` and `retry` sets work this way; durability is only as good as Redis persistence |
+| Database table | `due_at` indexed; workers claim with `SELECT … WHERE due_at <= now() ORDER BY due_at LIMIT 100 FOR UPDATE SKIP LOCKED` | Any | Transactional with business data; thousands per second per database |
+| Time-bucketed store | Rows partitioned by due minute; pollers lease the current bucket | Any, billions of items | The design in the [job scheduler](../case-studies/job-scheduler.md) case study |
+| Timing wheel | In-memory ring of time buckets, near-O(1) insert and delete; a hierarchy of wheels covers long delays | Any | Kafka's request purgatory (hierarchical wheels), Netty's `HashedWheelTimer` (a single wheel); needs a durable store behind it |
+
+Whatever the mechanism, delivery is **at-least-once, and it should never be early but can be
+late**: the poll interval and the backlog add lateness, and clock skew between pollers can even
+fire a timer early, so compare due times against one clock source. Specify precision in the
+contract ("within 1 s at p99") and size pollers for the worst minute, such as midnight, when
+many timers share the same due time.
+
+**Redrive.** When the bug behind a DLQ backlog is fixed, move messages back *through the normal
+path* (SQS has a built-in redrive to the source queue). Throttle the redrive so it does not
+become a load spike, keep the original message ID so consumers deduplicate, and redrive a sample
+first to prove the fix.
+
 ### Backpressure and consumer lag
 
 **Consumer lag** is the distance between the newest message and the consumer's position. In
@@ -396,6 +514,9 @@ re-replication traffic after a failure lands on the survivors at the worst possi
 | SQS retention | 4 days default, up to 14 days |
 | SQS FIFO deduplication window | 5 minutes |
 | Pub/Sub ack deadline | 10 s default, up to 600 s |
+| SQS `DelaySeconds` / message timer | Up to 15 minutes |
+| Pub/Sub retry backoff | 10 s minimum and 600 s maximum by default; 5 to 100 delivery attempts before dead-lettering |
+| Backoff base 1 s, cap 15 min | Ten retries wait at most 1,023 s (~17 min) in total |
 | Replication factor for durable topics | 3, with `min.insync.replicas=2` |
 | Typical compression ratio for JSON events | 3-5x |
 
@@ -417,6 +538,14 @@ re-replication traffic after a failure lands on the survivors at the worst possi
 - **Schema drift.** A producer adds a required field and breaks every consumer. Use a schema
   registry with compatibility rules (backward-compatible changes only).
 - **Unbounded retry loops** with no backoff amplify an outage in the dependency the consumer calls.
+- **Retry tiers used for an outage.** The dependency is down and every message walks through the
+  retry topics, multiplying calls to it and finishing only when the longest tier fires. If the
+  outage outlasts the schedule, everything lands in the DLQ and recovery becomes a manual redrive
+  of millions of messages. Detect dependency-wide failure and pause consumption instead.
+- **Mixed delays in one wait queue.** In RabbitMQ (and any FIFO wait queue), a short-delay message
+  waits behind a long-delay one. Use one queue or topic per delay tier.
+- **Retries that reorder state changes.** A retried `OrderPlaced` is overtaken by `OrderCancelled`.
+  Park the key, or make the handler reject out-of-order versions.
 
 ## In the real world
 
@@ -452,6 +581,8 @@ analytics ingestion. Strong answers:
 - State the delivery guarantee and **how the consumer stays correct under duplicates**.
 - Choose a partition key that matches the ordering requirement, and mention hot keys.
 - Mention DLQs, lag monitoring, and the outbox for DB-plus-event writes.
+- Describe the retry path: backoff with jitter, delay tiers that do not block the main flow, and
+  what happens when the *dependency* (not the message) is failing.
 - Estimate partitions and storage with numbers.
 
 Sample questions:
@@ -504,6 +635,34 @@ Sample questions:
     on. A middle ground is to park only the affected key's subsequent messages while other keys
     continue.
 
+??? question "Why does a Kafka retry design use several topics (retry.1m, retry.10m, retry.1h) instead of one retry topic with a not_before header?"
+    Each topic has one fixed delay, so its messages are already in due-time order: if the head is
+    not due, nothing behind it is, and the consumer can simply pause the partition until the head's
+    `not_before`. With mixed delays in one topic, a 1-hour message at the head blocks 1-minute
+    messages behind it, or the consumer must read ahead and re-publish messages that are not due,
+    which turns waiting into a busy loop of writes.
+
+??? question "Your payment provider is down for 40 minutes. Your consumer retries 1m, 10m, 1h, then dead-letters. What goes wrong, and what should it do instead?"
+    Work out when each attempt runs. A message that arrives at minute \(t\) of the outage is tried
+    at \(t\), \(t + 1\), \(t + 11\) and \(t + 71\). The last try always falls after the outage ends
+    at minute 40, so this time nothing reaches the DLQ, but three things go wrong. Every message
+    makes up to three calls to a provider that cannot succeed, multiplying load on it while it
+    tries to recover. Messages that arrived in roughly the first 29 minutes also fail their
+    10-minute retry and wait for the 1-hour tier, so they finish as late as minute 100, an hour
+    after the provider came back. And an outage longer than about 71 minutes would send every
+    message to the DLQ for a manual redrive. The consumer should tell a dependency-wide failure
+    (error rate across all messages jumps) from a message-specific one, open a circuit breaker,
+    and pause consumption so lag builds in the log. When probes succeed it resumes and drains the
+    backlog at a controlled rate, minutes after recovery rather than an hour.
+
+??? question "You need to cancel unpaid orders 30 minutes after creation, at 2,000 orders per second. Which delay mechanism do you pick?"
+    Not an SQS message timer: 30 minutes exceeds its 15-minute limit. A table of
+    `(order_id, due_at)` written in the same transaction as the order fits well. Workers claim due
+    rows with `FOR UPDATE SKIP LOCKED`, one database handles a few thousand per second, and the
+    timer cannot be lost once the order commits. At higher rates, partition it by due
+    minute. The handler must re-check the order's state, because the customer may have paid in the
+    meantime, and the cancel must be idempotent.
+
 ## Further reading
 
 - [Apache Kafka documentation: design section](https://kafka.apache.org/documentation/#design)
@@ -512,6 +671,10 @@ Sample questions:
 - [Amazon SQS visibility timeout](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
 - [Google Cloud Pub/Sub: ordering messages](https://cloud.google.com/pubsub/docs/ordering)
 - [RabbitMQ quorum queues](https://www.rabbitmq.com/docs/quorum-queues)
+- [Building reliable reprocessing and dead letter queues with Apache Kafka (Uber)](https://www.uber.com/blog/reliable-reprocessing/)
+- [Spring for Apache Kafka: non-blocking retries](https://docs.spring.io/spring-kafka/reference/retrytopic.html)
+- [RabbitMQ: time-to-live and expiration](https://www.rabbitmq.com/docs/ttl) and [dead letter exchanges](https://www.rabbitmq.com/docs/dlx)
+- [Amazon SQS delay queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-delay-queues.html)
 - [Pattern: Transactional outbox (microservices.io)](https://microservices.io/patterns/data/transactional-outbox.html)
 - Related: [Kafka paper](../papers/kafka.md), [Distributed Message Queue case study](../case-studies/distributed-message-queue.md),
   [Event-Driven, CQRS & Event Sourcing](../patterns/event-driven.md)

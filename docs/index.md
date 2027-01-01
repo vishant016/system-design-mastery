@@ -14,7 +14,7 @@ dangerous in a design review and calm in a system design interview.</p>
 
 <div class="sd-badges">
 <span>170+ pages</span><span>54 case studies</span><span>14 classic papers</span>
-<span>12 real-world architectures</span><span>19 interactive labs</span><span>380+ spaced-repetition flashcards</span>
+<span>12 real-world architectures</span><span>19 interactive labs</span><span>390+ spaced-repetition flashcards</span>
 </div>
 
 <div class="sd-cta" markdown>

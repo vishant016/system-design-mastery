@@ -359,7 +359,7 @@ business, and plans how to reshard before the first shard exists.
 | Range-based sharding | [Range vs hash partitioning](../building-blocks/partitioning.md#range-vs-hash-partitioning) |
 | Hash-based sharding | [Why hash(key) mod N fails](../building-blocks/partitioning.md#why-hashkey-mod-n-fails); [Trade-off: hash vs range](../interview/tradeoffs-cheatsheet.md#22-hash-vs-range-partitioning) |
 | Consistent hashing | [Consistent hashing](../building-blocks/partitioning.md#consistent-hashing); [Consistent Hashing lab](../labs/consistent-hashing.md) |
-| Directory-based sharding | [Request routing](../building-blocks/partitioning.md#request-routing) (partition map in a metadata service); [Tenant-aware routing and cells](../patterns/multi-tenancy.md#tenant-aware-routing-and-cells) |
+| Directory-based sharding | [Directory-based (lookup) partitioning](../building-blocks/partitioning.md#directory-based-lookup-partitioning) (granularity, stale caches, moving one tenant); [Request routing](../building-blocks/partitioning.md#request-routing) (partition map in a metadata service); [Tenant-aware routing and cells](../patterns/multi-tenancy.md#tenant-aware-routing-and-cells) |
 | Hot partitions and hot keys | [Hot partitions and the celebrity problem](../building-blocks/partitioning.md#hot-partitions-and-the-celebrity-problem); [Sharding & Hot Keys lab](../labs/sharding.md) |
 | Rebalancing and resharding | [Rebalancing strategies](../building-blocks/partitioning.md#rebalancing-strategies); [Resharding a live system, step by step](../building-blocks/partitioning.md#resharding-a-live-system-step-by-step) |
 
@@ -581,7 +581,7 @@ consumer from stalling the pipeline.
 |---|---|
 | At-most-once, at-least-once, exactly-once | [Delivery semantics](../building-blocks/messaging.md#delivery-semantics); [Kafka's idempotent producer and transactions](../building-blocks/messaging.md#kafkas-idempotent-producer-and-transactions); [Trade-off: delivery guarantees](../interview/tradeoffs-cheatsheet.md#23-at-least-once-vs-at-most-once-vs-effectively-once) |
 | Dead letter queues | [Poison messages and dead-letter queues](../building-blocks/messaging.md#poison-messages-and-dead-letter-queues) |
-| Retry queues and delayed queues | [Event-driven: under the hood](../patterns/event-driven.md#how-it-works-under-the-hood) (retry topics and DLQ); [Notification system: scheduling](../case-studies/notification-system.md#76-scheduling-and-time-zones) (delay queue); [Retries and provider failover](../case-studies/notification-system.md#75-retries-and-provider-failover) |
+| Retry queues and delayed queues | [Retry queues and delayed delivery](../building-blocks/messaging.md#retry-queues-and-delayed-delivery) (retry tiers, backoff, delay-queue mechanisms); [Event-driven: under the hood](../patterns/event-driven.md#how-it-works-under-the-hood) (retry topics and DLQ); [Notification system: scheduling](../case-studies/notification-system.md#76-scheduling-and-time-zones) (delay queue); [Retries and provider failover](../case-studies/notification-system.md#75-retries-and-provider-failover) |
 | Backpressure | [Backpressure and consumer lag](../building-blocks/messaging.md#backpressure-and-consumer-lag); [Backpressure (resilience)](../patterns/resilience.md#backpressure) |
 
 **Do this.** Design the [notification system](../case-studies/notification-system.md) on paper:
