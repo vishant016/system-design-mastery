@@ -1,7 +1,7 @@
 # Case Studies
 
 !!! abstract "In one minute"
-    Fifty-four end-to-end designs, each written as the answer a strong senior candidate would give in
+    Sixty end-to-end designs, each written as the answer a strong senior candidate would give in
     a 45-minute interview, plus the layer a principal architect adds on top: migration paths, cost,
     blast radius, and the decisions that are expensive to reverse. Every case study follows the same
     eleven-step skeleton, so after a few you will be able to run the skeleton on a problem you have
@@ -85,6 +85,7 @@ bank.
 | [Web crawler](web-crawler.md) | Medium | URL frontier, politeness, dedup with Bloom filters and SimHash, recrawl scheduling | Search, ads and data-platform companies |
 | [Notification system](notification-system.md) | Medium | Multi-channel fan-out, preferences, idempotency, provider failover, scheduling | Consumer apps, marketplaces, fintech |
 | [News feed](news-feed.md) | Medium | Fan-out on write vs read, celebrity problem, ranking pipeline, cursor pagination | Social and content platforms; very common at large consumer tech companies |
+| [Social graph service (TAO-like)](social-graph.md) | Hard | Objects and associations, sharding edges by source, inverse edges, leader/follower cache tiers, read-after-write, celebrity fan-in, friends-of-friends | Social and professional networks; any product with follows, likes or memberships |
 | [Chat system](chat-system.md) | Hard | WebSocket gateways, session registry, per-conversation ordering, presence, E2EE | Messaging, collaboration and social companies |
 | [Community chat (Discord-like)](community-chat.md) | Hard | Guild-as-actor fan-out, passive sessions, read-state pointers, role-bitset permissions, lazy member lists, gateway resume | Community and collaboration platforms; large-audience real-time fan-out with permission-filtered delivery |
 | [Video streaming platform](video-streaming.md) | Hard | Upload pipeline, transcoding DAG, adaptive bitrate, CDN strategy | Media and streaming companies, large consumer platforms |
@@ -95,6 +96,7 @@ bank.
 | [Live streaming and live comments](live-streaming.md) | Hard | Real-time transcoding, LL-HLS latency tiers, segment request coalescing, layered pub/sub fan-out, comment sampling, ingest failover | Streaming, gaming and social platforms; live features in consumer apps |
 | [Photo sharing (Instagram-like)](photo-sharing.md) | Medium | Presigned uploads, async image pipeline, content-addressed media, signed CDN URLs, sharded counters, 24-hour TTL stories | Social and content platforms; very common at large consumer tech companies |
 | [Email service (Gmail-like)](email-service.md) | Hard | SMTP ingress, SPF/DKIM/DMARC, abuse pipeline, per-user partitioning, immutable bodies with mutable labels, search and sync, sender reputation | Large consumer tech, productivity and communications companies |
+| [Calendar and scheduling](calendar.md) | Hard | RRULE expansion and exceptions, wall time plus IANA zone, DST and tzdata updates, free/busy, iTIP copies, sync tokens, reminder spikes, no double-booked rooms | Productivity, collaboration and enterprise SaaS companies |
 | [Video conferencing](video-conferencing.md) | Hard | SFU vs mesh vs MCU, ICE/STUN/TURN, simulcast and SVC, congestion control, jitter buffers, cascaded SFUs, E2EE trade-offs | Communications, collaboration and social companies; any product with live calls |
 | [Multiplayer game backend](multiplayer-game.md) | Hard | Matchmaking (skill vs queue time), authoritative tick-based servers, client-side prediction and lag compensation, UDP, per-match server fleets, ledger-grade inventory | Gaming companies and platforms; real-time infrastructure teams |
 | [Comments and voting (Reddit-like)](comments-voting.md) | Medium | Adjacency-list trees assembled per thread, one vote per user, log-based count aggregation, hot and Wilson-score ranking, hot-thread caching, vote-ring detection | Social, community and content platforms |
@@ -103,6 +105,7 @@ bank.
 | [Maps and navigation](maps-navigation.md) | Hard | Vector tile pyramid, contraction hierarchies and CRP, probe-to-speed traffic pipeline, ETAs, rerouting, offline maps | Maps, mobility, delivery and logistics companies |
 | [Food delivery](food-delivery.md) | Hard | Three-party order state machine, dispatch and batching, prep-time and ETA prediction, payments and payouts, dinner-peak capacity | Delivery, mobility and marketplace companies |
 | [Ticket booking](ticket-booking.md) | Medium | Inventory holds, contention on hot events, idempotency, virtual waiting rooms | Travel, ticketing and e-commerce companies |
+| [Hotel reservation](hotel-reservation.md) | Medium | Per-night inventory counters, atomic multi-night holds, overbooking policy, channel-manager sync, search vs booking consistency, payment saga | Travel, hospitality and marketplace companies |
 | [E-commerce checkout and inventory](ecommerce-checkout.md) | Hard | Reservation timing, never-oversell on a hot SKU, order saga, idempotent order creation, price consistency, flash-sale isolation | E-commerce, retail and marketplace companies |
 | [Payment system](payment-system.md) | Hard | Idempotency keys, double-entry ledger, reconciliation, exactly-once effects | Fintech, payments and e-commerce companies |
 | [Digital wallet](digital-wallet.md) | Hard | Partitioned double-entry ledger, cross-partition transfer sagas, event sourcing, hot accounts, reconciliation | Fintech, payments and super-app companies |
@@ -110,6 +113,7 @@ bank.
 | [Fraud detection](fraud-detection.md) | Hard | Scoring inside a 100 ms authorization budget, velocity counters, feature store and skew, rules plus ML, cost-based thresholds, label delay and selection bias, fail-open fallback | Payments, fintech, marketplaces and e-commerce companies |
 | [Distributed message queue](distributed-message-queue.md) | Hard | Partitioned log, replication and ISR, consumer groups, delivery semantics | Infrastructure and cloud companies |
 | [CDN](cdn.md) | Hard | Anycast vs GeoDNS, PoP tiers and origin shield, consistent hashing inside a PoP, request coalescing, hit ratio math, second-hit admission, global purge, TLS at scale, staged config rollout | Any design serving static or video content worldwide; edge, DDoS and control-plane blast-radius questions |
+| [Global DNS service](dns.md) | Hard | Anycast, zone distribution and static stability, TTLs and negative caching, ECS and geo routing, health-checked failover, DNSSEC, shuffle sharding, safe rollout | Cloud providers, CDN and edge companies; infra and networking roles |
 | [Distributed cache](distributed-cache.md) | Medium | Sharding, replication, eviction, hot keys, cache stampede | Almost everywhere; common for backend and infra roles |
 | [Distributed counter](distributed-counter.md) | Hard | Row-lock contention math, sharded and salted counters, write-behind buffering, 1M/s hot key, idempotent increments, Kafka + Flink two-stage aggregation, G/PN-Counter CRDTs, HyperLogLog | Social, video and ads platforms; any large consumer product |
 | [Distributed lock service](lock-service.md) | Hard | Raft core, sessions and leases, fencing tokens, Redlock debate, herd-free lock queue, watches, client jeopardy/grace period, multi-region cells, why idempotency keys beat locks for payments | Infrastructure, cloud and platform teams; senior and staff rounds |
@@ -117,6 +121,7 @@ bank.
 | [Distributed job scheduler](job-scheduler.md) | Medium | Leasing, exactly-once-ish execution, time wheels, retries, fairness | Infrastructure, data-platform and SaaS companies |
 | [Feature flags and config service](feature-flags.md) | Medium | Local SDK evaluation, SSE streaming with polling fallback, deterministic percentage bucketing, staged config rollout, kill switches, last-known-good | Platform and developer-tool companies; infra roles almost everywhere |
 | [CI/CD platform](ci-cd-platform.md) | Hard | Idempotent webhook ingestion, DAG scheduling, fair share and leases, untrusted-code isolation, cache poisoning, deploy approvals and locks | Developer-tool, cloud and platform-engineering teams |
+| [Online code judge](code-judge.md) | Medium | Untrusted-code sandboxing (seccomp, cgroups, microVMs), CPU-time limits and fair timing, idempotent verdicts, contest spikes, penalty scoreboards | Developer-tool, education and hiring-platform companies |
 | [Workflow orchestration engine](workflow-engine.md) | Hard | Event history and deterministic replay, history shards, task queues, idempotent activities, durable timers, sagas, versioning running code | Platform, fintech and SaaS companies; infra roles that own business-process tooling |
 | [Container orchestrator](container-orchestrator.md) | Hard | Declarative desired state, level-triggered reconciliation, filter-score-bind scheduling, node failure and eviction, rolling updates, control-plane limits | Cloud providers, infrastructure and platform-engineering teams |
 | [Metrics and monitoring](metrics-monitoring.md) | Medium | Time-series storage, downsampling, cardinality control, alerting pipeline | Infrastructure, observability and cloud companies |
@@ -129,6 +134,7 @@ bank.
 | [LLM inference platform](llm-serving.md) | Hard | GPU scheduling, batching, KV cache, token streaming, cost per token | AI labs, cloud providers and companies shipping AI features |
 | [Recommendation system](recommendation-system.md) | Hard | Candidate generation with two towers and ANN, ranking, feature store, training-serving skew, experimentation, cold start, feedback loops | Social, video, e-commerce and marketplace companies; ML-platform roles |
 | [RAG and vector search platform](rag-platform.md) | Hard | Chunking and embedding pipeline, HNSW vs IVF-PQ, hybrid retrieval with RRF, reranking, permission-aware retrieval, deletes, evaluation | Companies shipping AI features, enterprise SaaS and AI platform teams |
+| [Vector database](vector-database.md) | Hard | Exact vs approximate search, HNSW, IVF-PQ and DiskANN memory math, filtered search, segment-based updates and deletes, scatter-gather top-k, re-embedding | AI platform teams, database vendors, search and recommendation teams |
 | [Experimentation (A/B) platform](experimentation-platform.md) | Hard | Hash-based assignment and layers, exposure logging, metrics pipeline, CUPED, sequential testing, sample ratio mismatch, interference and switchbacks | Consumer tech, marketplaces and data-platform teams |
 | [Data lakehouse](data-lakehouse.md) | Hard | Storage-compute separation, Parquet and data skipping, table formats with atomic commits, copy-on-write vs merge-on-read, compaction, governance and cost | Data-platform, analytics and cloud companies |
 
@@ -206,6 +212,14 @@ bank.
     Fan-out on write vs read, the celebrity problem, ranking pipeline and cursor pagination.
 
     [:octicons-arrow-right-24: Read](news-feed.md)
+
+-   :material-graph-outline:{ .lg .middle } **Social Graph Service (TAO-like)**
+
+    ---
+
+    Objects and typed edges on the source's shard, leader and follower cache tiers, inverse-edge consistency, celebrities, mutual friends and people-you-may-know.
+
+    [:octicons-arrow-right-24: Read](social-graph.md)
 
 -   :material-chat:{ .lg .middle } **Chat System**
 
@@ -293,6 +307,14 @@ bank.
 
     [:octicons-arrow-right-24: Read](email-service.md)
 
+-   :material-calendar-clock:{ .lg .middle } **Calendar & Scheduling**
+
+    ---
+
+    Recurring events as rules in wall time plus a time zone, "this and following" edits, DST and tzdata changes, free/busy, invitations, reminder spikes and rooms that are never double-booked.
+
+    [:octicons-arrow-right-24: Read](calendar.md)
+
 -   :material-video-account:{ .lg .middle } **Video Conferencing**
 
     ---
@@ -363,6 +385,14 @@ bank.
 
     [:octicons-arrow-right-24: Read](ticket-booking.md)
 
+-   :material-bed:{ .lg .middle } **Hotel Reservation**
+
+    ---
+
+    Per-night room-type inventory with atomic multi-night holds, overbooking as a policy, channel-manager sync and its oversell window, and search that is re-checked at booking.
+
+    [:octicons-arrow-right-24: Read](hotel-reservation.md)
+
 -   :material-cart:{ .lg .middle } **E-commerce Checkout & Inventory**
 
     ---
@@ -431,6 +461,14 @@ bank.
 
     [:octicons-arrow-right-24: Read](cdn.md)
 
+-   :material-dns:{ .lg .middle } **Global DNS Service**
+
+    ---
+
+    A Route 53-like authoritative DNS: anycast, zone distribution with static stability, TTLs and negative caching, health-checked routing, DNSSEC, shuffle sharding against DDoS.
+
+    [:octicons-arrow-right-24: Read](dns.md)
+
 -   :material-memory:{ .lg .middle } **Distributed Cache**
 
     ---
@@ -486,6 +524,14 @@ bank.
     Webhook-to-run idempotency, fair scheduling, untrusted-code isolation, cache integrity and gated deploys.
 
     [:octicons-arrow-right-24: Read](ci-cd-platform.md)
+
+-   :material-code-braces:{ .lg .middle } **Online Code Judge**
+
+    ---
+
+    Run strangers' code safely and fairly: layered sandboxes in microVMs, CPU-time limits, idempotent verdicts over at-least-once queues, and a contest-deadline spike.
+
+    [:octicons-arrow-right-24: Read](code-judge.md)
 
 -   :material-sitemap:{ .lg .middle } **Workflow Orchestration Engine**
 
@@ -600,6 +646,14 @@ bank.
     Chunking and embeddings, hybrid retrieval and reranking, permission-aware search, deletes and evaluation.
 
     [:octicons-arrow-right-24: Read](rag-platform.md)
+
+-   :material-vector-point:{ .lg .middle } **Vector Database**
+
+    ---
+
+    The storage engine under RAG: HNSW vs IVF-PQ vs DiskANN with memory math, segments for writes and deletes, filtered search, sharding, re-embedding and measuring recall.
+
+    [:octicons-arrow-right-24: Read](vector-database.md)
 
 -   :material-ab-testing:{ .lg .middle } **Experimentation (A/B) Platform**
 

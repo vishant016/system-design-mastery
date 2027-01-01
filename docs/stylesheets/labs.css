@@ -49,3 +49,14 @@
 [data-md-color-scheme="slate"] .sd-bad { color: #ef9a9a; }
 [data-md-color-scheme="slate"] .sd-warn { color: #ffb74d; }
 .sd-error { color: #c62828; font-weight: 600; }
+
+/* Phones: let lab controls shrink and wrap instead of widening the page. */
+@media screen and (max-width: 44.9375em) {
+  .sd-lab { padding: 0.75rem; }
+  .sd-slider { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+  .sd-slider-label { white-space: normal; }
+  .sd-slider input[type="range"] { min-width: 8rem; }
+  .sd-lab label, .sd-lab select, .sd-lab input[type="text"], .sd-lab input[type="number"] { max-width: 100%; }
+  .sd-lab label { flex-wrap: wrap; }
+  .sd-lab table.sd-table { display: block; max-width: 100%; overflow-x: auto; }
+}

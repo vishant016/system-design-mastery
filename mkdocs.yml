@@ -121,6 +121,10 @@ extra_javascript:
   - javascripts/labs/lsm-tree.js
   - javascripts/labs/gossip.js
   - javascripts/labs/crdt.js
+  - javascripts/labs/replication-lag.js
+  - javascripts/labs/two-phase-commit.js
+  - javascripts/labs/message-retries.js
+  - javascripts/labs/vector-search.js
   - javascripts/practice/flashcards.js
   - javascripts/practice/progress.js
 
@@ -201,6 +205,7 @@ nav:
           - Web Crawler: case-studies/web-crawler.md
           - Notification System: case-studies/notification-system.md
           - News Feed: case-studies/news-feed.md
+          - Social Graph Service (TAO-like): case-studies/social-graph.md
           - Chat System: case-studies/chat-system.md
           - Community Chat (Discord-like): case-studies/community-chat.md
       - Media & Content:
@@ -212,6 +217,7 @@ nav:
           - Live Streaming & Live Comments: case-studies/live-streaming.md
           - Photo Sharing (Instagram-like): case-studies/photo-sharing.md
           - Email Service: case-studies/email-service.md
+          - Calendar & Scheduling: case-studies/calendar.md
           - Video Conferencing: case-studies/video-conferencing.md
           - Multiplayer Game Backend: case-studies/multiplayer-game.md
           - Comments & Voting (Reddit-like): case-studies/comments-voting.md
@@ -221,6 +227,7 @@ nav:
           - Maps & Navigation: case-studies/maps-navigation.md
           - Food Delivery: case-studies/food-delivery.md
           - Ticket Booking: case-studies/ticket-booking.md
+          - Hotel Reservation: case-studies/hotel-reservation.md
           - E-commerce Checkout & Inventory: case-studies/ecommerce-checkout.md
       - Finance & Trading:
           - Payment System: case-studies/payment-system.md
@@ -230,6 +237,7 @@ nav:
       - Infrastructure:
           - Distributed Message Queue: case-studies/distributed-message-queue.md
           - CDN (Content Delivery Network): case-studies/cdn.md
+          - Global DNS Service: case-studies/dns.md
           - Distributed Cache: case-studies/distributed-cache.md
           - Distributed Counter: case-studies/distributed-counter.md
           - Distributed Lock Service: case-studies/lock-service.md
@@ -237,6 +245,7 @@ nav:
           - Distributed Job Scheduler: case-studies/job-scheduler.md
           - Feature Flags & Config Service: case-studies/feature-flags.md
           - CI/CD Platform: case-studies/ci-cd-platform.md
+          - Online Code Judge: case-studies/code-judge.md
           - Workflow Orchestration Engine: case-studies/workflow-engine.md
           - Container Orchestrator: case-studies/container-orchestrator.md
       - Observability:
@@ -252,6 +261,7 @@ nav:
           - LLM Inference Platform: case-studies/llm-serving.md
           - Recommendation System: case-studies/recommendation-system.md
           - RAG & Vector Search Platform: case-studies/rag-platform.md
+          - Vector Database: case-studies/vector-database.md
           - Experimentation (A/B) Platform: case-studies/experimentation-platform.md
           - Data Lakehouse: case-studies/data-lakehouse.md
   - Papers:
@@ -314,6 +324,10 @@ nav:
       - LSM-Tree Compaction: labs/lsm-tree.md
       - Gossip & Failure Detection: labs/gossip.md
       - CRDT Playground: labs/crdt.md
+      - Replication Lag & Read-Your-Writes: labs/replication-lag.md
+      - Two-Phase Commit vs Sagas: labs/two-phase-commit.md
+      - Message Retries & Dead Letters: labs/message-retries.md
+      - Vector Search (HNSW): labs/vector-search.md
   - Practice:
       - practice/index.md
       - Flashcards: practice/flashcards.md

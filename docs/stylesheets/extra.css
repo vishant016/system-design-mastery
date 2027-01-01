@@ -44,3 +44,11 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 0.15em;
 }
+
+/* Phones: keep wide formulas and lab control groups from widening the page.
+   MathJax 3 does not wrap, so a formula wider than the column scrolls on its own. */
+.md-typeset div.arithmatex { overflow-x: auto; overflow-y: hidden; }
+.md-typeset .sd-lab fieldset { min-width: 0; }
+@media screen and (max-width: 44.9375em) {
+  .md-typeset span.arithmatex { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
+}

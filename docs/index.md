@@ -13,8 +13,8 @@ the building blocks, the trade-offs, the failure modes, and the judgment. Built 
 dangerous in a design review and calm in a system design interview.</p>
 
 <div class="sd-badges">
-<span>170+ pages</span><span>54 case studies</span><span>14 classic papers</span>
-<span>12 real-world architectures</span><span>19 interactive labs</span><span>390+ spaced-repetition flashcards</span>
+<span>180+ pages</span><span>60 case studies</span><span>14 classic papers</span>
+<span>12 real-world architectures</span><span>23 interactive labs</span><span>440+ spaced-repetition flashcards</span>
 </div>
 
 <div class="sd-cta" markdown>
@@ -37,7 +37,7 @@ flowchart LR
     F["Foundations<br/>latency, estimation,<br/>networking, queueing"] --> B["Building Blocks<br/>caches, databases,<br/>queues, partitioning"]
     B --> D["Distributed Systems<br/>consistency, consensus,<br/>clocks, transactions"]
     D --> P["Patterns & Operations<br/>resilience, multi-region,<br/>SRE, security"]
-    P --> C["Case Studies<br/>54 full designs"]
+    P --> C["Case Studies<br/>60 full designs"]
     C --> J["Staff+ Judgment<br/>papers, real systems,<br/>trade-offs, interviews"]
 ```
 
@@ -101,7 +101,7 @@ flowchart LR
 
     ---
 
-    54 end-to-end designs, from URL shorteners to stock exchanges, video conferencing, Kubernetes-style
+    60 end-to-end designs, from URL shorteners to stock exchanges, video conferencing, Kubernetes-style
     orchestrators, identity providers and data lakehouses,
     each with estimates, APIs, data models, deep dives and failure tables.
 

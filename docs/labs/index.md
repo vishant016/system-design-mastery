@@ -2,7 +2,7 @@
 
 !!! abstract "In one minute"
     Reading that "utilization above 80% hurts latency" is one thing; dragging a slider and watching p99
-    go from 50 ms to 500 ms is another. These nineteen labs are small, deterministic browser simulations of
+    go from 50 ms to 500 ms is another. These twenty-three labs are small, deterministic browser simulations of
     the mechanisms that come up again and again in system design: placement, capacity, availability,
     queueing, routing, admission control, caching, replication, consensus, probabilistic membership,
     overload recovery, geospatial indexing, causal ordering, tail latency, hot keys, autoscaling,
@@ -217,6 +217,38 @@ The labs share a few principles:
 
     [:octicons-arrow-right-24: Open lab](crdt.md)
 
+-   :material-database-sync:{ .lg .middle } **Replication Lag & Read-Your-Writes**
+
+    ---
+
+    A leader and lagging followers. Compare six read-routing policies (any follower, leader only, sticky, read-your-writes token, monotonic token, session token) on stale reads, session-guarantee violations and leader load, then fail the leader and lose acknowledged writes.
+
+    [:octicons-arrow-right-24: Open lab](replication-lag.md)
+
+-   :material-handshake:{ .lg .middle } **Two-Phase Commit vs Sagas**
+
+    ---
+
+    One order across three services. Inject a no vote, a crashed participant or a crashed coordinator and watch 2PC block with locks held; then run it as a saga with compensations.
+
+    [:octicons-arrow-right-24: Open lab](two-phase-commit.md)
+
+-   :material-email-alert-outline:{ .lg .middle } **Message Retries & Dead Letters**
+
+    ---
+
+    One log partition under poison messages, flaky calls and an outage. Compare retry in place, retry topics, a circuit breaker and key parking on lag, dead letters, dependency calls and per-key order.
+
+    [:octicons-arrow-right-24: Open lab](message-retries.md)
+
+-   :material-vector-polyline:{ .lg .middle } **Vector Search (HNSW)**
+
+    ---
+
+    Build an HNSW graph in the browser, watch a query descend the layers, and measure recall@k and distance computations against brute force, including why a selective post-filter returns too few results.
+
+    [:octicons-arrow-right-24: Open lab](vector-search.md)
+
 </div>
 
 ## What each lab teaches
@@ -242,6 +274,10 @@ The labs share a few principles:
 | [LSM-Tree & Compaction](lsm-tree.md) | Leveled vs size-tiered compaction; write, read and space amplification; tombstones | [NoSQL Databases](../building-blocks/databases-nosql.md), [Key-Value Store](../case-studies/key-value-store.md) |
 | [Gossip & Failure Detection](gossip.md) | Push vs pull vs push-pull spread in O(log N) rounds; detection speed vs false suspicion; phi accrual, SWIM | [Failure Modes & Detection](../distributed/failure-modes.md), [Cassandra](../papers/cassandra.md) |
 | [CRDT Playground](crdt.md) | Merges that are joins converge under any delivery order; convergence is not the same as keeping every update | [CRDTs](../distributed/crdts.md), [Collaborative Editor](../case-studies/collaborative-editor.md) |
+| [Replication Lag & Read-Your-Writes](replication-lag.md) | Asynchronous replicas serve stale reads; session guarantees (read-your-writes, monotonic reads) come from routing, not from the database; async failover loses acknowledged writes | [Replication](../building-blocks/replication.md), [Consistency Models](../distributed/consistency-models.md) |
+| [Two-Phase Commit vs Sagas](two-phase-commit.md) | 2PC is atomic but blocks when the coordinator fails after prepare; sagas never block but expose intermediate states and need compensations | [Distributed Transactions](../distributed/distributed-transactions.md), [Workflow Engine](../case-studies/workflow-engine.md) |
+| [Message Retries & Dead Letters](message-retries.md) | Retrying in place blocks the partition; retry tiers keep it moving but reorder keys; a dependency outage should pause consumption, not fill the DLQ | [Queues, Pub/Sub & Logs](../building-blocks/messaging.md#retry-queues-and-delayed-delivery), [Resilience Patterns](../patterns/resilience.md) |
+| [Vector Search (HNSW)](vector-search.md) | Greedy graph search trades recall for far fewer distance computations; efSearch tunes it; selective post-filters return too few results | [Search](../building-blocks/search.md), [Vector Database](../case-studies/vector-database.md), [RAG Platform](../case-studies/rag-platform.md) |
 
 ## Suggested order
 
@@ -266,6 +302,14 @@ with the Bloom Filter lab, whose filters are what make LSM reads affordable. Do
 [Gossip & Failure Detection](gossip.md) alongside Raft (both are timeout-based failure detectors), and
 the [CRDT Playground](crdt.md) right after Logical Clocks, which shows the last-writer-wins loss that
 CRDTs are designed to avoid.
+
+The four newest labs follow the data. Do [Replication Lag & Read-Your-Writes](replication-lag.md) with
+the Quorum Explorer (both are about which copy a read sees), then
+[Two-Phase Commit vs Sagas](two-phase-commit.md) once Raft makes sense, since a replicated coordinator
+is the standard fix for 2PC's blocking. Do [Message Retries & Dead Letters](message-retries.md) right
+after Retry Storms: the same retry amplification, now inside a log consumer where order also matters.
+Pair [Vector Search (HNSW)](vector-search.md) with the [Vector Database](../case-studies/vector-database.md)
+case study.
 
 !!! tip "Principal's lens"
     Simulations are also a design tool, not just a teaching aid. Before committing to an algorithm
