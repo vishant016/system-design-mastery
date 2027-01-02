@@ -123,7 +123,8 @@ fail. Make unscoped access impossible, or at least loud:
     ```
 
     Superusers and roles with `BYPASSRLS` skip policies, so the application must connect as an
-    ordinary role. Use `SET LOCAL` (transaction-scoped), not `SET`, or a pooled connection will carry
+    ordinary role. Views also bypass the caller's policies by default because they run as their owner;
+    create them with `security_invoker = true` (PostgreSQL 15+). Use `SET LOCAL` (transaction-scoped), not `SET`, or a pooled connection will carry
     one tenant's context into the next tenant's request.
 4. **Scope credentials** where the platform allows it: per-tenant IAM policies limited to a key
    prefix (`s3://bucket/tenants/<id>/`), per-tenant database users in silo tiers.
@@ -358,9 +359,8 @@ which is a strong reason to support a silo tier from the start, even if few tena
 
 ## In the real world
 
-- **AWS** documents silo, pool and bridge models and tenant isolation strategies:
-  [SaaS Lens](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-pool-and-bridge-models.html)
-  and [SaaS Tenant Isolation Strategies](https://docs.aws.amazon.com/whitepapers/latest/saas-tenant-isolation-strategies/saas-tenant-isolation-strategies.html).
+- **AWS** documents silo, pool and bridge models and tenant isolation in its
+  [SaaS Lens](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-pool-and-bridge-models.html).
 - **Microsoft Azure** publishes a detailed multitenant architecture guide, including tenancy models:
   [Architect multitenant solutions on Azure](https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/overview).
 - **Shopify** runs shops in isolated **pods** and rebalances shops between shards with Ghostferry:
@@ -452,7 +452,6 @@ Sample questions:
 ## Further reading
 
 - [SaaS Lens: Silo, pool and bridge models — AWS](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-pool-and-bridge-models.html)
-- [SaaS Tenant Isolation Strategies — AWS whitepaper](https://docs.aws.amazon.com/whitepapers/latest/saas-tenant-isolation-strategies/saas-tenant-isolation-strategies.html)
 - [Architect multitenant solutions on Azure](https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/overview)
 - [Tenancy models for a multitenant solution — Azure](https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/considerations/tenancy-models)
 - [Fairness in multi-tenant systems — Amazon Builders' Library](https://aws.amazon.com/builders-library/fairness-in-multi-tenant-systems/)

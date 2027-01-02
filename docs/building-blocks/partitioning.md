@@ -551,7 +551,9 @@ unique" while partitioning users by `user_id` needs either a separate table part
 - **Notion** sharded Postgres by workspace ID into 480 logical shards across 32 physical
   databases. It double-wrote through an audit log, backfilled with version checks, verified with
   sampling and "dark reads" that compared both stores, and then switched over:
-  [Herding elephants](https://www.notion.com/blog/sharding-postgres-at-notion).
+  [Herding elephants](https://www.notion.com/blog/sharding-postgres-at-notion). Later it spread the
+  same data over 96 databases:
+  [The Great Re-shard](https://www.notion.com/blog/the-great-re-shard).
 - **Figma** used logical-then-physical sharding with "colos" of tables sharing a shard key and a
   proxy that routes by key:
   [Figma engineering](https://www.figma.com/blog/how-figmas-databases-team-lived-to-tell-the-scale/);

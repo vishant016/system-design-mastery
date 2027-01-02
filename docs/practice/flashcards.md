@@ -44,7 +44,8 @@ while the ones you know are refreshed just before you would forget them.
     - **Connect to a design.** After a correct answer, name one case study where the fact matters (for example,
       Bloom filters in the [web crawler](../case-studies/web-crawler.md)).
     - **Pair with the labs.** Cards on rate limiting, caching, quorums, Raft, Bloom filters, hedged requests,
-      hot keys, autoscaling, LSM compaction, gossip and CRDTs have matching
+      hot keys, autoscaling, LSM compaction, gossip, CRDTs, replication lag, two-phase commit, message retries
+      and vector search have matching
       [interactive labs](../labs/index.md) where you can see the behavior instead of memorizing it.
 
 ## Notes

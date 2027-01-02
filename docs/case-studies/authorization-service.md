@@ -707,6 +707,7 @@ explainability and shadow comparisons.
 | Cache invalidation | Snapshot-keyed entries | Invalidate on change events | Invalidation is simpler to build but has a race window; snapshot keys cost some hit rate |
 | Lists | Per-surface: pre-filtered index, lookup, post-filter, always re-check | One mechanism for everything | No single strategy is efficient at both high and low access density |
 | Build vs buy | Build on the Zanzibar model, or adopt SpiceDB / OpenFGA | Managed services (e.g., Amazon Verified Permissions, which uses Cedar) | Open-source and managed options are good until scale, residency or deep integration dominate |
+| Check API | Own API shaped like section 4 | The OpenID [AuthZEN Authorization API 1.0](https://openid.net/specs/authorization-api-1_0-final.html) (final, January 2026) | When third-party gateways or apps must call your decision service, or you want to swap engines; consistency tokens then travel in the request context |
 | Placement | Central for relationships, local for policies | Everything local | Local data goes stale and cannot be complete; everything central costs a network hop for trivial rules |
 
 !!! tip "Principal's lens"

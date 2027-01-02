@@ -52,7 +52,8 @@ $$
 
 ### Leap seconds and smearing
 
-UTC occasionally inserts a leap second so that it tracks Earth's rotation. A minute with 61 seconds,
+From 1972 UTC has occasionally inserted a leap second so that it tracks Earth's rotation, most
+recently at the end of 2016. A minute with 61 seconds,
 or a clock that repeats 23:59:59, breaks code that assumes time is monotonic and every minute has 60
 seconds. The June 2012 leap second triggered a Linux kernel bug that sent many Java and MySQL processes
 into high CPU loops across the industry. On 1 January 2017, Cloudflare's DNS service failed partially
@@ -61,9 +62,15 @@ because code computing a duration observed time going backwards and produced a n
 The standard mitigation is **leap smearing**: instead of inserting a discrete second, time servers
 run slightly slow over a window. Google smears over 24 hours, from noon to noon, so each second is
 about 11.6 µs longer. The catch: every server in a system must follow the same smear, because mixing
-smeared and non-smeared time sources creates up to 0.5 s of skew. In 2022 the General Conference on
-Weights and Measures decided to stop inserting leap seconds by 2035, but systems still need to handle
-them until then.
+smeared and non-smeared time sources creates up to 0.5 s of skew.
+
+**Leap seconds are ending.** In October 2026 the General Conference on Weights and Measures adopted
+[Resolution 5](https://www.bipm.org/en/cgpm-2026/resolution-5): UTC becomes continuous on 20 May 2027,
+and the allowed gap between UTC and Earth's rotation grows from 0.9 seconds to one hour. (The 2022
+conference had only asked for the change by 2035.) No leap second was scheduled for the end of 2026.
+You can stop designing new smearing schemes, but keep the two lessons: wall clocks still step for other
+reasons (NTP corrections, VM resume, operator error), and historical timestamps still contain the 27
+leap seconds already inserted.
 
 ### Why wall-clock ordering loses data
 
@@ -215,7 +222,8 @@ occasional read restarts for not needing atomic clocks.
 
 Spanner's TrueTime API returns an interval instead of a point: `TT.now()` yields
 `[earliest, latest]`, and the true absolute time is guaranteed to lie inside. GPS receivers and
-atomic clocks in each datacenter keep the interval width (2ε) small, typically a few milliseconds.
+atomic clocks in each datacenter keep the interval width (2ε) small: the 2012 paper reports ε between
+about 1 and 7 ms, 4 ms most of the time.
 
 To commit a read-write transaction, the leader:
 
@@ -269,7 +277,8 @@ sequenceDiagram
 ```
 
 The lock service issues a **monotonically increasing token** with every grant (ZooKeeper's `zxid` or
-a znode version, an etcd revision, a Raft term). The *resource* remembers the highest token it has
+sequential-node number, an etcd revision, a Raft term; not a znode's version, which resets when the
+node is deleted and recreated). The *resource* remembers the highest token it has
 accepted and rejects lower ones. Safety now depends only on the resource checking tokens, not on
 anyone's clock. Martin Kleppmann's essay on distributed locking uses this argument to explain why a
 lock built only from timeouts on independent Redis nodes (Redlock) is unsafe for correctness-critical
@@ -321,15 +330,16 @@ meaningless, and a monotonic clock may still not advance during a VM suspend.
 | Single sequencer (timestamp oracle) | Simple total order, real-time ordering possible | Extra RTT per transaction; throughput and availability bottleneck; cross-region latency | One region, moderate transaction rate (an oracle can batch millions of timestamps per second) |
 | Vector clocks + siblings | No silent loss | Metadata growth; application must merge | Multi-leader or offline writes with mergeable data |
 | HLC + uncertainty | Commodity hardware, near-real-time timestamps | Read restarts; correctness depends on max-offset being respected | Geo-distributed SQL without special hardware |
-| TrueTime | External consistency, lock-free snapshot reads | Atomic clocks and GPS; commit wait on every write | You are Google, or you use Spanner |
+| TrueTime | External consistency, lock-free snapshot reads | Atomic clocks and GPS; commit wait on every write | You use Spanner. Self-managed [Spanner Omni](https://docs.cloud.google.com/spanner-omni/true-time-external-consistency) uses a software TrueTime without that hardware, so its commit wait depends on your network and clocks |
 
 ## Numbers to remember
 
 - 1 ppm drift ≈ 86 ms/day. Typical quartz: tens of ppm without correction.
 - NTP: sub-millisecond inside a good datacenter; several to tens of ms over the internet; unbounded
   if misconfigured.
-- Spanner: drift assumption 200 µs/s; TrueTime uncertainty a few ms; commit wait ≈ 2ε.
-- CockroachDB: default maximum clock offset 500 ms.
+- Spanner (2012 paper): drift assumption 200 µs/s; TrueTime uncertainty a few ms; commit wait ≈ 2ε.
+- CockroachDB: default maximum clock offset 500 ms; its docs recommend 250 ms for new multi-region
+  clusters.
 - Google's leap smear: 24 hours, each second stretched by about 11.6 µs (1 s / 86,400).
 - GC or VM pauses of seconds happen in practice; any lease shorter than your worst pause is unsafe
   without fencing.
@@ -340,8 +350,8 @@ meaningless, and a monotonic clock may still not advance during a VM suspend.
   Use monotonic clocks for intervals.
 - **LWW silently drops writes** when a node's clock is ahead. Monitor clock offset as a first-class
   SLI and alert well below the skew your design tolerates.
-- **Mixed smeared and unsmeared time sources** in one fleet produce up to half a second of skew during
-  a leap event.
+- **Mixed smeared and unsmeared time sources** in one fleet produced up to half a second of skew during
+  leap events; the same class of bug returns whenever nodes follow different time sources.
 - **Lease expiry without fencing.** A paused process resumes and writes as if it still held the lock.
 - **Snowflake-style IDs going backwards** after a clock step, producing duplicate or out-of-order
   IDs; generators must refuse to issue IDs when the clock regresses (see
@@ -359,7 +369,7 @@ meaningless, and a monotonic clock may still not advance during a VM suspend.
 - **CockroachDB** explains HLC and uncertainty intervals in
   [Living without atomic clocks](https://www.cockroachlabs.com/blog/living-without-atomic-clocks/).
 - **Spanner** describes TrueTime and commit wait in the [OSDI 2012 paper](https://www.usenix.org/conference/osdi12/technical-sessions/presentation/corbett)
-  and in [TrueTime and external consistency](https://cloud.google.com/spanner/docs/true-time-external-consistency).
+  and in [TrueTime and external consistency](https://docs.cloud.google.com/spanner/docs/true-time-external-consistency).
 - **AWS** publishes [ClockBound](https://github.com/aws/clock-bound), which exposes clock error bounds
   to applications, a TrueTime-like interface on commodity infrastructure.
 - **Riak** used dotted version vectors to fix sibling explosion; see the

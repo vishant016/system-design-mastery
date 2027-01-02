@@ -338,7 +338,8 @@ event-loop proxies can hold huge numbers of connections.
 - **Idle timeout mismatch**: the LB closes idle connections before the backend does, or vice versa, causing
   sporadic 502s. Keep backend keep-alive timeout > LB idle timeout.
 - **LB as a hidden capacity limit**: managed LBs scale gradually. Sudden 10× events (launches) may need
-  pre-warming or a capacity reservation.
+  pre-warming or a capacity reservation (on AWS, an
+  [LCU reservation](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/capacity-unit-reservation.html)).
 
 ## In the real world
 

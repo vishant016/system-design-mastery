@@ -203,7 +203,8 @@ every element a **unique, immutable identifier** and express inserts relative to
 Other designs (Logoot, LSEQ, Treedoc, YATA used by Yjs) differ in how they generate identifiers and
 order concurrent inserts, which affects metadata size and anomalies such as interleaving: two users
 typing words at the same position can see their characters interleave letter by letter with some
-algorithms. Newer algorithms specifically avoid this.
+algorithms. Newer ones are designed to avoid it, such as
+[Fugue](https://arxiv.org/abs/2305.00583).
 
 ### OT versus CRDTs for collaborative editing
 
@@ -252,7 +253,9 @@ A naive sequence CRDT storing a 16-byte id per character for a 100,000-character
 1.6 MB of ids for 100 KB of text, a 16× overhead, before counting tombstones from deletions. Practical
 libraries compress aggressively: they store runs of consecutive characters typed by one user as a
 single id range and use columnar, delta-encoded storage, bringing overhead down dramatically for
-typical editing patterns. The point for design reviews: CRDT document size grows with edit
+typical editing patterns. [Eg-walker](https://arxiv.org/abs/2409.14252) goes further: it stores the
+plain text plus an operation log and builds the CRDT structure only while merging concurrent edits,
+so a document with no concurrency costs almost nothing extra in memory. The point for design reviews: CRDT document size grows with edit
 *history*, not just current content, so long-lived documents need compaction or snapshotting.
 
 ## Trade-offs

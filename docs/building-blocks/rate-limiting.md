@@ -161,7 +161,9 @@ All examples use a limit of 100 requests per 60 seconds per key (a user, API key
     **Bursts**: identical behavior to a token bucket with capacity \( \tau / T + 1 \).
     **Memory**: one number per key, and a single atomic compare-and-set update, which makes it
     ideal for Redis. It also yields an exact `Retry-After` for free. Used by libraries such as
-    redis-cell and Go's throttled.
+    redis-cell and Go's throttled. Redis 8.8 also has a built-in counter-with-expiry command for
+    window limits, [`INCREX`](https://redis.io/docs/latest/develop/whats-new/8-8/), which replaces
+    the usual `INCR` + `EXPIRE` Lua script.
 
 ### Comparison
 
@@ -284,7 +286,7 @@ HTTP/1.1 429 Too Many Requests
 Content-Type: application/problem+json
 Retry-After: 12
 RateLimit-Policy: "default";q=1000;w=60
-RateLimit: "default";r=0;t=12
+RateLimit: "default";a=0;w=12
 
 {"type": "https://example.com/probs/rate-limited",
  "title": "Rate limit exceeded", "detail": "1000 requests per 60s per API key"}
@@ -298,7 +300,9 @@ RateLimit: "default";r=0;t=12
   seconds or an HTTP date.
 - **RateLimit and RateLimit-Policy** headers are being standardized in the IETF
   [draft-ietf-httpapi-ratelimit-headers](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/);
-  the exact syntax has changed between drafts, so check the current version. Many APIs still use
+  the example follows draft 12 (November 2026), where `a` is what is still available and `w` is the
+  window in seconds. Earlier drafts used `r` and `t`, and the syntax may change again before it becomes
+  an RFC, so check the current version. Many APIs still use
   the older de facto `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`.
 - Clients must respond with **exponential backoff and jitter**; synchronized retries after a fixed
   `Retry-After` produce a thundering herd at the same instant. Adding a little random spread to the
@@ -351,7 +355,7 @@ Complement them with server-side protection:
   around 2), which stops overloaded backends from wasting work on requests they will reject anyway;
   see [Handling Overload](https://sre.google/sre-book/handling-overload/).
 
-See [Resilience Patterns](../patterns/resilience.md) for circuit breakers, retries budgets and
+See [Resilience Patterns](../patterns/resilience.md) for circuit breakers, retry budgets and
 bulkheads, which work alongside all of the above.
 
 ## Trade-offs

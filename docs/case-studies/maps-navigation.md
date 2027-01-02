@@ -53,7 +53,8 @@
 **Tile pyramid math.** In the Web Mercator scheme used by most web maps, zoom level \( z \) divides the world
 into \( 2^z \times 2^z = 4^z \) square tiles. See the
 [OpenStreetMap slippy map tile names](https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames) and the
-[Bing Maps tile system](https://learn.microsoft.com/en-us/bingmaps/articles/bing-maps-tile-system) write-ups.
+[Bing Maps tile system](https://learn.microsoft.com/en-us/bingmaps/articles/bing-maps-tile-system) write-ups
+(the Bing Maps service itself is being retired, but the tile math is still a good explanation).
 
 $$
 \text{tiles}(z) = 4^{z}, \qquad \sum_{k=0}^{Z} 4^{k} \approx \tfrac{4}{3}\, 4^{Z}
@@ -283,6 +284,10 @@ for legacy clients and static-map image APIs.** The [Mapbox Vector Tile
 specification](https://github.com/mapbox/vector-tile-spec) is the de facto encoding: protobuf, geometry in
 tile-local integer coordinates (typically a 4096 grid), features grouped into layers. Integer coordinates and
 zoom-dependent simplification are what keep tiles small: at z5 you do not need every bend of every road.
+A column-oriented successor, [MapLibre Tile](https://maplibre.org/news/2026-01-23-mlt-release/), was announced in
+January 2026 and is [supported](https://maplibre.org/maplibre-tile-spec/implementation-status/) by the MapLibre
+renderers and the Planetiler and Martin tile tools. MVT stays the safe default while other clients catch up;
+put the encoding in the tile URL or content type so you can switch later.
 
 **Generalization per zoom** is the real work in the tile builder: keep only features that matter at that scale
 (motorways at z5, residential streets at z13), simplify geometry to sub-pixel tolerance, and thin tiles over a

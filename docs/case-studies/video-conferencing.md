@@ -528,9 +528,12 @@ fine for most meetings and necessary for recording, transcription and phone dial
 cloud recording, live streaming, live transcription, polling, apps and whiteboard as unavailable in E2EE
 meetings and says participants cannot join by phone dial-in or the web app. You also lose server-side
 MCU composition and keyframe help that requires inspecting payloads. Zoom publishes its cryptographic design in
-an [open whitepaper](https://github.com/zoom/zoom-e2e-whitepaper).
+an [open whitepaper](https://github.com/zoom/zoom-e2e-whitepaper). The cost depends on the product: Discord,
+which needs few server-side media features, made E2EE
+[standard for all voice and video calls](https://discord.com/blog/every-voice-and-video-call-on-discord-is-now-end-to-end-encrypted)
+except stage channels in March 2026.
 
-**Decision:** E2EE is a per-meeting option, off by default, with the UI stating plainly which features it
+**Decision:** for a business product that sells recording and transcription, E2EE is a per-meeting option, off by default, with the UI stating plainly which features it
 disables. The SFU's forwarding logic is written to work only from headers and exposed metadata, so turning
 E2EE on does not change the media path.
 

@@ -62,14 +62,14 @@ and the current list of servers in order, so both schemes see exactly the same k
 ## Experiments to try
 
 1. **One point per server.** Set virtual nodes to 1 with 5 servers. Look at the max load: one server
-   owns more than twice its fair share (about 260% with the default keys) while another gets under
+   owns more than twice its fair share (about 270% with the default keys) while another gets under
    20%. That is why the original
    ring without virtual nodes is never used in production as-is.
 2. **Turn up virtual nodes.** Slide virtual nodes from 1 to 10, 50, then 200. Watch the
-   std dev fall roughly as \( 1/\sqrt{V} \): around 80–90% at \( V=1 \), around 20–30% at
+   std dev fall roughly as \( 1/\sqrt{V} \): about 90% at \( V=1 \), around 20–30% at
    \( V=10 \), under about 10% near \( V=200 \). The bars converge on the dashed ideal line.
-3. **Add a server.** With 10 servers, press *Add server*. Consistent hashing moves about 9% of keys
-   (the "minimum possible" is \( 1/11 \)); hash mod N moves about 91%. Repeat a few times and note
+3. **Add a server.** With 10 servers, press *Add server*. Consistent hashing moves about 10% of keys
+   (the minimum possible is \( 1/11 \), about 9%); hash mod N moves about 91%. Repeat a few times and note
    that the ring number always tracks \( 1/N \) while modulo stays near 100%.
 4. **Remove a random server.** Press *Remove random server*. The ring moves only the victim's keys,
    about \( 1/N \). With few virtual nodes, the victim's whole load lands on one or two neighbors
@@ -92,9 +92,10 @@ and the current list of servers in order, so both schemes see exactly the same k
   or when you are willing to migrate everything.
 - **"Only \( 1/N \) moves" is still a lot of data.** With 100 TB across 10 nodes, adding a node streams
   roughly 9 TB. Plan rebalancing bandwidth, throttle it, and avoid membership churn during peaks.
-- **Virtual nodes trade metadata for balance.** Cassandra historically used 256 tokens per node and
-  later lowered the default with a smarter token allocator, because many vnodes make repair and
-  streaming more expensive. Pick \( V \) for the balance you need, not the maximum.
+- **Virtual nodes trade metadata for balance.** Cassandra used 256 tokens per node until
+  version 4.0, which
+  [lowered the default to 16](https://github.com/apache/cassandra/blob/trunk/NEWS.txt) and turned on a
+  smarter token allocator, because many vnodes make repair and streaming more expensive. Pick \( V \) for the balance you need, not the maximum.
 - **Balanced keys are not balanced load.** The lab counts keys; real traffic is skewed. A single hot
   key overloads its owner no matter how the ring looks. That needs replication of hot keys, request
   coalescing, or key splitting, not more virtual nodes.

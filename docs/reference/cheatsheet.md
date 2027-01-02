@@ -36,18 +36,18 @@ replication. Bandwidth = QPS × payload size. Cache size ≈ 20% of the data rea
 |---|---|
 | L1 cache reference | ~1 ns |
 | Main memory reference | **~100 ns** |
-| Compress 1 KB with a fast codec | ~2–3 µs |
-| SSD random read | **~16–100 µs** |
-| Read 1 MB sequentially from SSD | ~0.1–1 ms |
+| Compress 1 KB with a fast codec | ~1–3 µs |
+| SSD random read | **~20–100 µs** |
+| Read 1 MB sequentially from NVMe SSD | ~0.15–0.3 ms |
 | Round trip within one datacenter | **~0.5 ms** |
-| Round trip between availability zones in a region | ~1–2 ms |
+| Round trip between availability zones in a region | ~0.5–2 ms |
 | Disk (HDD) seek | **~2–10 ms** |
 | Read 1 MB sequentially from HDD | ~5–10 ms |
-| Round trip within a continent | ~20–50 ms |
+| Round trip within a continent | ~20–80 ms |
 | Cross-continent round trip | **~70–150 ms** |
-| New TLS connection across an ocean | 2–3 round trips ≈ 200–450 ms |
+| New TLS connection across an ocean | 2–3 round trips ≈ 150–450 ms |
 
-Rules: memory is ~1,000× faster than SSD random reads, which are ~100× faster than HDD seeks.
+Rules: memory is ~200–1,000× faster than SSD random reads, which are roughly 100× faster than HDD seeks.
 Network inside a datacenter is cheap; across oceans it is the dominant cost. Avoid sequential
 cross-region calls on the request path. See [Latency Numbers](../foundations/latency-numbers.md).
 
@@ -104,6 +104,9 @@ See [The Design Framework](../start/framework.md) and [The 45-Minute Playbook](.
 | Real-time push to clients | WebSockets or SSE ([Networking](../foundations/networking.md)) | Stateful connections, reconnect storms |
 | Proximity search | Geohash, quadtree or S2 cells ([Proximity Service](../case-studies/proximity-service.md)) | Cell-boundary neighbors, density skew |
 | Cross-cutting auth, routing, limits at the edge | [API gateway](../building-blocks/gateway-discovery.md) | Becomes a shared bottleneck and SPOF |
+| Serve a large language model | [Inference platform](../case-studies/llm-serving.md): continuous batching, prefix caching, token quotas | KV-cache memory caps concurrency; slow cold starts |
+| Answer questions over private documents | [RAG](../case-studies/rag-platform.md): hybrid retrieval plus reranking | Permission filtering, evaluation, prompt injection |
+| Search by meaning or similarity | [Vector index](../case-studies/vector-database.md) (HNSW, IVF-PQ) | Recall drift, selective filters, memory cost |
 | Large-scale analytics | Columnar warehouse or data lake ([Data Pipelines](../patterns/data-pipelines.md)) | Freshness vs cost; data governance |
 
 ## Consistency models in one line each
@@ -130,7 +133,7 @@ See [Consistency Models](../distributed/consistency-models.md) and [CAP & PACELC
 |---|---|---|---|---|
 | Relational (single primary) | PostgreSQL, MySQL | ACID, joins, mature tooling, flexible queries | Write scaling past one primary needs sharding | Orders, users, payments, anything relational |
 | Distributed SQL | Spanner, CockroachDB | SQL and transactions with horizontal scale | Higher write latency (consensus), cost, complexity | Global ledgers, multi-region strong consistency |
-| Key-value | DynamoDB, Redis | Predictable low latency, simple scaling | Access by key only, limited queries | Sessions, carts, caching, feature data |
+| Key-value | DynamoDB, Redis/Valkey | Predictable low latency, simple scaling | Access by key only, limited queries | Sessions, carts, caching, feature data |
 | Wide-column | Cassandra, Bigtable, HBase | Very high write throughput, time-ordered rows | Query-driven modeling, limited transactions | Messages, time series, activity logs |
 | Document | MongoDB | Flexible schema, nested data | Cross-document transactions and joins are weaker or costlier | Catalogs, content, user profiles |
 | Search engine | Elasticsearch, OpenSearch | Full-text relevance, faceting | Not a source of truth; indexing lag | Search, log analytics |
@@ -227,15 +230,20 @@ See the [Trade-off Cheat Sheet](../interview/tradeoffs-cheatsheet.md) for phrasi
 | Stateless API server doing real work | ~1K–10K RPS, depending on work per request |
 | Concurrent mostly-idle WebSocket connections per server | ~100K–1M with tuning; memory per connection is the limit |
 | Datacenter network interface | 10–100 Gbit/s (≈ 1.25–12.5 GB/s) |
-| NVMe SSD | ~1–7 GB/s sequential; hundreds of thousands of random IOPS |
-| HDD | ~100–200 MB/s sequential; ~100–200 random IOPS |
+| NVMe SSD | ~3–14 GB/s sequential; ~500K+ random read IOPS at high queue depth |
+| HDD | ~100–250 MB/s sequential; ~100–200 random IOPS |
 | Server memory | Typically 64 GB–1 TB |
-| Kafka-style broker | Hundreds of MB/s of writes; throughput scales with partitions and brokers |
+| Kafka-style broker | Tens to hundreds of MB/s of produce; throughput scales with partitions and brokers |
 | Object storage price | Roughly $0.02/GB-month for standard tier; internet egress is often several times that per GB transferred |
 
-**Typical object sizes.** Short text post with metadata ~1 KB. User profile row ~1–5 KB.
-Compressed photo ~200 KB–2 MB. 1080p video at ~5 Mbit/s ≈ 40 MB per minute. A log line
-~200–500 bytes. A metric data point ~10–20 bytes after compression (much more before).
+**Typical object sizes.** Short text post with metadata ~200 B–1 KB. User profile row ~1–5 KB.
+Feed-sized compressed photo ~100–500 KB (a phone original is several MB). 1080p video at ~5 Mbit/s ≈ 40 MB per minute. A log line
+~200 B–1 KB. A metric sample is 16 bytes raw and ~1–2 bytes compressed.
+
+**LLM serving.** End-to-end latency ≈ time to first token + output tokens × inter-token latency. Weights at
+16-bit = parameters × 2 bytes (70B ≈ 140 GB). KV cache ≈ 0.33 MB per token for a 70B-class model, so a 4K-token
+sequence holds ~1.3 GB. Cost = input tokens × input price + output tokens × output price, with output priced
+several times higher and cached input discounted. See [LLM Inference Platform](../case-studies/llm-serving.md).
 
 **Quick sanity checks.** 1 billion rows × 1 KB = 1 TB. 10K writes/s × 1 KB × 10⁵ s/day = 1 TB/day.
 100K RPS × 10 KB response = 1 GB/s egress = 8 Gbit/s. A cache for 100M users × 1 KB = 100 GB:

@@ -6,8 +6,9 @@
     systems, advanced storage and multi-region, six product designs, and finally the interview
     itself. Each module says why it matters, maps every topic to the exact section that covers it,
     gives you one thing to **do** (a lab to run or a design to draw on paper), and ends with
-    checkpoint questions you should answer out loud before moving on. Nothing here is new material:
-    it is a route through pages that already exist.
+    checkpoint questions you should answer out loud before moving on. It adds no new material: it is a
+    route through the core pages, and a [closing table](#after-the-track-the-remaining-pages) lists the
+    pages no module uses.
 
 ## How to use this track
 
@@ -29,8 +30,13 @@ the intensive pace, run each one as a timed 45-minute design before you read the
    missing the reasoning (not just the keywords), reread the linked section.
 
 Use the [flashcards](../practice/flashcards.md) for ten minutes a day and tick pages off in the
-[progress tracker](../practice/progress.md). The [learning roadmap](roadmap.md) covers the same
-ground organized by stage instead of by module, and is a good second view.
+[progress tracker](../practice/progress.md).
+
+**This track or the 12-week plan?** Follow one, not both. The [12-week plan](../practice/index.md#the-12-week-plan)
+is the default route: it covers the whole site, at 8–10 hours a week, and has you write something every
+week. This track asks for fewer hours, reads sections instead of whole pages, and checks you with
+questions. Either way, use the exit tests in the [learning roadmap](roadmap.md) to decide whether you are
+ready to move on.
 
 ```mermaid
 flowchart LR
@@ -326,7 +332,8 @@ level actually guarantee, and can explain the anomalies replication introduces.
 
 **Do this.** Design the data model for [Ticket Booking](../case-studies/ticket-booking.md) on
 paper: which table, which isolation level or lock prevents double-booking a seat, and which reads
-can go to replicas. Then read the case study.
+can go to replicas. Then read the case study. For a variation, do the same for
+[Hotel Reservation](../case-studies/hotel-reservation.md), which sells counts per night, not named seats.
 
 ??? question "A user edits their profile, refreshes, and sees the old value. Why, and how do you fix it?"
     The write went to the primary and the read went to an asynchronous replica that has not
@@ -564,7 +571,10 @@ on paper, then size a Kafka cluster with [the sizing walkthrough](../building-bl
 ??? question "A consumer group has 12 consumers on a topic with 8 partitions. What happens?"
     Four consumers sit idle, because each partition is assigned to at most one consumer in a
     group. Partition count caps a group's parallelism, which is another reason to choose it with
-    headroom.
+    headroom. The exception is a *share group* (production-ready since
+    [Kafka 4.2](https://kafka.apache.org/blog/2026/02/17/apache-kafka-4.2.0-release-announcement/)): its
+    consumers share partitions and acknowledge records one by one, so all 12 get work, but per-partition
+    ordering is lost.
 
 ??? question "Queue (SQS, RabbitMQ) or log (Kafka) for sending password-reset emails?"
     A queue. The work is independent tasks with per-message acknowledgment, retries, delays and a
@@ -776,6 +786,7 @@ a clock or a key misbehaves.
 | Multi-region application | [Multi-Region & Cell-Based Architecture](../patterns/multi-region-cells.md); [URL shortener: multi-region reads](../case-studies/url-shortener.md#76-multi-region-reads); [ID generator: multi-region](../case-studies/unique-id-generator.md#75-multi-region) |
 | Storing 10B records | [Key-value store estimates](../case-studies/key-value-store.md#3-back-of-the-envelope-estimates); [Distributed cache estimates](../case-studies/distributed-cache.md#3-back-of-the-envelope-estimates) |
 | 1M requests/s on a hot key | [Hot keys](../building-blocks/caching.md#hot-keys); [Thundering herds, hot keys and cold caches](../case-studies/distributed-cache.md#75-thundering-herds-hot-keys-and-cold-caches); [Sharding & Hot Keys lab](../labs/sharding.md) |
+| Vector store | [Vector Database](../case-studies/vector-database.md); [Vector search](../building-blocks/search.md#vector-search); [Vector Search lab](../labs/vector-search.md) |
 
 **Do this.** Design the [distributed cache](../case-studies/distributed-cache.md) on paper for
 10 billion items, then the [unique ID generator](../case-studies/unique-id-generator.md). For each,
@@ -787,7 +798,7 @@ write down the one failure you would test first.
     issue and alert. Use a monotonic clock for elapsed time, and keep worker IDs leased so a
     restarted node cannot reuse another's ID space.
 
-??? question "One key gets 1M reads/s and a Redis shard handles about 150K ops/s. What do you do?"
+??? question "One key gets 1M reads/s and a Redis shard handles about 100K ops/s. What do you do?"
     Adding shards does not help, because one key lives on one shard. Cache it in process on every
     app server with a 1–2 s TTL (500 servers then send at most about 500 reads/s), replicate the
     key under suffixes across shards, or read from replicas. Detect hot keys automatically rather
@@ -845,7 +856,7 @@ the critical path.
 
 | Topic | Where it is covered |
 |---|---|
-| User relationships (follow graph) | [Photo sharing: data model](../case-studies/photo-sharing.md#5-data-model); [News feed: data model](../case-studies/news-feed.md#5-data-model); [TAO & Memcache](../papers/tao-memcache.md) |
+| User relationships (follow graph) | [Photo sharing: data model](../case-studies/photo-sharing.md#5-data-model); [News feed: data model](../case-studies/news-feed.md#5-data-model); [Social Graph](../case-studies/social-graph.md); [TAO & Memcache](../papers/tao-memcache.md) |
 | Feed generation | [News feed: high-level design](../case-studies/news-feed.md#6-high-level-design); [How the feed differs from the generic news feed](../case-studies/photo-sharing.md#how-the-feed-differs-from-the-generic-news-feed) |
 | Fan-out on write vs fan-out on read | [Fan-out on write vs on read vs hybrid](../case-studies/news-feed.md#71-fan-out-on-write-vs-on-read-vs-hybrid); [Trade-off: fan-out on write vs read](../interview/tradeoffs-cheatsheet.md#8-fan-out-on-write-vs-fan-out-on-read) |
 | Media storage | [Upload and image processing pipeline](../case-studies/photo-sharing.md#71-the-upload-and-image-processing-pipeline); [Storage tiers, the CDN and private media URLs](../case-studies/photo-sharing.md#72-storage-tiers-the-cdn-and-private-media-urls) |
@@ -1111,3 +1122,20 @@ least one with a partner playing the interviewer. Score each against the
     numbers to justify components, goes deep on the two hardest parts, raises failure and
     operational concerns unprompted, and states trade-offs with the conditions under which it
     would choose differently.
+
+## After the track: the remaining pages
+
+The modules cover the core of the site. These pages are not used by a module. Read the supporting pages
+when you reach the module named, and use the case studies as extra timed designs, in any order, once
+you have finished that module.
+
+| After module | Case studies | Labs, papers, real systems and other pages |
+|---|---|---|
+| 4–6 (read path) | [Typeahead](../case-studies/typeahead.md), [web crawler](../case-studies/web-crawler.md), [comments & voting](../case-studies/comments-voting.md) | [Queueing](../labs/queueing.md) and [tail latency](../labs/tail-latency.md) labs |
+| 7–9 (data) | [Proximity service](../case-studies/proximity-service.md), [web search engine](../case-studies/search-engine.md), [file sync](../case-studies/file-sync.md) | [Search & inverted indexes](../building-blocks/search.md), [GFS & MapReduce](../papers/gfs-mapreduce.md), [Bigtable](../papers/bigtable.md), [Aurora](../papers/aurora.md), [Shopify](../real-world/shopify.md) |
+| 10–12 (distribution and failure) | [Digital wallet](../case-studies/digital-wallet.md), [stock exchange](../case-studies/stock-exchange.md), [job scheduler](../case-studies/job-scheduler.md), [workflow engine](../case-studies/workflow-engine.md) | [Percolator](../papers/percolator.md), [Stripe](../real-world/stripe.md), [Airbnb](../real-world/airbnb.md), [Amazon](../real-world/amazon.md) |
+| 13–16 (async) | [Email service](../case-studies/email-service.md), [calendar](../case-studies/calendar.md), [leaderboard & top-K](../case-studies/leaderboard-top-k.md), [fraud detection](../case-studies/fraud-detection.md), [data lakehouse](../case-studies/data-lakehouse.md) | [Dremel](../papers/dremel.md), [LinkedIn](../real-world/linkedin.md) |
+| 17–19 (storage) | [Object store](../case-studies/object-store.md), [collaborative editor](../case-studies/collaborative-editor.md) | [Serverless & edge](../patterns/serverless-edge.md) |
+| 20–25 (products) | [Maps & navigation](../case-studies/maps-navigation.md), [multiplayer game](../case-studies/multiplayer-game.md), [RAG platform](../case-studies/rag-platform.md), [LLM inference platform](../case-studies/llm-serving.md) | [Slack](../real-world/slack.md) |
+| Any time after 12 (operating it) | [Metrics & monitoring](../case-studies/metrics-monitoring.md), [logging](../case-studies/logging-platform.md), [distributed tracing](../case-studies/distributed-tracing.md), [feature flags](../case-studies/feature-flags.md), [experimentation](../case-studies/experimentation-platform.md), [CI/CD platform](../case-studies/ci-cd-platform.md), [container orchestrator](../case-studies/container-orchestrator.md), [code judge](../case-studies/code-judge.md), [authentication & SSO](../case-studies/auth-sso.md), [authorization](../case-studies/authorization-service.md) | [Observability](../operations/observability.md), [SRE](../operations/sre.md), [deployment](../operations/deployment.md), [security](../operations/security.md), [Borg](../papers/borg.md), [Zanzibar](../papers/zanzibar.md) |
+| Every module | | [Glossary](../reference/glossary.md), [cheat sheet](../reference/cheatsheet.md), [resources](../reference/resources.md) |

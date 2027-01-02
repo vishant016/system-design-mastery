@@ -69,6 +69,13 @@ as Dagster or Prefect) schedules these DAGs, tracks dependencies, retries failed
 **each task must be idempotent and parameterized by its logical date**, writing to a deterministic output
 partition that it fully overwrites. Then retries and backfills are safe by construction.
 
+Know exactly which date you get. In Airflow 2, a `@daily` run received the *previous* day, whose data was
+complete. In Airflow 3, a plain cron schedule uses a
+[trigger timetable](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dag-run.html) by
+default, so the midnight run receives the day that is *just starting*, and the task below would write an
+empty partition. Use `CronDataIntervalTimetable` for "process the day that ended", or subtract a day
+explicitly.
+
 ```python
 # Airflow-style task: idempotent, writes exactly one partition
 def build_daily_revenue(ds: str):          # ds = logical date, e.g. "2026-12-25"
@@ -89,8 +96,8 @@ A stream processor runs continuously over an unbounded input, typically a Kafka 
 | Engine | Deployment model | State | Strengths |
 |---|---|---|---|
 | [Kafka Streams](https://kafka.apache.org/documentation/streams/) | A library inside your service; scales with Kafka partitions | Local RocksDB, backed up to Kafka changelog topics | No separate cluster; natural for Kafka-in, Kafka-out services |
-| [Apache Flink](https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/) | A dedicated cluster (job manager plus task managers) | Large keyed state (RocksDB) with distributed checkpoints | Rich event-time semantics, very large state, low latency |
-| [Spark Structured Streaming](https://spark.apache.org/docs/latest/structured-streaming-programming-guide.html) | Micro-batches (or continuous mode) on a Spark cluster | Checkpointed state store | Same API as batch; good when latency of seconds is fine |
+| [Apache Flink](https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/) | A dedicated cluster (job manager plus task managers) | Large keyed state (local RocksDB; Flink 2 adds an experimental [remote-state backend](https://nightlies.apache.org/flink/flink-docs-stable/docs/ops/state/disaggregated_state/)) with distributed checkpoints | Rich event-time semantics, very large state, low latency |
+| [Spark Structured Streaming](https://spark.apache.org/docs/latest/structured-streaming-programming-guide.html) | Micro-batches on a Spark cluster; [real-time mode](https://spark.apache.org/docs/latest/streaming/real-time-mode.html) since 4.1 for lower latency | Checkpointed state store | Same API as batch; good when latency of seconds is fine. Real-time mode supports only some stateful queries (from 4.3) |
 | Managed (Google Dataflow, Amazon Managed Service for Apache Flink) | Fully managed | Managed | Less ops; vendor coupling |
 
 #### Event time vs processing time
@@ -248,6 +255,7 @@ replication slot pins WAL until the disk fills), you must re-snapshot. Monitor c
 | Transactions | None; readers can see half-written data | Full ACID | ACID via table metadata |
 | Schema | Schema-on-read; drift-prone | Enforced | Enforced, with evolution |
 | Cost | Cheapest storage | Highest per TB, simplest to use | Lake-like storage cost |
+| Who can read it | Anyone with file access | Mostly the warehouse, though major ones now also query Iceberg tables | Every engine that supports the format |
 | Typical products | S3/GCS/ADLS + Hive layout | BigQuery, Snowflake, Redshift | [Iceberg](https://iceberg.apache.org/), [Delta Lake](https://delta.io/), [Hudi](https://hudi.apache.org/) |
 
 **How open table formats work.** A table is a set of immutable data files plus a tree of metadata files
@@ -255,8 +263,13 @@ that list which data files belong to each **snapshot**. A write creates new data
 file, then atomically swaps a single pointer (in a catalog) from the old snapshot to the new one. That
 pointer swap gives you atomic commits, snapshot isolation for readers, optimistic concurrency between
 writers, **time travel** (query an older snapshot), schema evolution by column ID rather than by name,
-and row-level deletes and updates (via delete files or copy-on-write rewrites). Iceberg's
-[table spec](https://iceberg.apache.org/spec/) is readable and worth skimming. The lakehouse idea is
+and row-level deletes and updates (via copy-on-write rewrites or, in Iceberg format version 3, compact
+deletion vectors that replace position delete files). Iceberg's
+[table spec](https://iceberg.apache.org/spec/) is readable and worth skimming. Before you adopt a format
+version, check that *every* engine reading the table supports it; the slowest engine sets your version.
+The catalog holds that pointer, so it is a tier-0 dependency: prefer one that speaks the Iceberg REST
+protocol, and decide who runs compaction and snapshot expiry (managed options such as
+[Amazon S3 Tables](https://aws.amazon.com/s3/features/tables/) do both). The lakehouse idea is
 argued in the CIDR 2021 paper
 [Lakehouse: A New Generation of Open Platforms](https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf).
 
@@ -293,6 +306,10 @@ Lake tables are laid out in partitions, almost always by **date** (and sometimes
 dimension): `events/dt=2026-12-25/hour=13/part-0001.parquet`. Date partitioning matches the dominant
 access pattern (recent data, time ranges), makes retention a cheap "drop partition", and makes backfills
 natural ("rewrite dt=2026-12-25").
+
+The path layout above is the Hive style, where queries must filter on the partition column itself. Iceberg
+uses **hidden partitioning**: it derives the partition from a column (`day(event_time)`), so a filter on
+`event_time` prunes automatically and the scheme can change later without rewriting old data.
 
 Rules of thumb:
 
@@ -417,7 +434,8 @@ Walkthrough:
 - **Double counting on replay.** A sink that appends instead of upserting doubles numbers whenever the
   job restarts from a checkpoint or a backfill reruns. Make sinks idempotent or transactional.
 - **Checkpoint pressure.** Huge state or slow object storage makes checkpoints take longer than the
-  interval; backpressure builds and latency climbs. Use incremental checkpoints, prune state with TTLs.
+  interval; backpressure builds and latency climbs. Use incremental checkpoints, enable unaligned
+  checkpoints when backpressure delays the barriers, prune state with TTLs.
 - **Unbounded state.** Dedup sets or join buffers that never expire grow until the job dies. Every state
   needs a TTL tied to the business's lateness horizon.
 - **Schema drift.** An upstream team renames a column; the pipeline either crashes or, worse, silently
@@ -522,4 +540,5 @@ Sample questions:
 - [Debezium documentation](https://debezium.io/documentation/reference/stable/index.html).
 - [Apache Iceberg table spec](https://iceberg.apache.org/spec/) and [Parquet file format](https://parquet.apache.org/docs/file-format/).
 - Armbrust et al., [Lakehouse](https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf) (CIDR 2021).
-- Martin Kleppmann, [Designing Data-Intensive Applications](https://dataintensive.net/), chapters 10–11.
+- Martin Kleppmann, [Designing Data-Intensive Applications](https://dataintensive.net/) (2nd edition, 2026), the
+  batch and stream processing chapters.

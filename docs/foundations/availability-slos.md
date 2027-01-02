@@ -154,6 +154,20 @@ after users are fine).
 The SLA should be **looser** than the SLO so that you breach your internal objective (and react)
 long before you owe customers money. Many internal services have SLOs and no SLA at all.
 
+**Read your provider's SLA the same way.** Published commitments as of January 2027:
+
+| Service | Monthly uptime commitment | Condition that decides which row you get |
+|---|---|---|
+| [Amazon EC2](https://aws.amazon.com/compute/sla/) | 99.99% region-level; 99.5% per instance | Instances in two or more zones |
+| [Amazon RDS](https://aws.amazon.com/rds/sla/) | 99.95% Multi-AZ; 99.5% single instance | Multi-AZ deployment |
+| [Amazon S3 Standard](https://aws.amazon.com/s3/sla/) | 99.9% | The *design target* is 99.99%; the contract is looser |
+| [Amazon DynamoDB](https://aws.amazon.com/dynamodb/sla/) | 99.99%; 99.999% for global tables | Replicas in more than one region |
+| [Google Cloud Spanner](https://cloud.google.com/spanner/sla) | 99.99% regional; 99.999% dual- or multi-region | Instance configuration |
+
+Two consequences. The remedy is a credit on that service's bill, usually 10% for a near miss, which
+never covers your lost revenue. And an SLA is a price the provider agreed to pay, not a forecast:
+design for the failures you can survive, and use the SLA only as an input to the dependency math above.
+
 ### Good SLIs
 
 The SRE workbook's [Implementing SLOs](https://sre.google/workbook/implementing-slos/) recommends
@@ -354,7 +368,9 @@ user's ISP and phone are together ~99.5% available, a 99.999% backend is indisti
 - **Averaging away the tail.** A 99.9% availability SLO that ignores latency: a service that returns
   every request successfully after 30 seconds is "up" and useless. Pair availability with latency SLIs.
 - **Hidden serial dependencies.** DNS, auth, config service, secrets manager, feature flag service,
-  certificate renewal. List them all; each multiplies in.
+  certificate renewal. List them all; each multiplies in. Public certificates now live at most 200
+  days, falling to 100 in March 2027 and 47 in March 2029, so a manual renewal step fails more often
+  every year (see [networking](networking.md#tls-13)).
 - **Failover that was never tested.** An untested failover path has unknown availability. Exercise it
   regularly (game days, chaos tests).
 - **Retry amplification.** Five layers each making up to 3 attempts turn one failure into \( 3^5 = 243 \)

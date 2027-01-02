@@ -86,9 +86,32 @@ consistency bug in a money flow, an unbounded fan-out) before the cosmetic ones,
 can explain the fix and its cost. The [25 questions a principal asks in design
 review](staff-principal.md#reviewing-others-designs) are the best preparation.
 
+## The AI system design round
+
+Since about 2025, prompts built around a language model ("design a support assistant over our docs", "design an
+inference platform", "design an agent that can issue refunds") have spread from ML roles into general software
+loops. Some companies run them as a separate round; others simply use one as the "design X" prompt. Ask your
+recruiter which to expect. Prep guides agree on this trend, but companies publish little, so treat any claimed
+"official" question list with caution.
+
+It is still a system design interview: queues, caches, tenancy and failure handling all apply. What is added:
+
+| What is new | What a strong answer covers | Study |
+|---|---|---|
+| Output is probabilistic | How you would know it works: a golden set, calibrated judges, a release gate, online signals | [RAG: evaluation](../case-studies/rag-platform.md#75-evaluation-is-the-answer-better) |
+| Cost scales with tokens | Tokens per request × price, prompt caching, a smaller model for easy requests, token budgets per tenant | [LLM Inference Platform](../case-studies/llm-serving.md) |
+| Latency has two parts | Separate targets for time to first token and inter-token latency; streaming | [LLM Inference Platform](../case-studies/llm-serving.md) |
+| Knowledge comes from retrieval | Hybrid search, reranking, permission filtering before the model sees text | [RAG Platform](../case-studies/rag-platform.md), [Vector Database](../case-studies/vector-database.md) |
+| The model can act | Least-privilege tools, idempotent calls, step and spend limits, approval for irreversible actions | [Workflow Engine](../case-studies/workflow-engine.md), [Trade-off 40](tradeoffs-cheatsheet.md#40-llm-workflow-vs-agent) |
+| Input can be hostile | Prompt injection treated as certain, not prevented by a better prompt | [RAG: failure modes](../case-studies/rag-platform.md#9-failure-modes-and-mitigations) |
+
+The fastest way to lose this round is to draw an agent framework before asking whether a single model call would
+do. The playbook shows [how each phase changes](playbook.md#adapting-the-playbook-to-an-ai-system).
+
 ## How to prepare
 
-A plan that works for most engineers with 6–10 weeks of evenings:
+A plan that works for most engineers with 6–10 weeks of evenings (for a full week-by-week
+timetable, use the [12-week plan](../practice/index.md#the-12-week-plan)):
 
 1. **Learn the vocabulary of mechanisms** (weeks 1–3). Work through
    [Foundations](../foundations/index.md) and [Building Blocks](../building-blocks/index.md).
@@ -104,7 +127,9 @@ A plan that works for most engineers with 6–10 weeks of evenings:
 5. **Practice out loud** (weeks 5–10). Silent practice does not transfer. Do at least six timed
    mocks with a peer, recorded if possible. Pull prompts from the [Question Bank](question-bank.md)
    and compare against the [Mock Interview Transcript](mock-interview.md).
-6. **Audit your habits** using [Common Mistakes](common-mistakes.md). Most candidates repeat
+6. **Add one AI prompt** to your mocks (weeks 6–10), from
+   [section 8 of the Question Bank](question-bank.md#8-ml-and-ai-systems), even if you are not an ML engineer.
+7. **Audit your habits** using [Common Mistakes](common-mistakes.md). Most candidates repeat
    the same two or three mistakes in every mock; find yours.
 
 !!! tip "Principal's lens"
@@ -139,7 +164,7 @@ A plan that works for most engineers with 6–10 weeks of evenings:
 
     ---
 
-    38 classic decisions: when to choose each side and the phrase that shows you understand it.
+    40 classic decisions: when to choose each side and the phrase that shows you understand it.
 
     [:octicons-arrow-right-24: Read](tradeoffs-cheatsheet.md)
 
@@ -147,7 +172,7 @@ A plan that works for most engineers with 6–10 weeks of evenings:
 
     ---
 
-    28 failure patterns from real interviews: what they look like, why they hurt, what to do instead.
+    29 failure patterns from real interviews: what they look like, why they hurt, what to do instead.
 
     [:octicons-arrow-right-24: Read](common-mistakes.md)
 
@@ -155,7 +180,7 @@ A plan that works for most engineers with 6–10 weeks of evenings:
 
     ---
 
-    110+ prompts across ten categories with difficulty and the key insight each one tests.
+    130+ prompts across ten categories with difficulty and the key insight each one tests.
 
     [:octicons-arrow-right-24: Read](question-bank.md)
 

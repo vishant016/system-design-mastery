@@ -145,6 +145,10 @@ cuts that to \( 250 \times 100 = 25{,}000 \) batch messages/s.
 
 **Certificates.** 10M hostnames at ~5 KB per certificate and key is ~50 GB. With 90-day certificates
 renewed at 60 days, \( 10^{7} / (60 \times 86{,}400\ \text{s}) \approx 1.9 \) renewals/s.
+Plan for more: the CA/Browser Forum
+[caps public certificates](https://www.digicert.com/blog/tls-certificate-lifetimes-will-officially-reduce-to-47-days)
+at 200 days since March 2026, 100 days from 15 March 2027 and 47 days from 15 March 2029. At 47 days, renewed
+after about 31, the rate roughly doubles to ~3.7/s.
 
 **TLS handshakes.** At ~10 requests per connection, 55M RPS is 5.5M new connections/s. If half resume a
 session, 2.75M full handshakes/s across 5,000 servers is 550 per server per second: trivial for ECDSA
@@ -364,7 +368,8 @@ and the Unimog section of the [Cloudflare](../real-world/cloudflare.md) page.
 
 ### 7.2 TLS at the edge for millions of hostnames
 
-Every connection starts with a TLS handshake ([TLS 1.3, RFC 8446](https://www.rfc-editor.org/rfc/rfc8446)).
+Every connection starts with a TLS handshake ([TLS 1.3, RFC 9846](https://www.rfc-editor.org/rfc/rfc9846),
+which replaced RFC 8446 in July 2026).
 The client names the hostname in the **Server Name Indication** extension
 ([RFC 6066](https://www.rfc-editor.org/rfc/rfc6066)), and the server must find the right certificate
 before the handshake can proceed.
@@ -375,8 +380,8 @@ before the handshake can proceed.
   on a certificate) adds a few milliseconds to one handshake; precompute and push the certificates of the
   busiest hostnames.
 - **Automated issuance and renewal.** Issue through ACME ([RFC 8555](https://www.rfc-editor.org/rfc/rfc8555))
-  with HTTP-01 or DNS-01 validation, renew well before expiry (at ~2/s in our estimate), and use more than
-  one CA so a CA outage or revocation event does not block renewals. Expiry monitoring is a first-class
+  with HTTP-01 or DNS-01 validation, renew well before expiry (~2/s today, ~4/s with 47-day
+  certificates), and use more than one CA so a CA outage or revocation event does not block renewals. Expiry monitoring is a first-class
   alert: an expired certificate is an outage for that customer even though every server is healthy.
 - **Where the private key lives.** Three options, in increasing order of customer control:
 
@@ -965,7 +970,7 @@ which scales by adding servers. It is, in order of how often it hurts:
 - [RFC 5861: HTTP Cache-Control Extensions for Stale Content](https://www.rfc-editor.org/rfc/rfc5861),
   [RFC 9213: Targeted HTTP Cache Control](https://www.rfc-editor.org/rfc/rfc9213) and
   [RFC 9211: The Cache-Status HTTP Response Header Field](https://www.rfc-editor.org/rfc/rfc9211).
-- [RFC 8446: TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446),
+- [RFC 9846: TLS 1.3](https://www.rfc-editor.org/rfc/rfc9846) (2026, obsoletes RFC 8446),
   [RFC 6066: TLS Extensions (SNI)](https://www.rfc-editor.org/rfc/rfc6066),
   [RFC 8555: ACME](https://www.rfc-editor.org/rfc/rfc8555),
   [RFC 8470: Using Early Data in HTTP](https://www.rfc-editor.org/rfc/rfc8470).

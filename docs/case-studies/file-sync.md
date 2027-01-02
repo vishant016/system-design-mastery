@@ -346,6 +346,7 @@ Ordered from biggest to smallest win in practice:
 5. **LAN sync** — a device fetches blocks from another device on the same local network instead of the internet.
 6. **Streaming sync** — a downloading device prefetches blocks while the upload is still in progress, overlapping the two transfers; Dropbox reported up to 2× speedup for large files with this ([source](https://dropbox.tech/infrastructure/streaming-file-synchronization)).
 7. **Parallel block transfers** and connection reuse to fill high-latency links.
+8. **Online-only placeholders** — the file appears in the folder with its name and size, but blocks download only when something opens it. Current desktop operating systems provide the hook (Cloud Files API on Windows, File Provider on macOS), and users now expect it. It also changes the client: "content not present locally" becomes a state in the local tree that must never be mistaken for a deletion, and backup or antivirus scans can trigger mass downloads unless you detect them.
 
 ### 7.5 Conflicts, versioning and consistency of metadata
 

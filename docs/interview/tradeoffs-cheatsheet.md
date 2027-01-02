@@ -2,7 +2,7 @@
 
 !!! abstract "In one minute"
     Every system design decision is a trade-off, and interviewers listen for whether you can argue
-    both sides. This page covers 38 decisions that come up repeatedly. For each: the options, when
+    both sides. This page covers 40 decisions that come up repeatedly. For each: the options, when
     to choose each, and a "magic phrase" — a one-sentence statement of the underlying mechanism
     that tells an interviewer you understand *why*, not just *what*. Do not recite the phrases;
     understand them well enough to say them in your own words, then follow the link to the page
@@ -70,6 +70,8 @@ See [Common Mistakes](common-mistakes.md).
 | 36 | [Event sourcing vs state storage](#36-event-sourcing-vs-current-state-storage) | Auditability vs simplicity |
 | 37 | [Orchestration vs choreography](#37-orchestration-vs-choreography) | Visibility vs coupling |
 | 38 | [Offset vs cursor pagination](#38-offset-vs-cursor-pagination) | Flexibility vs stability |
+| 39 | [RAG vs long context vs fine-tuning](#39-rag-vs-long-context-vs-fine-tuning) | Freshness and control vs simplicity |
+| 40 | [LLM workflow vs agent](#40-llm-workflow-vs-agent) | Predictability vs flexibility |
 
 ---
 
@@ -323,6 +325,9 @@ Go deeper: [Queues, Pub/Sub & Logs](../building-blocks/messaging.md),
 **Magic phrase:** "A queue deletes a message once it's handled; a log keeps it and lets each
 consumer track its own offset, which is what makes replay and new consumers cheap."
 
+The boundary has blurred: Kafka's share groups, production-ready since 4.2 (2026), add per-message acknowledgement
+to a log by giving up per-partition ordering.
+
 Go deeper: [Queues, Pub/Sub & Logs](../building-blocks/messaging.md), [Kafka](../papers/kafka.md).
 
 ### 37. Orchestration vs choreography
@@ -399,8 +404,8 @@ Go deeper: [Caching](../building-blocks/caching.md).
 | **Choose when** | Billing, financial reporting, anything audited | Unique counts, heavy hitters, membership tests at huge scale |
 | **Cost** | Memory and compute proportional to cardinality | Bounded error you must explain to stakeholders |
 
-**Magic phrase:** "HyperLogLog counts a billion distinct items in about 12 KB with roughly 1%
-error. I'd use it for the dashboard and an exact batch job for billing."
+**Magic phrase:** "HyperLogLog counts a billion distinct items in about 12 KB with under 1%
+standard error. I'd use it for the dashboard and an exact batch job for billing."
 
 Go deeper: [Probabilistic Data Structures](../building-blocks/probabilistic.md),
 [Ad Click Aggregation](../case-studies/ad-click-aggregation.md).
@@ -582,6 +587,36 @@ version; it's the on-call rotation for the next five years."
 
 Go deeper: [Thinking Like a Staff+ Architect](staff-principal.md#build-vs-buy),
 [Capacity, Performance & Cost](../operations/capacity-cost.md).
+
+---
+
+## AI systems
+
+### 39. RAG vs long context vs fine-tuning
+
+| | RAG | Long context | Fine-tuning |
+|---|---|---|---|
+| **Choose when** | Facts are large in volume, change often, need citations or per-user permissions | A small, stable set of documents fits in the prompt and is reused across requests | You need consistent behavior (format, tone, a narrow skill), or a smaller model to match a larger one on one task |
+| **Cost** | An ingestion and search system to run; answers are only as good as retrieval | Input tokens on every request (prompt caching softens this); higher time to first token | Training data, evaluation and retraining per model version; facts go stale and can't be access-controlled |
+
+**Magic phrase:** "Retrieval changes what the model knows; fine-tuning changes how it behaves. I'd start with
+prompting plus retrieval and fine-tune only when evaluation shows a behavior gap."
+
+Go deeper: [RAG & Vector Search Platform](../case-studies/rag-platform.md),
+[LLM Inference Platform](../case-studies/llm-serving.md).
+
+### 40. LLM workflow vs agent
+
+| | Workflow (code decides the steps) | Agent (model decides the steps) |
+|---|---|---|
+| **Choose when** | Steps are known: classify, retrieve, draft, check | Steps can't be listed in advance: debugging, open-ended research |
+| **Cost** | Fails on cases nobody anticipated | Variable cost and latency, compounding errors, larger security surface, harder testing |
+
+**Magic phrase:** "An agent buys flexibility with predictability. I'd bound it with step and spend limits, make
+every tool call idempotent, and keep a person on the irreversible ones."
+
+Go deeper: [Workflow Orchestration Engine](../case-studies/workflow-engine.md),
+[Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents).
 
 ---
 

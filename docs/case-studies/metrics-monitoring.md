@@ -463,7 +463,7 @@ silent ones. Principles:
 | --- | --- | --- | --- |
 | v1 | 1 cluster, ~1M series | One Prometheus server pair (both scrape the same targets), local disk, one Alertmanager pair | Memory on the single server as series grow; retention limited by local disk |
 | v2 | ~10–50M series, many clusters | Prometheus per cluster, a global query layer that fans out (federation or a sidecar-based system such as Thanos), blocks uploaded to object storage | Global queries slow; cardinality incidents in one team affect a shared server |
-| v3 | ~500M series, multi-tenant | Horizontally scaled push backend (distributors, ingesters, store gateways as in this design; e.g., Mimir/Cortex architecture), tenant limits, shuffle sharding | Query cost, compaction lag, rule evaluation scale |
+| v3 | ~500M series, multi-tenant | Horizontally scaled push backend (distributors, ingesters, store gateways as in this design; e.g., Cortex or classic Mimir architecture), tenant limits, shuffle sharding | Query cost, compaction lag, rule evaluation scale |
 | v4 | Planet scale | Regional zones that work autonomously, global query and config planes, query pushdown, collection-time aggregation (Monarch-like) | Organizational: schema governance, cost attribution per team |
 
 ## 9. Failure modes and mitigations
@@ -487,9 +487,11 @@ silent ones. Principles:
 | --- | --- | --- | --- |
 | Consistency | Availability first: drop late writes, return partial results with a flag | Strongly consistent TSDB | Billing or quota systems built on metrics (better: use a ledger) |
 | Storage | Custom TSDB: memory head + immutable compressed blocks in object storage | Wide-column store (Cassandra/Bigtable-backed TSDBs) | You already run that store at scale and need very long raw retention |
+| Write durability | Each sample goes to 3 ingesters, quorum write | Kafka as the write-ahead log; ingesters only consume it, so a push succeeds once the brokers have replicated it | You already run Kafka well, or heavy queries on ingesters hurt ingestion. It decouples reads from writes and is the preferred architecture since [Mimir 3.0](https://grafana.com/docs/mimir/latest/get-started/about-grafana-mimir-architecture/about-ingest-storage-architecture/) |
 | Collection | Agent scrapes locally, pushes upstream | Pure pull from a central server | Small or single-cluster deployments |
 | Data model | Labels (dimensional) | Hierarchical dotted names (Graphite) | Never for new systems; labels enable flexible aggregation |
 | Percentiles | Histograms aggregated at query time | Client-computed summaries | Single-instance precision matters more than aggregation |
+| Histogram format | Classic fixed buckets, one series per bucket | Native histograms: exponential buckets stored in one series, stable since [Prometheus 3.8](https://groups.google.com/g/prometheus-announce/c/NqC1FhcgA-s) but still opt-in per scrape | New latency metrics, when every client, agent and dashboard in the path supports them: fewer series and no bucket boundaries to guess |
 | Aggregation timing | Query time plus recording rules | Collection-time aggregation (drop the pod label at ingestion) | Very high cardinality where per-pod detail is not needed; it loses detail permanently |
 | Build vs buy | Open source stack (Prometheus, Mimir/Thanos) | SaaS (per-series pricing) | Small teams; but watch cost: per-series pricing makes cardinality a budget problem |
 

@@ -205,7 +205,7 @@ flowchart LR
 
 The new platform models each entity (trip, order, job) as a **statechart** (a hierarchical state machine),
 and a coordinator executes the triggered changes across entities inside a **single Spanner read-write
-transaction**. Because Spanner did not offer change data capture, Uber built **LATE** (Latent Asynchronous
+transaction**. Because Spanner did not offer change data capture at the time (change streams arrived in 2022), Uber built **LATE** (Latent Asynchronous
 Task Execution): post-commit work is written to a table in the same transaction and executed by workers
 with at-least-once semantics, the transactional outbox pattern. The rewrite took about two years, more than
 100 engineers across 30+ teams, and was validated with shadow comparisons and dedicated test cities
@@ -241,7 +241,8 @@ In 2023 Uber reported Cadence running more than 12 billion executions and 270 bi
 across more than 1,000 services ([Demirkaya, 2023](https://www.uber.com/blog/announcing-cadence/)). Cadence's
 co-creators, Maxim Fateev and Samar Abbas, previously built Amazon's Simple Workflow Service and went on to
 found Temporal, which describes Cadence as its predecessor ([Temporal](https://temporal.io/about)). Uber
-kept developing Cadence as its own open source project and released version 1.0 in 2023. See
+kept developing Cadence as its own open source project and released version 1.0 in 2023; it became a
+CNCF sandbox project in 2025 ([Uber, 2025](https://www.uber.com/blog/cadence-workflow-joins-the-cloud-native-computing-foundation/)). See
 [Distributed Job Scheduler](../case-studies/job-scheduler.md).
 
 ## What was clever
@@ -265,9 +266,19 @@ kept developing Cadence as its own open source project and released version 1.0 
   moved fulfillment to a strongly consistent, transactional store and wrote off the consistency-for-latency
   trade it made in 2014 ([Neerabail et al., 2021](https://www.uber.com/blog/fulfillment-platform-rearchitecture/)).
 - **Peer-to-peer sharding has a ceiling.** Ringpop let stateful services scale out quickly, but its gossip
-  ring limited pod size, and the 2021 platform moved state into the database instead of the app tier.
+  ring limited pod size, and the 2021 platform moved state into the database instead of the app tier. Cadence kept
+  Ringpop longer and hit another limit: hashing balances the number of shards, not their load. In 2026 Uber
+  described **Shard Manager**, an open-source service that assigns shards explicitly from reported load,
+  stores assignments in etcd and stays off the request path; the hottest Cadence matching host dropped 38%
+  in CPU ([Taankvist et al., 2026](https://www.uber.com/blog/introducing-shard-manager/)).
 - **Schemaless was too narrow** as a general-purpose database. Docstore added schemas, transactions and Raft
   replication on top of the same MySQL foundation ([Chaudhary et al., 2021](https://www.uber.com/blog/schemaless-sql-database/)).
+- **Every team built its own cache in front of Docstore** until Uber put one inside it. **CacheFront**, a
+  Redis cache in Docstore's query layer, served over 150 million rows per second at peak in 2025. The first
+  version relied on TTLs and change data capture, so reads could be stale for a moment after a write. Now
+  the write path itself invalidates the affected rows, and a checker compares cached values with the
+  binlog to measure staleness
+  ([Pozniansky and Narayanareddy, 2025](https://www.uber.com/blog/how-uber-serves-over-150-million-reads/)).
 - **Languages and frameworks aged.** The 2021 post notes that Node.js and the HTTP/JSON framework of the
   original fulfillment services were no longer recommended at Uber by 2018.
 
@@ -352,4 +363,7 @@ kept developing Cadence as its own open source project and released version 1.0 
 - Neerabail, Massoudi, Srivastava (2021). [Uber's Fulfillment Platform: Ground-up Re-architecture to Accelerate Uber's Go/Get Strategy](https://www.uber.com/blog/fulfillment-platform-rearchitecture/).
 - Uber (2019). [Conducting Better Business with Uber's Open Source Orchestration Tool, Cadence](https://www.uber.com/blog/open-source-orchestration-tool-cadence-overview/).
 - Demirkaya (2023). [Announcing Cadence 1.0](https://www.uber.com/blog/announcing-cadence/).
+- Uber (2025). [Cadence workflow joins the Cloud Native Computing Foundation](https://www.uber.com/blog/cadence-workflow-joins-the-cloud-native-computing-foundation/) (sandbox project).
+- Pozniansky, Narayanareddy (2025). [How Uber serves over 150 million reads per second from integrated cache](https://www.uber.com/blog/how-uber-serves-over-150-million-reads/).
+- Taankvist, Holt, Yestemirova (2026). [Introducing Shard Manager](https://www.uber.com/blog/introducing-shard-manager/).
 - Temporal. [About Temporal (company history)](https://temporal.io/about).

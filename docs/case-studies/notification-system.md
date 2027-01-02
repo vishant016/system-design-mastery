@@ -59,7 +59,10 @@ $$
 Suggested channel split: push 1.2B/day, in-app 500M, email 280M, SMS 20M.
 
 **Push fan-out.** Each push targets ~1.5 devices: \( 1.2 \times 10^9 \times 1.5 = 1.8 \times 10^9 \)
-provider requests/day, about 18K/s average and 50K/s+ at peak.
+provider requests/day, about 18K/s average and 50K/s+ at peak. That exceeds the default FCM quota of
+600,000 messages per minute (10K/s) per project, so a
+[quota increase](https://firebase.google.com/docs/cloud-messaging/throttling-and-quotas) is a launch
+dependency: Firebase asks for at least 15 days' notice for larger raises.
 
 **Campaign burst.** 100M recipients in one hour on top of normal load:
 
@@ -248,9 +251,12 @@ respect an opt-out that happened after it was scheduled.
   replies suppress an address regardless of what the user's settings say, until re-verified.
 - **One-click unsubscribe** in marketing email via the `List-Unsubscribe` and `List-Unsubscribe-Post`
   headers ([RFC 8058](https://www.rfc-editor.org/rfc/rfc8058)); major mailbox providers now expect this
-  from bulk senders (see Google's [email sender guidelines](https://support.google.com/a/answer/81126)).
+  from bulk senders, along with SPF, DKIM and DMARC and a spam-complaint rate under 0.3% (see Google's
+  [email sender guidelines](https://support.google.com/mail/answer/81126); Yahoo and Microsoft have similar
+  rules). Mail that fails them can be rejected outright, not just filed as spam.
 - **Consent records:** store when and how consent was given for SMS and marketing email; anti-spam and
-  telemarketing laws in many countries require proof and honoring opt-outs promptly.
+  telemarketing laws in many countries require proof and honoring opt-outs promptly (in the US, FCC rules
+  allow at most 10 business days for calls and texts; aim for minutes).
 - **Caching:** preferences are read at 60K/s and change rarely, so cache aggressively, but invalidate on
   change (publish an event) rather than waiting for TTL. An opt-out that takes an hour to apply is a
   compliance problem.
@@ -295,8 +301,8 @@ Implement caps with counters in a fast store (per-user sliding windows; see
 The cap check and counter increment happen in the orchestrator after preference filtering, so suppressed
 notifications do not consume budget.
 
-There is also outbound rate limiting toward providers: APNs and FCM throttle senders that exceed their
-quotas, SMS throughput is limited per sender number or short code, and email providers throttle new IPs
+There is also outbound rate limiting toward providers: FCM returns `429` above a per-project quota, APNs
+returns `429` when one device token gets too many requests, SMS throughput is limited per sender number or short code, and email providers throttle new IPs
 and domains. Each channel worker pool runs a token bucket per provider account and per sender identity.
 
 ### 7.5 Retries and provider failover
@@ -306,7 +312,7 @@ Classify every provider response; the right reaction depends on the class.
 | Class | Examples | Action |
 |---|---|---|
 | Success | APNs `200`, FCM success, SMS accepted | Mark sent; wait for delivery receipt where available |
-| Permanent, recipient | APNs `410 Unregistered`, FCM `UNREGISTERED`, email hard bounce, invalid phone number | Do not retry; deactivate token or add to suppression list |
+| Permanent, recipient | APNs `410`, FCM `404 UNREGISTERED`, email hard bounce, invalid phone number | Do not retry; deactivate token or add to suppression list. APNs sends a timestamp with `410`: keep the token if the app re-registered it after that time |
 | Permanent, request | Payload too large, bad template | Do not retry; alert the sender (it is a bug) |
 | Throttled | HTTP `429`, provider-specific quota errors | Retry after the indicated delay; slow the token bucket |
 | Transient | `5xx`, timeouts, connection resets | Retry with exponential backoff and jitter, within TTL |
@@ -332,7 +338,9 @@ from UTC-12 to UTC+14 and include half-hour and 45-minute offsets.
   daylight saving time and with law.
 - The **segment expander** groups recipients by time zone and computes each group's UTC send time. For
   user-local scheduling of a 100M campaign, that produces a few dozen waves, which also spreads the load
-  naturally.
+  naturally. Offset each wave a few minutes from the hour and ramp it up: everyone sends at 9:00 sharp, and
+  FCM's [scaling guide](https://firebase.google.com/docs/cloud-messaging/scale-fcm) asks senders to avoid the
+  two minutes around each hour mark and to ramp over at least 60 seconds.
 - The **scheduler** stores due items in time buckets (for example, a table partitioned by due minute, or
   a delay queue). Pollers claim the current bucket with a lease, publish items to the priority topics, and
   mark the bucket done. This is the same shape as the [distributed job scheduler](job-scheduler.md).
@@ -415,7 +423,7 @@ A campaign to 100M users is a batch job disguised as a notification:
 | Stale preferences cache | Messages sent to opted-out users | Compliance audits, complaint rate | Event-driven invalidation, short TTL as backstop |
 | Wrong campaign audience or content | Mass incident, possibly legal | Real-time send monitoring, seed-list previews | Approval workflow, test sends, kill switch, gradual ramp |
 | Scheduler stuck or behind | Late notifications | Due-but-unsent backlog age | Leased buckets with takeover, TTL drop, catch-up with rate limits |
-| Device token churn | Wasted sends, provider throttling | Unregistered error rate | Deactivate on permanent errors, refresh tokens on app start |
+| Device token churn | Wasted sends, provider throttling | Unregistered error rate | Deactivate on permanent errors, refresh tokens on app start, drop tokens unseen for months ([FCM expires](https://firebase.google.com/docs/cloud-messaging/manage-tokens) Android tokens after 270 inactive days) |
 | Email domain reputation damage | Mail goes to spam for all users | Bounce and complaint rates, inbox placement tests | Suppression lists, separate sending domains for marketing vs transactional, warm-up |
 | Webhook storms from providers | Tracking pipeline overload | Ingestion lag | Buffer webhooks into a log, process asynchronously, idempotent handlers |
 
@@ -455,6 +463,11 @@ A campaign to 100M users is a batch job disguised as a notification:
     state.
 
 ??? question "How do you deliver a time-sensitive OTP when push is unreliable?"
+    First ask whether you need an SMS code at all. Passkeys and authenticator apps remove the delivery problem
+    and the cost, and NIST's 2025 guidelines
+    ([SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html)) class SMS and voice codes as a restricted
+    authenticator because of SIM-swap and interception risk. Keep SMS as a fallback.
+
     Send OTP through the critical class with reserved capacity, primarily by SMS (or push if the user has a
     verified app session and you support in-app codes), with a short TTL. If the first channel fails
     clearly, fall back to another; let the user request a resend after a delay rather than auto-sending
@@ -492,10 +505,12 @@ A campaign to 100M users is a batch job disguised as a notification:
 
 - Apple: [Sending notification requests to APNs](https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns)
   and the [User Notifications documentation](https://developer.apple.com/documentation/usernotifications).
-- [Firebase Cloud Messaging documentation](https://firebase.google.com/docs/cloud-messaging).
+- Firebase Cloud Messaging: [documentation](https://firebase.google.com/docs/cloud-messaging),
+  [throttling and quotas](https://firebase.google.com/docs/cloud-messaging/throttling-and-quotas) and
+  [sending at scale](https://firebase.google.com/docs/cloud-messaging/scale-fcm).
 - [RFC 8030: Generic Event Delivery Using HTTP Push](https://www.rfc-editor.org/rfc/rfc8030) — the Web Push protocol.
 - [RFC 8058: One-Click Unsubscribe for email](https://www.rfc-editor.org/rfc/rfc8058).
-- Google Workspace: [Email sender guidelines](https://support.google.com/a/answer/81126).
+- Google: [Email sender guidelines](https://support.google.com/mail/answer/81126).
 - Amazon SES: [email deliverability concepts](https://docs.aws.amazon.com/ses/latest/dg/send-email-concepts-deliverability.html).
 - [Amazon Builders' Library: Avoiding insurmountable queue backlogs](https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/).
 - [Amazon Builders' Library: Timeouts, retries and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/).

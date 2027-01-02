@@ -193,8 +193,9 @@ and federated queries to Bigtable, F1 and Cloud Storage. But in situ data can't 
 given statistics, many queries hit data seen for the first time, and DML on loose files is
 impractical; external customers also did not want to manage files securely. Hence **BigQuery managed
 storage** next to external tables. On the language side, Dremel's quirky dialect (it initially had
-no joins) was replaced by **GoogleSQL**, an ANSI-based dialect shared by BigQuery, Cloud Spanner and
-others and open-sourced as ZetaSQL.
+no joins) was replaced by **GoogleSQL**, an ANSI-based dialect shared by BigQuery, Spanner, Bigtable
+and others. Its parser and analyzer are open source; the project was called ZetaSQL until it was
+[renamed GoogleSQL in 2026](https://opensource.googleblog.com/2026/02/zetasql-is-being-renamed-to-googlesql.html).
 
 ### Columnar format: Capacitor, Parquet and the alternatives
 

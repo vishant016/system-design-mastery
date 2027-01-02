@@ -64,7 +64,16 @@ flowchart TB
 | Caching | Cache idempotent GET responses | Offload hot reads |
 
 Products: AWS API Gateway, Google Apigee and API Gateway, Kong, Envoy-based gateways (Envoy Gateway,
-Gloo, Contour), NGINX, Netflix Zuul, and Kubernetes ingress controllers implementing the Gateway API.
+kgateway, Contour), NGINX, and Netflix Zuul.
+
+**On Kubernetes, build new work on the Gateway API, not Ingress.** The older `Ingress` API still works
+but is frozen, and the project
+[recommends Gateway](https://kubernetes.io/docs/concepts/services-networking/ingress/) instead. The
+[Gateway API](https://gateway-api.sigs.k8s.io/docs/) expresses header matching, weighted traffic splits
+and cross-namespace routes as typed fields rather than vendor annotations, and it separates the platform
+team's `Gateway` from each service team's `HTTPRoute`. The widely used community **ingress-nginx**
+controller was [retired in March 2026](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/)
+and gets no more security fixes, so a cluster still running it needs a migration plan.
 
 ### Gateway anti-patterns
 
@@ -166,9 +175,11 @@ In Kubernetes, discovery is built in:
    **EndpointSlices**, each holding up to 100 endpoints by default. Slices replaced the single
    Endpoints object because updating one huge object for a 5,000-pod service on every pod change
    generated enormous API-server and network traffic.
-3. **kube-proxy** on every node watches slices and programs iptables, IPVS or nftables rules (or a
+3. **kube-proxy** on every node watches slices and programs iptables or nftables rules (or a
    replacement such as Cilium does the same with eBPF) so that traffic to the ClusterIP is
-   load-balanced to a pod IP: server-side discovery without an actual proxy hop.
+   load-balanced to a pod IP: server-side discovery without an actual proxy hop. The older IPVS mode
+   is [deprecated since Kubernetes 1.35](https://kubernetes.io/docs/reference/networking/virtual-ips/);
+   nftables is its replacement for large clusters.
 4. **Headless Services** (`clusterIP: None`) return pod IPs directly from DNS, for client-side load
    balancing and stateful sets.
 
@@ -260,7 +271,10 @@ What it costs:
 pods on the node, and optional per-service **waypoint proxies** (Envoy) are added only where L7
 features are needed. **Cilium** implements much of the mesh in eBPF in the kernel with per-node proxies
 for L7. Fewer proxies mean less resource overhead and simpler upgrades (no restarting every pod to
-update a sidecar), at the cost of shared per-node components and a newer, less battle-tested model.
+update a sidecar), at the cost of shared per-node components and a newer model. Ambient mode has been
+generally available [since Istio 1.24](https://istio.io/latest/news/releases/1.24.x/announcing-1.24/)
+(November 2024). Managed meshes can also disappear: AWS ended App Mesh on 30 September 2026, so weigh
+how portable your mesh configuration is.
 
 | | No mesh (libraries) | Sidecar mesh (Istio, Linkerd) | Sidecarless / ambient |
 |---|---|---|---|
@@ -268,7 +282,7 @@ update a sidecar), at the cost of shared per-node components and a newer, less b
 | Per-call overhead | Lowest | Two proxy hops | Lower for L4; L7 via waypoint hop |
 | Resource cost | Lowest | Highest (proxy per pod) | Lower (per node) |
 | Upgrade model | Rebuild every service | Restart pods to update sidecars | Upgrade node components |
-| Maturity | Very mature | Mature | Newer |
+| Maturity | Very mature | Mature | Newer (Istio ambient GA since late 2024) |
 | Choose when | Few languages, small fleet, strong platform libraries (gRPC xDS) | Many languages, strict mTLS/zero-trust requirements | Large fleets where sidecar cost hurts |
 
 ### Configuration management and dynamic config

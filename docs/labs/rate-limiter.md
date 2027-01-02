@@ -65,8 +65,9 @@ moment requests leave the queue, not when they arrive.
 6. **Steady overload.** Click *Preset: steady overload* (18 req/s against a 10/s limit). All algorithms converge to
    accepting roughly 10/s (about 50–60%); the differences between them matter at the edges of bursts, not in
    steady state.
-7. **Memory per client.** Raise the limit to 30 and the window to 4 s. The sliding log now stores up to 120
-   timestamps per client; everything else stays at 2–3 numbers. Multiply by 10 million clients to see why large
+7. **Memory per client.** Raise the limit to 30, the window to 4 s and the steady rate to 30 req/s. The sliding log
+   now stores up to 120 timestamps per client. The other algorithms keep 2–3 numbers each, apart from the
+   requests waiting in the leaky bucket's queue. Multiply by 10 million clients to see why large
    systems rarely use exact logs.
 8. **Reseed.** Click *Reseed traffic* a few times. The exact numbers move, but the ranking of peaks (fixed window
    highest under boundary bursts; log and leaky bucket at the limit) is stable. Trust patterns, not single runs.

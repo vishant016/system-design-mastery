@@ -52,7 +52,9 @@ thread per core is ideal.
   tell me when done". Windows IOCP works this way. Linux **`io_uring`** (kernel 5.1+) uses two shared ring
   buffers (submission and completion queues) between user space and the kernel, so a program can
   submit and reap many operations with few or no system calls, and it covers file I/O, which epoll
-  cannot make asynchronous.
+  cannot make asynchronous. PostgreSQL 18 added asynchronous reads with `io_uring` as an
+  [optional method](https://www.postgresql.org/docs/current/runtime-config-resource.html); its default
+  is a pool of worker processes. Some hardened container platforms disable `io_uring`, so check first.
 
 ### Event loop vs thread-per-request
 
@@ -80,8 +82,9 @@ flowchart LR
 
 Green threads (Go, Java virtual threads, Erlang) aim to give you both: sequential code on top of an
 event-loop-style runtime that parks a task when it would block. They narrow the gap, though pinning
-(a virtual thread blocked inside native code or, in earlier JDKs, a `synchronized` block) can still
-starve the carrier threads.
+can still starve the carrier threads: a Java virtual thread that blocks inside native code holds its
+OS thread. Before JDK 24, blocking inside a `synchronized` block pinned it too
+([JEP 491](https://openjdk.org/jeps/491) removed that), so on JDK 21 check your drivers for it.
 
 ### Little's Law
 

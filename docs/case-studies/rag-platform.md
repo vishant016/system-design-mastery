@@ -44,8 +44,8 @@
 - Cost per answered query tracked; the LLM step is the dominant cost.
 - Availability 99.9% for queries; ingestion may lag but must catch up without data loss.
 
-**Out of scope:** training the LLM, agentic tool use (calling source APIs to act), and the source
-systems themselves.
+**Out of scope:** training the LLM, agents that *act* (calling source APIs to change things), and the
+source systems themselves. Agents that only *search* are in scope (§7.6).
 
 ## 3. Back-of-the-envelope estimates
 
@@ -75,7 +75,9 @@ $$
 \frac{3.2 \times 10^{11}\ \text{tokens}}{10^5\ \text{tokens/s}} = 3.2 \times 10^6\ \text{GPU-s} \approx 890\ \text{GPU-hours}
 $$
 
-At a placeholder $2.50 per GPU-hour that is ~$2,200, or about 9 hours on 100 GPUs. **Re-embedding
+At a placeholder $2.50 per GPU-hour (see the [LLM case study](llm-serving.md) for market prices) that
+is ~$2,200, or about 9 hours on 100 GPUs. Cost scales with model size: a multi-billion-parameter embedder
+such as Qwen3-Embedding-8B costs over 20x more per token. **Re-embedding
 the whole corpus for a model upgrade costs about the same**: cheap in GPU dollars, expensive in
 orchestration, dual indexes and evaluation (§7.1).
 
@@ -272,7 +274,10 @@ sequenceDiagram
 **Parsing is where quality is lost first.** A PDF with two columns, tables and footers parsed as one
 text stream produces chunks that mix unrelated sentences. Use format-aware parsers that keep
 structure: headings, lists, tables (as Markdown or row-wise text), slide titles, ticket fields, and
-thread structure for chat. Keep the **heading path** ("HR Handbook > Germany > Leave") with each
+thread structure for chat. For scans, slides and charts, where text extraction fails, run a
+vision-language model to transcribe the page, or embed the page image directly with a multimodal or
+late-interaction visual model ([ColPali](https://arxiv.org/abs/2407.01449)). Both cost far more per page
+than text parsing, so route only the pages that need them. Keep the **heading path** ("HR Handbook > Germany > Leave") with each
 chunk; it is cheap context for both retrieval and the LLM.
 
 **Chunking strategies.**
@@ -299,6 +304,13 @@ that is ~$256K with a 70B-class model, plus output (~50 tokens × \(8 \times 10^
 tokens ≈ $88K). That is ~$340K, over 150 times the ~$2,200 cost of embedding the corpus. A small
 model (roughly 10x cheaper) brings it to tens of thousands of dollars, which is why you apply
 contextual chunks selectively, where evaluation proves they pay.
+
+**Choosing the embedding model.** Open-weight models now compete with commercial APIs on public
+benchmarks (the [Qwen3-Embedding](https://arxiv.org/abs/2506.05176) family, 2025, spans 0.6B to 8B
+parameters), so the top of a leaderboard is rarely the deciding factor. Shortlist by language coverage,
+maximum input length, truncatable (Matryoshka) dimensions, licence and serving cost, then decide on your
+own golden set (§7.5). If a vendor hosts the model, ask how long the version stays available: a retired
+model forces a full re-embed on someone else's schedule.
 
 **Embedding pipeline.** Embedding workers pull chunk batches from a queue and batch across tenants
 (GPU efficiency comes from large batches). Each chunk is first looked up in the **embedding cache**
@@ -422,7 +434,7 @@ groups and cached for a few minutes. A typical user has dozens of principals; so
 | Approach | How | Risk | Verdict |
 |---|---|---|---|
 | Post-filter | Retrieve top-k, then drop disallowed | If the user can see 1% of the tenant, top-50 returns ~0.5 allowed results: recall collapses | Only as a final safety check |
-| Pre-filter inside the index | Search only vectors whose ACL intersects the user's principals | Filtered HNSW degrades when the allowed set is a small fraction of the graph | **Default**, with a fallback |
+| Pre-filter inside the index | Search only vectors whose ACL intersects the user's principals | Filtered HNSW degrades when the allowed set is a small fraction of the graph ([engine techniques](vector-database.md#76-filtered-search)) | **Default**, with a fallback |
 | Exact scan of the allowed set | Compute the allowed doc set, brute-force their vectors | Cost grows with allowed-set size | When the allowed set is small |
 | Per-user or per-group indexes | Separate index per permission set | Explodes in count and storage; updates fan out | No |
 
@@ -484,6 +496,45 @@ Practical rules:
 - **Watch the "no answer" path.** A good system says "I couldn't find this" when retrieval is weak.
   Measure both false refusals and confident answers without support.
 
+### 7.6 Agentic retrieval and MCP
+
+The pipeline above retrieves once. In **agentic retrieval** the LLM gets `search`, `open` and
+`find-in-document` tools and decides what to look up next. It wins on questions that need several hops
+("which customers hit the bug fixed in the March release?") or where the first query used the wrong words. A
+Microsoft paper on enterprise knowledge bases ([AgenticRAG](https://arxiv.org/abs/2605.05538), 2026)
+found that the move from single-shot retrieval to tool use mattered more than any other factor in its
+ablations. The tools sit **on top of** the same hybrid index, so better indexing still pays.
+
+**What it costs.** Suppose 4 rounds, with context growing from 4K to 16K tokens and ~1,200 output tokens in
+total. With prefix caching each token is prefilled about once: 16,000 × $0.40/M + 1,200 × $2.20/M
+≈ $0.009, about **4x** the single-shot $0.0023. Without caching the model re-reads 4K + 8K + 12K + 16K =
+40K tokens, ≈ $0.019, about 8x. Latency goes from one model call to four or more.
+
+**Decision:** single-shot by default. Escalate to the agentic path when the reranker scores are weak, the
+question is clearly multi-part, or the user asks for a deep answer. Cap rounds, tokens and wall-clock
+time per question, and evaluate the two paths separately.
+
+**Exposing the platform to other agents.** The tenant's assistants and coding agents will want this
+index too. Publish `search` and `fetch` as read-only tools over the **Model Context Protocol (MCP)**.
+The [2026-07-28 specification](https://modelcontextprotocol.io/specification/2026-07-28/changelog) removed
+protocol-level sessions, so an MCP server can now run as ordinary stateless replicas behind a load
+balancer. Three rules:
+
+- **The end user's identity must reach the ACL filter.** An agent with one service account sees everything
+  that account sees, which is a permission bypass. The MCP
+  [authorization rules](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+  require tokens issued for your server and forbid passing them through to other services. Exchange the
+  token for a downstream one that still names the user.
+- **Every tool call repeats the full check**, including the final authorization step. Permissions can
+  change in the middle of a long agent run.
+- **Retrieved text plus tools is the dangerous mix.** An injected instruction in a document can now trigger
+  the next call. An agent that reads untrusted documents must not also hold tools that send data out or
+  write, unless a human approves the action.
+
+MCP also lets an agent query each source live instead of through your index (federated search). That is
+always fresh and uses the source's own permissions, but it ranks poorly across sources and is as slow as
+the slowest one. Use it for sources that are small, change by the minute or forbid copying; index the rest.
+
 ## 8. Scaling and evolution
 
 | Stage | Scale | Design | What breaks first |
@@ -491,7 +542,7 @@ Practical rules:
 | **v1** | One company, 100K docs | Single process: chunk, embed via an API, store in Postgres with a vector extension, top-k + LLM | No ACLs; PDF parsing quality; no evaluation |
 | **v2** | 100 tenants, 10M chunks | Connectors with ACL sync, hybrid BM25 + vectors, reranker, tenant filter enforced in the query layer, golden-set evaluation | Filtered vector search recall; re-embedding requires downtime |
 | **v3** | 5,000 tenants, 800M chunks | Event-driven ingestion with content hashing, int8 HNSW with shared and dedicated shards, ACL bitmaps with exact-scan fallback, final authorization check, blue/green index versions, separate backfill queues | Largest tenants' memory, LLM cost, permission freshness on sources without change feeds |
-| **v4** | Multi-region, 10B chunks | Regional cells for residency, disk-based indexes for big tenants, tiered hot and cold indexes by document age, per-tenant model choices, answer quality dashboards per tenant | Cost of dual indexes during migrations, operating many connectors |
+| **v4** | Multi-region, 10B chunks | Regional cells for residency, disk-based indexes for big tenants, tiered hot and cold indexes by document age, per-tenant model choices, answer quality dashboards per tenant, agentic retrieval for hard questions, MCP endpoint for other agents | Cost of dual indexes during migrations, operating many connectors |
 
 ## 9. Failure modes and mitigations
 
@@ -504,7 +555,8 @@ Practical rules:
 | Parser breaks on a new file type | Silent gaps in coverage | Per-source parse error rate, chunk counts vs doc counts | Fallback text extraction, dead-letter queue, alerts |
 | Bulk backfill floods embedding GPUs | Live edits delayed for everyone | Queue age by priority | Separate queues and quotas per tenant and priority |
 | HNSW shard with many tombstones | Recall and latency degrade | ANN recall checks, tombstone ratio | Scheduled compaction and rebuild |
-| Prompt injection in a document | Model follows planted instructions, leaks or misleads | Output filters, red-team suites | Treat context as data, no tool privileges from retrieved text, output policy checks |
+| Prompt injection in a document | Model follows planted instructions, leaks or misleads | Output filters, red-team suites | Treat context as data, no write or send tools in the same agent without approval, output policy checks |
+| Agentic loop never converges | Cost and latency blow-up | Rounds and tokens per question | Hard caps on rounds, tokens and time; answer from what was found or say it was not found |
 | LLM platform overloaded | Slow or failed answers | TTFT, 429s from LLM platform | Return search results without a generated answer; queue-aware admission |
 | Reranker down | Lower precision | Error rate | Fall back to RRF order with a tighter chunk limit |
 | Stale retrieval cache after permission change | Leak via cache | Cache key audit | Principal-set hash and index version in the key; short TTLs; purge on revocation events |
@@ -518,6 +570,7 @@ Practical rules:
 | Tenancy | Index per tenant | Shared shards + dedicated for large tenants | Hybrid, driven by the tenant size distribution |
 | ACL enforcement | Post-filter | Pre-filter + exact-scan fallback + final check | Never post-filter alone |
 | Vector store | Postgres with a vector extension | Dedicated vector or search engine | Postgres up to tens of millions of vectors with modest QPS; a dedicated engine beyond that |
+| Retrieval control | Single shot | Agentic, multi-step | Single shot by default; escalate hard questions within a round and token budget |
 | Chunking | Fixed size | Structure-aware + parent-child | Structure-aware; measure before adding contextual chunks |
 | Long-context LLM instead of RAG | Stuff whole documents into the prompt | Retrieve a few chunks | Long context helps for single large documents, but cost per query and permissions across thousands of documents still require retrieval |
 | Freshness | Periodic crawl | Change feeds + reconciliation | Change feeds where available; reconciliation always |
@@ -593,6 +646,10 @@ Practical rules:
 - Liu et al., [Lost in the Middle: How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172), TACL 2024.
 - Thakur et al., [BEIR: A Heterogeneous Benchmark for Zero-shot Evaluation of Information Retrieval Models](https://arxiv.org/abs/2104.08663).
 - Es et al., [RAGAS: Automated Evaluation of Retrieval Augmented Generation](https://arxiv.org/abs/2309.15217).
+- Suresh et al., [AgenticRAG: Agentic Retrieval for Enterprise Knowledge Bases](https://arxiv.org/abs/2605.05538), 2026.
+- Faysse et al., [ColPali: Efficient Document Retrieval with Vision Language Models](https://arxiv.org/abs/2407.01449), 2024.
+- Zhang et al., [Qwen3 Embedding](https://arxiv.org/abs/2506.05176), 2025.
+- [Model Context Protocol specification, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 - Anthropic, [Introducing Contextual Retrieval](https://www.anthropic.com/research/contextual-retrieval), 2024.
 - [pgvector](https://github.com/pgvector/pgvector) (vector similarity search for Postgres).
 - Related on this site: [Search & Inverted Indexes](../building-blocks/search.md), [LLM Inference Platform](llm-serving.md), [Caching](../building-blocks/caching.md), [Partitioning & Consistent Hashing](../building-blocks/partitioning.md), [Security Architecture](../operations/security.md), [Data Pipelines](../patterns/data-pipelines.md).

@@ -7,7 +7,7 @@ A principal-architect-grade, hands-on curriculum for system design, published as
 
 | Section | Contents |
 |---|---|
-| Start Here | Orientation, 3 learning paths, 12-week roadmap, a 28-module course track mapped to every page, the design framework |
+| Start Here | Orientation, 4 learning paths (12-week plan, 28-module course track, 4-week sprint, Staff+), a 5-stage roadmap with exit tests, the design framework |
 | Foundations | Fundamentals (HLD vs LLD, requirements, the -ilities), the 1-to-1M-users scaling journey, latency numbers, estimation, availability & SLOs, networking, API design, queueing theory |
 | Building Blocks | Load balancing, CDN, caching, relational & NoSQL databases, replication, partitioning, messaging, search, object storage, rate limiting, ID generation, probabilistic data structures, gateways & service mesh, geospatial indexing, distributed locks |
 | Distributed Systems | CAP/PACELC, consistency models, clocks, consensus (Paxos/Raft), distributed transactions, failure modes, CRDTs |
@@ -18,7 +18,7 @@ A principal-architect-grade, hands-on curriculum for system design, published as
 | Real World | Netflix, Uber, Discord, Stripe, Amazon, Shopify, WhatsApp, Figma, Slack, LinkedIn, Airbnb, Cloudflare |
 | Interview | 45-minute playbook, level signals, trade-offs, mistakes, 100+ questions, mock transcript, Staff+ thinking |
 | Labs | 23 interactive simulations (consistent hashing, queueing, load balancing, rate limiting, cache eviction, quorums, Raft, Bloom filters, availability, estimation, retry storms, geohash, logical clocks, tail latency & hedging, sharding & hot keys, autoscaling, LSM-tree compaction, gossip & failure detection, CRDTs, replication lag, 2PC vs sagas, message retries, HNSW vector search) |
-| Practice & Reference | Study plan, spaced-repetition flashcards, progress tracker, glossary, resources, cheat sheet |
+| Practice & Reference | 12-week study plan, spaced-repetition flashcards, progress tracker, glossary, resources, cheat sheet |
 
 ## Run locally
 

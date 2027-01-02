@@ -13,7 +13,7 @@
 ## Context: the problem they faced
 
 Stripe's customers are developers who write code against its API, then leave that code running for years.
-Three facts follow:
+Four facts follow:
 
 - **Networks fail at the worst moment.** A charge request can fail before reaching Stripe, fail halfway
   through, or succeed while the response is lost. The client cannot tell which, and a blind retry could
@@ -249,7 +249,8 @@ customer can try again. Put together, a payment request is **idempotent** (safe 
 - **Shipping breaking changes whenever ready** made upgrades hard to plan; Stripe moved to a fixed cadence
   with twice-yearly breaking releases in 2024 ([Stripe, 2024](https://stripe.com/blog/introducing-stripes-new-api-release-process)).
 - **Replaying saved errors** is the v1 idempotency behavior; API v2 instead tries to complete partially failed
-  work on retry ([Stripe docs](https://docs.stripe.com/api/idempotent_requests)).
+  work on retry. v2 also accepts keys on `DELETE` as well as `POST`, and treats a repeat within **30 days**
+  (not 24 hours) as a replay ([API v2 overview](https://docs.stripe.com/api-v2-overview)).
 - **Old versions still cost something.** Stripe's 2017 post admits that side-effect changes are hard to
   maintain and that older versions add code that must be kept working
   ([Leach, 2017b](https://stripe.com/blog/api-versioning)).
@@ -323,6 +324,7 @@ customer can try again. Put together, a payment request is **idempotent** (safe 
 
 - Leach (2017a). [Designing robust and predictable APIs with idempotency](https://stripe.com/blog/idempotency).
 - Stripe API reference. [Idempotent requests](https://docs.stripe.com/api/idempotent_requests).
+- Stripe docs. [API v2 overview](https://docs.stripe.com/api-v2-overview) (idempotency differences between v1 and v2).
 - Leach (2017b). [APIs as infrastructure: future-proofing Stripe with versioning](https://stripe.com/blog/api-versioning).
 - Stripe (2024). [Introducing Stripe's new API release process](https://stripe.com/blog/introducing-stripes-new-api-release-process).
 - Stripe API reference. [Versioning](https://docs.stripe.com/api/versioning).

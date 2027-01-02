@@ -245,6 +245,12 @@ flowchart LR
 - **Immutable data structures at extreme sizes.** Elixir's immutable lists made sorted member lists of
   hundreds of thousands of entries too slow; Discord moved that structure to a Rust native function
   ([Nowack, 2019](https://discord.com/blog/using-rust-to-scale-elixir-for-11-million-concurrent-users)).
+- **Message search outgrew its first design.** The Redis indexing queue dropped messages when it backed up,
+  one failed Elasticsearch node broke bulk writes that spanned many nodes, and clusters of 200+ nodes were
+  too fragile to upgrade. The 2025 redesign uses a durable queue (Pub/Sub), groups each batch by destination
+  index so it touches one node, and runs 40 smaller clusters in **cells**. Servers near Lucene's limit of
+  about two billion documents per index get their own multi-shard indexes. Median latency fell from 500 ms
+  to under 100 ms ([Niu, 2025](https://discord.com/blog/how-discord-indexes-trillions-of-messages)).
 
 ## Lessons you can reuse
 
@@ -312,4 +318,5 @@ flowchart LR
 - Vishnevskiy (2017b). [How Discord Scaled Elixir to 5,000,000 Concurrent Users](https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users).
 - Pisetsky (2023). [Maxjourney: Pushing Discord's Limits with a Million+ Online Users in a Single Server](https://discord.com/blog/maxjourney-pushing-discords-limits-with-a-million-plus-online-users-in-a-single-server).
 - Nowack (2019). [Using Rust to Scale Elixir for 11 Million Concurrent Users](https://discord.com/blog/using-rust-to-scale-elixir-for-11-million-concurrent-users).
+- Niu (2025). [How Discord Indexes Trillions of Messages](https://discord.com/blog/how-discord-indexes-trillions-of-messages).
 - Howarth (2020). [Why Discord is Switching from Go to Rust](https://discord.com/blog/why-discord-is-switching-from-go-to-rust).

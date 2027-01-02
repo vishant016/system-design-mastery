@@ -18,8 +18,8 @@
   // counting=false: classic Bloom filter (cells are 0/1).
   // counting=true: each cell is a 4-bit counter (saturates at 15 and then never decrements).
   function Bloom(m, k, counting, hash) {
-    this.m = m; this.k = k; this.counting = counting; this.hash = hash;
-    this.c = new Uint8Array(m);
+    this.m = Math.max(1, Math.round(m)); this.k = Math.max(1, Math.round(k)); this.counting = counting; this.hash = hash;
+    this.c = new Uint8Array(this.m);
     this.saturated = 0;
   }
   Bloom.prototype.pos = function (item) { return positions(item, this.m, this.k, this.hash); };

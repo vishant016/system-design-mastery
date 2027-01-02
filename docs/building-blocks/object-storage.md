@@ -32,7 +32,7 @@ table stakes for a principal engineer.
 | Latency | Sub-millisecond (local NVMe) to ~1 ms (network SSD) | Milliseconds | Tens of ms first byte for standard tiers |
 | Scale | Tens of TB per volume | Hundreds of TB per filesystem | Effectively unlimited (exabytes) |
 | Cost (relative) | Highest | High | Lowest |
-| Examples | AWS EBS, GCP Persistent Disk | AWS EFS, Google Filestore, NetApp | Amazon S3, Google Cloud Storage, Azure Blob, MinIO, Ceph RGW |
+| Examples | AWS EBS, GCP Persistent Disk | AWS EFS, Google Filestore, NetApp | Amazon S3, Google Cloud Storage, Azure Blob, Ceph RGW, SeaweedFS |
 | Use for | Databases, VM boot disks | Shared home dirs, legacy apps, HPC | Media, backups, data lakes, logs, static assets |
 
 ### The object model
@@ -61,7 +61,8 @@ cache can tell when its entry is stale.
 
 What it still does **not** give you: multi-object transactions, atomic rename of a "directory",
 or locking between concurrent writers to the same key (last writer wins, though S3 now supports
-conditional writes with `If-None-Match` and `If-Match` for compare-and-set style patterns). Google
+[conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html)
+with `If-None-Match` and `If-Match` for compare-and-set style patterns). Google
 Cloud Storage and Azure Blob Storage are also strongly consistent for object operations.
 
 ## How it works under the hood
@@ -209,11 +210,12 @@ Design notes:
 ### Storage classes and lifecycle policies
 
 Object stores price by **storage**, **requests**, **retrieval** and **egress**. Colder classes are
-cheaper to store and more expensive to read. Approximate S3 list prices in us-east-1 (check the
+cheaper to store and more expensive to read. Approximate S3 list prices in us-east-1, December 2026 (check the
 [current pricing page](https://aws.amazon.com/s3/pricing/) before relying on them):
 
 | Class | Storage $/GB-month (approx.) | Retrieval | Minimum duration | Use for |
 |---|---|---|---|---|
+| Express One Zone | 0.11 | Per-GB fee | 1 hour | Single-digit ms latency in one AZ; much cheaper requests, so it suits many small reads and writes |
 | Standard | 0.023 | None | None | Hot data, frequently read |
 | Standard-IA | 0.0125 | Per-GB fee | 30 days | Read about monthly or less; backups needing fast restore |
 | Glacier Instant Retrieval | 0.004 | Higher per-GB fee | 90 days | Rarely read, milliseconds access (old photos) |
@@ -283,15 +285,28 @@ errors while partitions split. Practical rules:
 | Upload path | Through API servers | Presigned direct upload | Direct for anything over a few MB; through API only if you must transform inline |
 | Public delivery | Bucket URLs | CDN with signed URLs | CDN for anything user-facing at scale |
 | Tiering | Manual lifecycle rules | Intelligent-Tiering | Manual when access patterns are known; automatic when they are not and objects exceed 128 KB |
-| Self-host vs cloud | MinIO/Ceph on your hardware | S3/GCS/Azure | Self-host for on-prem constraints or massive steady-state volume; cloud otherwise |
+| Self-host vs cloud | Ceph, SeaweedFS or Garage on your hardware | S3/GCS/Azure | Self-host for on-prem constraints or massive steady-state volume; cloud otherwise |
+
+**A warning about MinIO.** It was the default answer for self-hosted S3-compatible storage for years,
+and many tutorials still use it. Its [open-source repository](https://github.com/minio/minio) was
+archived in April 2026 and is no longer maintained; the README points to the vendor's commercial
+product. Plan a migration for existing deployments.
+
+**Beyond blobs.** Object storage is absorbing neighbouring jobs.
+[S3 Vectors](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html) stores embeddings
+and answers similarity queries in about 100 ms to under a second, which suits large, rarely queried
+collections (see [Search](search.md)).
+[S3 Files](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-files.html) exposes a bucket as a
+shared file system for tools that need file semantics.
 
 ## Numbers to remember
 
 - S3 durability design target: **99.999999999%** (11 nines) for most classes.
 - S3 per-prefix request rates: **3,500 writes/s and 11,000 reads/s** (raised from 5,500 in Nov 2026), scaling with prefixes.
 - Multipart: **5 MiB-5 GiB** parts, **10,000** parts max; max object **50 TB** (5 TB before Dec 2025).
-- First-byte latency of standard object storage: typically **tens of ms**; single-zone express tiers
-  offer single-digit ms.
+- First-byte latency of standard object storage: typically **tens of ms**;
+  [single-zone express tiers](https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-bucket-high-performance.html)
+  offer single-digit ms at roughly 5x the storage price.
 - RS(10, 4): **1.4x** overhead, tolerates 4 lost fragments. 3x replication: 3.0x, tolerates 2.
 - Storage price ladder (S3, approx.): **$0.023 to $0.0125 to $0.004 to about $0.001** per GB-month.
 

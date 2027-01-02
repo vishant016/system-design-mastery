@@ -111,7 +111,7 @@ tenants, regions or services?** Those are the toil generators.
 | Toil source | Engineering fix |
 |---|---|
 | Manual capacity adds | Autoscaling with tested limits ([Capacity](capacity-cost.md)) |
-| Manual certificate renewal | Automated issuance and rotation (ACME, service mesh) |
+| Manual certificate renewal | Automated issuance and rotation (ACME, service mesh); urgent now that [maximum lifetimes are shrinking](security.md#encryption-in-transit-and-at-rest) |
 | Hand-run data fixes after bugs | Idempotent repair jobs, invariant checkers |
 | Restarting stuck processes | Health checks plus automatic restart, then fix the leak |
 | Per-tenant or per-region setup | Declarative configuration and self-service APIs |
@@ -350,7 +350,8 @@ fix the known weaknesses first, then use experiments to find the unknown ones.
 These metrics are popular because they are easy to compute, but they mislead when used as targets:
 
 - **Incident durations are heavily skewed.** Most incidents are short and a few are very long, so
-  the mean is dominated by outliers and swings wildly between quarters. Work published by Google
+  the mean is dominated by outliers and swings wildly between quarters. DORA dropped MTTR for the
+  narrower [failed deployment recovery time](https://dora.dev/guides/dora-metrics/). Work published by Google
   SRE on [incident metrics](https://sre.google/resources/practices-and-processes/incident-metrics-in-sre/)
   and by the [VOID](https://www.thevoid.community/) incident database argues that MTTR is not a
   reliable signal of whether your reliability is improving. Prefer medians and percentiles, and
@@ -447,7 +448,7 @@ for breaking hard dependencies are in [Resilience Patterns](../patterns/resilien
   Monkey](https://netflix.github.io/chaosmonkey/) and helped write the [Principles of Chaos
   Engineering](https://principlesofchaos.org/).
 - **PagerDuty** publishes its internal incident response process, including IC and scribe roles,
-  as an open guide: [PagerDuty Incident Response](https://response.pagerduty.com/).
+  as an open guide: [PagerDuty Incident Response](https://docs.pagerduty.com/ops-guides/incident-response-guide).
 - See also the [Amazon Builders' Library](../real-world/amazon.md) and [Netflix](../real-world/netflix.md)
   pages in this site.
 
@@ -530,4 +531,4 @@ Sample questions:
 - [SRE book: Example postmortem](https://sre.google/sre-book/example-postmortem/)
 - [Principles of Chaos Engineering](https://principlesofchaos.org/)
 - [Google SRE: Incident metrics in SRE](https://sre.google/resources/practices-and-processes/incident-metrics-in-sre/)
-- [PagerDuty Incident Response guide](https://response.pagerduty.com/)
+- [PagerDuty Incident Response guide](https://docs.pagerduty.com/ops-guides/incident-response-guide)

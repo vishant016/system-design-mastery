@@ -17,7 +17,7 @@
 | Question you ask | Assumed answer |
 |---|---|
 | Which API shape? | Chat completions: a list of messages in, generated text out, streamed by default. Stateless: the client sends the whole conversation each time. |
-| Which models? | A fleet: one flagship ~70B dense model, a few smaller models (~8B), and many fine-tuned variants. Assume we serve open-weight models on our own GPUs. |
+| Which models? | A fleet: one flagship ~70B dense model, a few smaller models (~8B), and many fine-tuned variants. Assume we serve open-weight models on our own GPUs. (The largest open-weight models are now trillion-parameter mixture-of-experts; the dense model keeps the arithmetic readable, and §3.6 shows what changes.) |
 | Scale? | ~100M requests/day. Average 1,500 input tokens and 300 output tokens per request. |
 | Latency targets? | Interactive tier: p99 time to first token (TTFT) < 1 s for prompts under 4K tokens, and p99 inter-token latency (ITL) < 50 ms. Batch tier: throughput-optimized, completes within 24 h. |
 | Context length? | Up to 128K tokens, but most prompts are under 4K. |
@@ -58,7 +58,9 @@ engine, hardware generation and workload. Measure your own before committing bud
 cache in 16-bit precision (2 bytes).
 
 **Assumed hardware.** Nodes of 8 GPUs with 80 GB of HBM each (H100-class): 640 GB per node, about 3.35
-TB/s memory bandwidth and ~1,000 dense BF16 TFLOPS per GPU (vendor peak figures).
+TB/s memory bandwidth and ~1,000 dense BF16 TFLOPS per GPU (vendor peak figures). The H100 is two
+generations old but still widely rented, and its ratios teach the right lessons. §3.6 redoes the numbers for
+newer parts.
 
 ### 3.1 Traffic
 
@@ -152,8 +154,11 @@ prefill throughput is about \(4 \times 10^{15} / 1.4 \times 10^{11} \approx 28{,
   \(3{,}000 \times 5 = 15{,}000\) concurrent streams. That is ~80 per decode node, well under the
   ~325 KV limit, so at this mix we are bandwidth-bound, not memory-bound. Long contexts would change that.
 
-**Cost.** Assume $2.50 per GPU-hour (a placeholder: real prices vary widely by provider, commitment
-and generation), so $20 per node-hour:
+**Cost.** Assume $2.50 per GPU-hour, a placeholder for owned or long-commitment capacity, so $20 per
+node-hour. On-demand is dearer, and prices rose through late 2026: one
+[index of public list prices](https://getdeploying.com/gpu-price-index) showed medians of about $3.90 for
+an H100 and $8.40 for a B200 in the last week of December 2026. Costs below scale linearly, so
+multiply by ~1.6 for on-demand H100s:
 
 $$
 \text{output: } \frac{\$20}{5{,}000 \times 3{,}600 \text{ tokens}} = \frac{\$20}{18\text{M}} \approx \$1.10 \text{ per million tokens at 100\% utilization}
@@ -168,6 +173,45 @@ arithmetic. **Output tokens cost several times more than input tokens**, which i
 lists charge more for them. And **utilization is the single biggest cost lever**. See
 [Capacity, Performance & Cost](../operations/capacity-cost.md) and the
 [estimation calculator](../labs/estimation-calculator.md).
+
+### 3.6 What changes with newer GPUs, mixture-of-experts and agents
+
+**Newer GPUs add memory and bandwidth faster than this model needs them.** Same 70B model at 16-bit on
+8 GPUs, using the formulas above:
+
+| GPU (8 per node) | HBM per GPU | Bandwidth per GPU | KV room per node | Time to read the weights once |
+|---|---|---|---|---|
+| H100 | 80 GB | 3.35 TB/s | 436 GB (~1.3M tokens) | 5.2 ms |
+| [H200](https://www.nvidia.com/en-us/data-center/h200/) | 141 GB | 4.8 TB/s | 875 GB (~2.7M tokens) | 3.6 ms |
+| [B200](https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html) | 180 GB | 8 TB/s | 1,156 GB (~3.5M tokens) | 2.2 ms |
+| [Rubin (HGX)](https://www.nvidia.com/en-us/data-center/hgx/), ramping since 2026 | 288 GB | ~16 TB/s | 1,934 GB (~5.9M tokens) | 1.1 ms |
+
+Compare GPUs on **cost per token at your SLO**, not per hour: a B200 that rents for about twice an
+H100 has 2.4x the bandwidth and 2.7x the KV room, so it wins only if you can fill the larger batch.
+
+**Mixture-of-experts (MoE) splits "model size" into two numbers.** Each token passes through only a few
+experts, so compute follows the *active* parameters while memory follows the *total*.
+[DeepSeek-V4-Pro](https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro) (April 2026) has 1.6T parameters,
+49B active, and ships in mixed 4-bit and 8-bit precision at about 865 GB. Against our dense 70B:
+
+- **Compute per token is lower**: \(2 \times 49 = 98\) GFLOPs versus 140.
+- **Weights are 6x larger.** They don't fit on an H100 node at all. On a B200 node they leave
+  \(1{,}296 - 865 \approx 430\) GB for KV cache.
+- **Decode needs far bigger batches.** A large batch touches nearly every expert, so a step reads close
+  to all 865 GB: up to ~14 ms on 8 B200s versus 2.2 ms for the dense model. This is why MoE fleets
+  spread experts over many GPUs (**wide expert parallelism**, often a 72-GPU NVLink rack) and batch
+  across all of them. The new failure mode is a hot expert, which needs replication and rebalancing.
+- **KV cache per token is architecture-specific.** Compressed and linear attention variants break the
+  GQA formula. DeepSeek claims V4-Pro needs 10% of its predecessor's KV cache at 1M tokens of context.
+  Read the model card before you size anything.
+
+**Agents and reasoning change the traffic shape.** Chat averages 5 input tokens per output token in our
+assumptions. Agent loops resend a growing transcript on every step: one set of coding-agent traces
+averaged [131 input tokens per output token with a 94% cacheable prefix](https://vllm.ai/blog/2026-05-06-mooncake-store).
+There the KV cache hit rate, not raw prefill speed, decides cost (§7.4). Reasoning models push the other
+way, producing long hidden outputs before the first visible token. So measure time to first *visible*
+token separately, count reasoning tokens in quotas and bills, and re-plan decode capacity from the
+measured output length, not from the length of the answer.
 
 ## 4. API design
 
@@ -341,6 +385,9 @@ to serve both and lets them interfere. **Disaggregation** runs them on separate 
 replicas compute the prompt's KV cache, transfer it to a decode replica, and the decode replica
 streams the tokens. DistServe and Splitwise (both 2023–2024) showed that this improves *goodput*, the
 rate of requests that meet both TTFT and ITL targets, and allows different hardware or parallelism per phase.
+Since then it has moved from papers into standard open-source tooling: vLLM and SGLang support it, and
+[NVIDIA Dynamo](https://docs.nvidia.com/dynamo/) and [llm-d](https://llm-d.ai/) (a CNCF Sandbox project,
+1.0 in October 2026) package routing, KV transfer and scaling around those engines on Kubernetes.
 
 ```mermaid
 flowchart LR
@@ -384,6 +431,13 @@ falls with fleet size. The router therefore:
 3. Optionally keeps a global index of which replicas hold which prefix hashes, updated as replicas
    report evictions. That is more precise but more machinery.
 
+**KV cache tiering.** Agent sessions pause for a tool call or a human and then return with the same long
+prefix, which HBM has evicted by then. Offload cold blocks to CPU RAM, local SSD or a shared cache pool
+and load them back on a hit. It pays when loading beats recomputing: a 32K-token prefix is ~10.7 GB,
+~0.2 s over a 50 GB/s link versus more than 1 s of prefill on a whole node. A shared pool also frees the
+router from pinning a session to one replica. Key cache entries by tenant as well as tokens, because a
+cross-tenant hit is visible in TTFT and leaks that someone else sent the same prompt.
+
 | Routing policy | Cache hit rate | Load balance | Risk |
 |---|---|---|---|
 | Round robin / least connections | low, falls with fleet size | excellent | wasted prefill compute |
@@ -402,7 +456,8 @@ RPM limits alone are meaningless. Use **two token buckets per tenant and model**
 - **TPM (tokens per minute):** at admission, reserve `prompt_tokens + max_tokens`. When the request
   finishes, refund `max_tokens − actual_output`. Reserving the maximum prevents one tenant from
   starting 1,000 huge generations that would blow the budget mid-stream. The refund keeps honest
-  clients from being penalized for a generous `max_tokens`.
+  clients from being penalized for a generous `max_tokens`. Charge cached input tokens at a lower
+  weight, or agent traffic exhausts a quota that reflects almost no GPU work.
 - **RPM:** limits request-level overhead and abuse.
 - **Concurrency limit** per tenant, which protects KV memory directly.
 - **Priority tiers:** interactive traffic preempts batch traffic in the engine's scheduler. The batch
@@ -425,14 +480,18 @@ time. See [Resilience Patterns](../patterns/resilience.md).
   between stages, which tolerates slower cross-node links, but it adds per-stage latency and needs
   micro-batching to avoid idle "bubbles".
 - **Data parallelism** means independent replicas, which is how you scale throughput.
-- **Expert parallelism** places a mixture-of-experts model's experts on different GPUs.
+- **Expert parallelism** places a mixture-of-experts model's experts on different GPUs, usually with
+  data-parallel attention layers. It needs an all-to-all exchange per layer, so keep it inside one
+  NVLink domain where you can (§3.6).
 
 For our 70B model: TP = 8 in one node at 16-bit, or TP = 4 with 8-bit weights (70 GB) on half a node.
-The second option doubles replicas per node but leaves less KV memory per replica. Models in the
-hundreds of billions of parameters typically combine TP inside a node with PP across nodes.
+The second option doubles replicas per node but leaves less KV memory per replica. Dense models too
+big for one node combine TP inside a node with PP across nodes; large MoE models use expert parallelism.
 
 **Speculative decoding.** A small draft model (or extra prediction heads) proposes *k* tokens, and the
-large model verifies all of them in **one** forward pass. Because decode is memory-bound, verifying
+large model verifies all of them in **one** forward pass. In practice the draft is now usually a small
+head trained on the target model's own hidden states ([EAGLE-3](https://arxiv.org/abs/2503.01840)) or
+shipped with the model, not a separate smaller LLM. Because decode is memory-bound, verifying
 *k + 1* positions costs about the same as generating one. A rejection-sampling acceptance rule keeps
 the output distribution identical to the large model's. Leviathan et al. report 2–3x speedups on
 T5-XXL with identical outputs. If each draft token is accepted with probability α, the expected
@@ -486,7 +545,7 @@ then warm up. **Plan for 2–10 minutes.** Reactive autoscaling on CPU-style met
 | **v1** | 10 req/s, one model | A few replicas of an open-source engine behind a simple gateway. Static API keys. Round-robin. | Tail TTFT when a long prompt arrives. No token quotas, so one tenant can starve others. |
 | **v2** | 300 req/s, a few models | Token-based quotas, continuous batching + paged KV engine, prefix caching, least-KV-loaded routing, usage metering via Kafka, safety filters | Cache hit rate falls as replicas grow. Cold starts during traffic spikes. |
 | **v3** | 3,000 req/s, fleet of models | Prefix-affinity routing with bounded load, chunked prefill, warm pools + predictive scaling, multi-LoRA serving, batch tier filling troughs | GPU supply, long-context tenants, cost per token |
-| **v4** | Multi-region, 10K+ req/s | Prefill/decode disaggregation for flagship models, KV cache tiering (HBM → CPU RAM → SSD), cells per region and tenant group, cross-region overflow for batch | Interconnect bandwidth, operational complexity, regional GPU shortages |
+| **v4** | Multi-region, 10K+ req/s | Prefill/decode disaggregation for flagship models, rack-scale MoE replicas, KV cache tiering (HBM → CPU RAM → SSD), cells per region and tenant group, cross-region overflow for batch | Interconnect bandwidth, operational complexity, regional GPU shortages |
 
 ## 9. Failure modes and mitigations
 
@@ -517,7 +576,7 @@ tokens** by model and tier, and utilization. Latency alone hides the business pr
 | Decision | Option A | Option B | Guidance |
 |---|---|---|---|
 | Batch size | Large (throughput, low cost) | Small (low ITL) | Set per tier. Interactive pools cap batch size to meet ITL. Batch pools max it out. |
-| Precision | 16-bit | 8-bit (or lower) weights and KV | Lower precision doubles capacity. Validate quality per model and task before switching. |
+| Precision | 16-bit | 8-bit (or 4-bit) weights, 8-bit KV | Each halving doubles capacity. 8-bit floating point is a common production default, and some models now ship natively in 4-bit. If you quantize a 16-bit model yourself, validate quality per task first. |
 | Prefill/decode | Colocated + chunked prefill | Disaggregated pools | Disaggregate at large scale with long prompts and strict dual SLOs |
 | Routing | Load-only | Prefix-affinity + bounded load | Prefix affinity once system prompts and multi-turn traffic dominate |
 | Streaming transport | SSE | WebSockets / gRPC streams | SSE for public HTTP APIs. gRPC internally. |
@@ -553,6 +612,13 @@ tokens** by model and tier, and utilization. Latency alone hides the business pr
     Per token: \(2 \times 80 \times 8 \times 128 \times 2\ \text{B} = 327{,}680\) B ≈ 0.33 MB. Times
     32,768 tokens ≈ 10.7 GB. On an 8-GPU node with ~436 GB of KV space, that one request uses the room
     of about eight 4K-token requests. Without GQA (64 KV heads) it would be ~86 GB.
+
+??? question "The flagship becomes a 1.6T-parameter MoE with 49B active parameters. What changes?"
+    Compute per token falls (49B active versus 70B dense), but the weights grow to ~865 GB even in 4-bit
+    and 8-bit, so the smallest replica is a whole B200-class node and the efficient one is a rack.
+    Batches must be much larger to amortize reading the experts, hot experts need rebalancing, and a
+    replica becomes a bigger failure and rollout unit. Recompute KV per token from the model's own
+    attention design, not from the GQA formula.
 
 ??? question "How would you route requests to maximize prefix cache hits without creating hotspots?"
     Hash the prompt's leading token blocks (the system prompt and earlier turns) and use consistent
@@ -599,9 +665,11 @@ tokens** by model and tier, and utilization. Latency alone hides the business pr
 - Patel et al., [Splitwise: Efficient generative LLM inference using phase splitting](https://arxiv.org/abs/2311.18677).
 - Agrawal et al., [Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve](https://arxiv.org/abs/2403.02310) (chunked prefill).
 - Zheng et al., [SGLang: Efficient Execution of Structured Language Model Programs](https://arxiv.org/abs/2312.07104) (RadixAttention prefix caching).
+- vLLM, [Serving Agentic Workloads at Scale with vLLM x Mooncake](https://vllm.ai/blog/2026-05-06-mooncake-store), 2026 (agent traces, distributed KV cache).
+- Li et al., [EAGLE-3: Scaling up Inference Acceleration of Large Language Models via Training-Time Test](https://arxiv.org/abs/2503.01840), 2025.
 - Leviathan, Kalman and Matias, [Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192).
 - Ainslie et al., [GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints](https://arxiv.org/abs/2305.13245).
 - Shoeybi et al., [Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism](https://arxiv.org/abs/1909.08053) (tensor parallelism).
 - Anyscale, [How continuous batching enables 23x throughput in LLM inference while reducing p50 latency](https://www.anyscale.com/blog/continuous-batching-llm-inference).
-- [vLLM documentation](https://docs.vllm.ai/).
+- [vLLM documentation](https://docs.vllm.ai/), [NVIDIA Dynamo](https://docs.nvidia.com/dynamo/) and [llm-d](https://llm-d.ai/).
 - Related on this site: [Rate Limiting](../building-blocks/rate-limiting.md), [Load Balancing](../building-blocks/load-balancing.md), [Caching](../building-blocks/caching.md), [Concurrency & Queueing Theory](../foundations/concurrency-queueing.md), [Multi-Region & Cell-Based Architecture](../patterns/multi-region-cells.md), [Capacity, Performance & Cost](../operations/capacity-cost.md).

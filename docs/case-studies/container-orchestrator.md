@@ -100,8 +100,8 @@ This arithmetic is why the API was sliced.
 
 **etcd size.** 150,000 pods at ~5–10 KB each (spec, status and managed-fields metadata) is 0.75–1.5 GB
 before Deployments, ReplicaSets, ConfigMaps, Secrets and leases. etcd's default storage quota is 2 GB,
-and "8GB is a suggested maximum size for normal environments" ([etcd FAQ](https://etcd.io/docs/v3.5/faq/));
-any single request is capped at 1.5 MiB by default ([etcd limits](https://etcd.io/docs/v3.5/dev-guide/limit/)).
+and "8GB is a suggested maximum size for normal environments" ([etcd FAQ](https://etcd.io/docs/v3.7/faq/));
+any single request is capped at 1.5 MiB by default ([etcd limits](https://etcd.io/docs/v3.7/dev-guide/limit/)).
 The state of a 5,000-node cluster fits in etcd, but not with much room to spare. That, not CPU, is one
 reason clusters stop at a few thousand nodes.
 
@@ -436,7 +436,7 @@ tolerate with checkpointing.
 | Monolithic, centralized | One scheduler, full cluster view | Global policies (priority, packing) are simple | Throughput limited by one process | kube-scheduler, Borg |
 | Shared-state, optimistic | Several schedulers on a shared copy of state; conflicts detected at commit | Specialized schedulers in parallel | Conflict retries under contention | [Omega](https://research.google/pubs/omega-flexible-scalable-schedulers-for-large-compute-clusters/) |
 | Two-level | A resource manager offers resources to framework schedulers | Frameworks own their logic | No global view; hoarding | Apache Mesos |
-| Gang / batch queueing layer | Admit a whole job only when all its pods fit, then hand to the scheduler | Avoids deadlock for distributed training | Extra layer, queueing delay | Batch add-ons on top of Kubernetes |
+| Gang / batch queueing layer | Admit a whole job only when all its pods fit, then hand to the scheduler | Avoids deadlock for distributed training | Extra layer, queueing delay | Kueue or Volcano on Kubernetes; kube-scheduler's own gang scheduling (Workload and PodGroup APIs) is [beta and opt-in](https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/) as of v1.38 |
 
 **Decision:** one centralized, pluggable scheduler per cluster, with a batch admission layer for gang
 workloads. Its throughput is enough for a 5,000-node cluster at our churn, and global priority and
@@ -527,7 +527,7 @@ lesson from Borg, where tasks shared the host IP and ports had to be scheduled a
 | Mode | How | Scaling behavior | Status (v1.38 docs) |
 | --- | --- | --- | --- |
 | iptables | NAT rules per Service and endpoint | Rule sets grow with Services × endpoints; updates rewrite large tables | Default on Linux, "but a future version of Kubernetes will change the default to nftables" |
-| IPVS | Kernel load balancer with hash tables | Faster lookups than iptables | Deprecated since v1.35 |
+| IPVS | Kernel load balancer with hash tables | Faster lookups than iptables | Deprecated since v1.35; off by default from v1.40, removed in v1.43 |
 | nftables | Verdict maps in the newer kernel framework | Described as "a replacement for both the iptables and ipvs modes, with better performance than either"; needs kernel 5.13+ | Recommended replacement for IPVS |
 | eBPF (kube-proxy replacement) | Programs attached in the kernel datapath, hash-map lookups | Avoids large rule chains; can also do socket-level load balancing | Third-party, for example [Cilium](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) |
 
@@ -681,7 +681,7 @@ That is the same lesson as Borg cells.
 | Zone outage | A third of capacity is gone | All nodes unhealthy in one zone | Topology spread keeps two-thirds of replicas running; overprovision ~50% so the other two zones can carry the load, because draining the dead zone at one node per 10 s takes hours |
 | Network partition between nodes and control plane | Control plane thinks nodes are dead; their pods keep running | Many nodes unhealthy at once | Partially unhealthy zones evict slowly or not at all, and nothing is evicted if every zone is affected; a fully cut-off zone is drained at the normal rate, so its pods run twice until it rejoins (StatefulSets excepted) |
 | etcd loses a member | None, if quorum remains | Member health | Replace the member; five members tolerate two failures |
-| etcd loses quorum | No writes: nothing can be created, scaled, rescheduled or healed; running pods keep serving | API write errors, etcd health | Restore from snapshot, which starts a new logical etcd cluster and loses changes since the snapshot ([etcd recovery](https://etcd.io/docs/v3.5/op-guide/recovery/)); restore with `--bump-revision` and `--mark-compacted` so that every watcher gets `410 Gone` and re-lists instead of keeping a cache that is ahead of the store; controllers then reconcile; take frequent, tested snapshots |
+| etcd loses quorum | No writes: nothing can be created, scaled, rescheduled or healed; running pods keep serving | API write errors, etcd health | Restore from snapshot, which starts a new logical etcd cluster and loses changes since the snapshot ([etcd recovery](https://etcd.io/docs/v3.7/op-guide/recovery/)); restore with `--bump-revision` and `--mark-compacted` so that every watcher gets `410 Gone` and re-lists instead of keeping a cache that is ahead of the store; controllers then reconcile; take frequent, tested snapshots |
 | etcd database full (quota) | Writes rejected cluster-wide | Database size vs quota | Compaction and defragmentation, Events in a separate etcd, object count quotas, alert at 70–80% |
 | API server overload (LIST storm, buggy operator) | Control-plane latency spikes; controllers lag | APF rejection metrics, API latency SLO | APF per tenant, paginated lists, informers instead of polling, quotas on custom resource counts |
 | Scheduler or controller manager down | No new placement or reconciliation; running workloads unaffected | Leader-election lease not renewed | Multiple replicas with leader election; failover in seconds |
@@ -793,6 +793,6 @@ That is the same lesson as Borg cells.
 - Kubernetes docs: [Virtual IPs and service proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/), [DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/), [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/); Cilium, [Kubernetes without kube-proxy](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/).
 - Kubernetes docs: [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/), [Disruptions and PDBs](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/), [Horizontal Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/), [Node autoscaling](https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/).
 - Kubernetes docs: [API Priority and Fairness](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/), [Resource quotas](https://kubernetes.io/docs/concepts/policy/resource-quotas/), [Operating etcd clusters for Kubernetes](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/).
-- etcd docs: [FAQ](https://etcd.io/docs/v3.5/faq/), [System limits](https://etcd.io/docs/v3.5/dev-guide/limit/), [Disaster recovery](https://etcd.io/docs/v3.5/op-guide/recovery/).
+- etcd docs: [FAQ](https://etcd.io/docs/v3.7/faq/), [System limits](https://etcd.io/docs/v3.7/dev-guide/limit/), [Disaster recovery](https://etcd.io/docs/v3.7/op-guide/recovery/).
 - Verma et al., [Large-scale cluster management at Google with Borg](https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/), EuroSys 2015; Burns et al., [Borg, Omega, and Kubernetes](https://queue.acm.org/detail.cfm?id=2898444), ACM Queue 2016; Schwarzkopf et al., [Omega](https://research.google/pubs/omega-flexible-scalable-schedulers-for-large-compute-clusters/), EuroSys 2013.
 - Related on this site: [Borg paper](../papers/borg.md), [Chubby and ZooKeeper](../papers/chubby-zookeeper.md), [Consensus](../distributed/consensus.md), [Failure modes](../distributed/failure-modes.md), [Load balancing](../building-blocks/load-balancing.md), [Gateway and service discovery](../building-blocks/gateway-discovery.md), [Multi-tenancy](../patterns/multi-tenancy.md), [Multi-region and cells](../patterns/multi-region-cells.md), [Deployment](../operations/deployment.md), [Capacity and cost](../operations/capacity-cost.md), [Job scheduler](job-scheduler.md), [CI/CD platform](ci-cd-platform.md).

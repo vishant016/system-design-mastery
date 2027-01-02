@@ -23,7 +23,10 @@ concern exactly one shop. That fact drives everything below.
   server and had to shard ([Denis, 2018](https://shopify.engineering/a-pods-architecture-to-allow-shopify-to-scale)).
 - **Extreme, predictable peaks.** BFCM is the busiest weekend of the year. In 2024 Shopify peaked at
   284 million requests per minute at the edge and 80 million per minute on app servers
-  ([Petroski and Frail, 2025](https://shopify.engineering/bfcm-readiness-2025)). Flash sales from large
+  ([Petroski and Frail, 2025](https://shopify.engineering/bfcm-readiness-2025)). The edge peak was 489 million
+  per minute in 2025 ([Shopify, 2025](https://www.shopify.com/news/bfcm-data-2025)) and 13.1 million per
+  *second*, about 786 million per minute, in 2026, when MySQL peaked at 71.2 million queries per second
+  ([Shopify Engineering, 2026](https://shopify.engineering/bfcm-war-room)). Flash sales from large
   merchants add sudden spikes on top of that.
 
 ## Key ideas and architecture
@@ -208,6 +211,9 @@ guessed.
   constants are invisible to static analysis. Example: a shop's billing settings model lived in a "billing"
   package although every shop request needs it. The team now groups packages by how code actually runs and
   treats "running code in isolation" as the real progress metric.
+- **One CDN became two.** In 2026 Shopify served BFCM edge traffic across Cloudflare and Google for the
+  first time ([Shopify Engineering, 2026](https://shopify.engineering/bfcm-war-room)). Cloudflare's own
+  [outages in late 2025](cloudflare.md) show why a single edge provider is a shared point of failure.
 
 ## Lessons you can reuse
 
@@ -293,6 +299,7 @@ guessed.
 - Philip Müller, [Under Deconstruction: The State of Shopify's Monolith](https://shopify.engineering/shopify-monolith), Shopify Engineering, September 2020.
 - Gannon McGibbon and Chris Salzberg, [A Packwerk Retrospective](https://shopify.engineering/a-packwerk-retrospective), Shopify Engineering, 2024.
 - Kyle Petroski and Matthew Frail, [How we prepare Shopify for BFCM (2025)](https://shopify.engineering/bfcm-readiness-2025), Shopify Engineering, November 2025.
+- Shopify Engineering, [BFCM war room](https://shopify.engineering/bfcm-war-room), December 2026; Shopify, [BFCM 2025 results](https://www.shopify.com/news/bfcm-data-2025), December 2025.
 - Simon Eskildsen, [Building and Testing Resilient Ruby on Rails Applications](https://shopify.engineering/building-and-testing-resilient-ruby-on-rails-applications), Shopify Engineering, January 2015.
 - Damian Polan, [Your Circuit Breaker is Misconfigured](https://shopify.engineering/circuit-breaker-misconfigured), Shopify Engineering, February 2020.
 - [Shopify/semian](https://github.com/Shopify/semian) and [Shopify/toxiproxy](https://github.com/Shopify/toxiproxy) on GitHub.

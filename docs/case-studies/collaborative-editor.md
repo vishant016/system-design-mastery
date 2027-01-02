@@ -209,7 +209,10 @@ position defined relative to its neighbors' identifiers, so inserts and deletes 
 apply any operation in any causal order and converge, with no central server. Deletes leave tombstones
 (or are compacted with care). Libraries such as [Yjs](https://github.com/yjs/yjs) and
 [Automerge](https://automerge.org/) make this practical, and research has driven metadata overhead down a
-lot (see Joseph Gentle's [CRDTs go brrr](https://josephg.com/blog/crdts-go-brrr/)). Theory is covered in
+lot (see Joseph Gentle's [CRDTs go brrr](https://josephg.com/blog/crdts-go-brrr/)).
+At the end of 2026, Yjs 13 is the stable default with the widest editor support (version 14 is a release
+candidate), [Automerge 3](https://automerge.org/blog/automerge-3/) (2025) fixed the earlier problem of large
+in-memory histories, and [Loro](https://loro.dev/) is a newer option built on the ideas below. Theory is covered in
 [CRDTs & conflict resolution](../distributed/crdts.md).
 
 | Aspect | OT with central server | Text CRDT (e.g. Yjs, Automerge) |
@@ -221,6 +224,11 @@ lot (see Joseph Gentle's [CRDTs go brrr](https://josephg.com/blog/crdts-go-brrr/
 | Server cost | Server holds doc and transforms ops | Server can be a relay + persistence; or apply ops for validation |
 | Validation / authority | Natural: the server rejects invalid ops | Needs a server replica to validate if clients are untrusted |
 | Maturity at huge scale | Decades in production (Google Docs) | Widely used in newer products; fast-improving |
+
+**The line between them is blurring.** [Eg-walker](https://arxiv.org/abs/2409.14252) (Gentle and Kleppmann,
+EuroSys 2025) stores plain positional operations plus a graph of who had seen what, and builds CRDT state only
+while replaying concurrent edits. It gives OT's small memory use in the common case and CRDT-style merging of
+long offline branches, without a central server. Consider it before hand-writing transforms.
 
 **Decision**: a **server-sequenced design**. For a Google Docs–style product with online-first collaboration, a
 central authority per document gives a single order, simple validation and permission enforcement, and easy
@@ -234,6 +242,8 @@ see also [Figma](../real-world/figma.md)).
 !!! warning "Convergence is not the same as intention"
     Both approaches guarantee convergence. Neither guarantees the merged result is what humans wanted — two
     people rewriting the same sentence concurrently converge to an interleaving that may read as nonsense.
+    Some algorithms avoid the worst case, mixing two runs typed at the same spot letter by letter
+    ([Fugue](https://arxiv.org/abs/2305.00583) is designed for this), but not conflicting meaning.
     Presence (seeing each other's cursors) is the real-world mitigation: people avoid editing the same spot.
 
 ### 7.2 The client state machine
@@ -417,6 +427,13 @@ collaborators shift (a cross-continent RTT of ~150 ms added to every remote op i
     are still instant locally). Place the owner near the majority of active editors and migrate on shifts. A
     multi-leader design per document is possible with CRDTs but complicates validation and ACL enforcement.
 
+??? question "How would you let an AI assistant edit the document?"
+    Make it an ordinary participant: its own session, identity and role, submitting ops against a `base_rev`
+    through the same sequencer, so history, undo and permissions work unchanged. Three differences matter. It
+    produces large edits slowly, so anchor its target range to stable positions and rebase, or users' typing
+    will be overwritten. Default to suggestions that a human accepts. And run it with the permissions of the
+    user who asked, never broader, because document text can contain instructions aimed at the model.
+
 ??? question "How would a spreadsheet differ?"
     Ops are cell-level (set cell, insert row) and many are naturally commutative across different cells, so
     conflicts are rarer, but formulas create dependencies: a recalculation engine must run after merges, and
@@ -434,5 +451,6 @@ collaborators shift (a cross-continent RTT of ~150 ms added to every remote op i
 - Shapiro, Preguiça, Baquero, Zawirski, [Conflict-free Replicated Data Types](https://inria.hal.science/inria-00609399) (2011).
 - Ink & Switch, [Local-first software](https://www.inkandswitch.com/local-first/).
 - [Yjs](https://github.com/yjs/yjs) and [Automerge](https://automerge.org/) CRDT libraries; Joseph Gentle, [CRDTs go brrr](https://josephg.com/blog/crdts-go-brrr/).
+- Gentle and Kleppmann, [Collaborative Text Editing with Eg-walker](https://arxiv.org/abs/2409.14252) (EuroSys 2025); Weidner and Kleppmann, [The Art of the Fugue](https://arxiv.org/abs/2305.00583) (2023).
 - [Operational transformation (overview)](https://en.wikipedia.org/wiki/Operational_transformation).
 - Related on this site: [CRDTs & conflict resolution](../distributed/crdts.md), [Figma](../real-world/figma.md), [Consensus](../distributed/consensus.md), [Time, clocks & ordering](../distributed/time-clocks.md), [Chat system](chat-system.md).

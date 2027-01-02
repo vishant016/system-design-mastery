@@ -69,8 +69,8 @@ At ~500 B per event that is 5 TB/day raw, roughly 0.5–1 TB/day as compressed c
 
 **Assignments.** ~500 flag or experiment evaluations per user per day is 5 × 10¹⁰/day ≈ 5 × 10⁵/s. At
 ~1 µs each that is half a CPU core across the whole fleet. As a remote call it would be a 500K RPS
-service on the critical path of every product. LinkedIn reports that with hash-based assignment about
-99.98% of evaluations happen inside application instances, and it handles "up to 35 trillion evaluations
+service on the critical path of every product. LinkedIn reported in 2020 that with hash-based assignment about
+99.98% of evaluations happened inside application instances, at a scale of "up to 35 trillion evaluations
 and 41,000 A/B tests"
 ([LinkedIn Engineering](https://www.linkedin.com/blog/engineering/ab-testing-experimentation/a-b-testing-variant-assignment)).
 
@@ -340,7 +340,7 @@ Bing's front ends likewise assign every request to flights with a pseudo-random 
 ID, adding less than a millisecond
 ([Kohavi et al., KDD 2013](https://exp-platform.com/Documents/2013%20controlledExperimentsAtScale.pdf)).
 
-**When to store assignments instead.** Netflix supports two allocation styles: **batch** allocation
+**When to store assignments instead.** Netflix described two allocation styles in 2016: **batch** allocation
 populates a test from a custom query that resolves to a fixed set of members, and **real-time**
 allocation evaluates rules as the member uses the product and records the allocation
 ([Netflix TechBlog](https://netflixtechblog.com/its-all-a-bout-testing-the-netflix-experimentation-platform-4e1ca458c15)).
@@ -677,7 +677,7 @@ statistics feature; all of them are platform features.
 | Peeking control | GST for decisions, always-valid for guardrails | Fixed horizon only | Fixed horizon is fine if the platform enforces no early decisions |
 | Analysis population | Triggered users with counterfactual logging | All assigned users | All-assigned is simpler and robust but diluted; use it as a check |
 | Freshness | Daily authoritative + NRT guardrails | Fully streaming scorecards | Streaming everything costs more and invites peeking; minutes matter only for harm |
-| Build vs buy | Build at this scale | Vendors (Optimizely, Statsig, Eppo, LaunchDarkly) | Vendors win until data volume, warehouse-native analysis or custom designs dominate |
+| Build vs buy | Build at this scale | Vendors (Optimizely, LaunchDarkly, Eppo by Datadog, Statsig) | Vendors win until data volume or custom designs dominate; warehouse-native vendors that compute on your own tables narrow that gap. Ownership changes fast: Datadog bought Eppo in 2025, and Statsig went to OpenAI in 2025 and then [to Amplitude in May 2026](https://www.amplitude.com/blog/amplitude-and-statsig-partnership). Keep assignment logs and metric definitions in your own warehouse so you can switch |
 
 !!! tip "Principal's lens"
     - **The platform's product is trust, not p-values.** One shipped false positive that later reverses

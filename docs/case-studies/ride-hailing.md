@@ -365,7 +365,7 @@ group of cities)**. Each region is a cell with its own capacity and failure doma
 
 Inside a region, work can be spread across dispatch instances with consistent hashing over a gossip-based
 membership list; Uber open-sourced a library for exactly this kind of application-layer sharding,
-[Ringpop](https://github.com/uber/ringpop-node). See [Uber](../real-world/uber.md) for more on its
+[Ringpop](https://github.com/uber-node/ringpop-node) (archived in 2020; read it for the idea, not as a dependency). See [Uber](../real-world/uber.md) for more on its
 architecture's evolution.
 
 ## 8. Scaling and evolution
@@ -450,7 +450,7 @@ architecture's evolution.
 - Uber Engineering, [H3: Uber's Hexagonal Hierarchical Spatial Index](https://www.uber.com/blog/h3/) and [h3geo.org](https://h3geo.org/) ([resolution table](https://h3geo.org/docs/core-library/restable/)).
 - Google, [S2 Geometry](https://s2geometry.io/) and the [S2 cell hierarchy](https://s2geometry.io/devguide/s2cell_hierarchy).
 - [Geohash](https://en.wikipedia.org/wiki/Geohash) overview.
-- Uber, [Ringpop](https://github.com/uber/ringpop-node) — application-layer sharding with consistent hashing and gossip.
+- Uber, [Ringpop](https://github.com/uber-node/ringpop-node) (archived) — application-layer sharding with consistent hashing and gossip.
 - Redis, [Geospatial indexes](https://redis.io/docs/latest/develop/data-types/geospatial/).
 - AWS, [DynamoDB condition expressions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html) — conditional writes for CAS.
 - Related on this site: [Uber](../real-world/uber.md), [Proximity service](proximity-service.md), [Payment system](payment-system.md), [Partitioning](../building-blocks/partitioning.md), [Queues, pub/sub & logs](../building-blocks/messaging.md), [Multi-region & cells](../patterns/multi-region-cells.md).

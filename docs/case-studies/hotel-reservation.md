@@ -783,7 +783,7 @@ force since 12 May 2025, makes it unlawful to advertise or show a price for shor
 clearly and conspicuously disclosing the total price, which must include mandatory fees such as
 resort or cleaning fees; government taxes and optional extras may be shown separately
 ([Federal Register, 2025](https://www.federalregister.gov/documents/2025/01/10/2024-30293/trade-regulation-rule-on-unfair-or-deceptive-fees);
-[FTC, rule FAQ](https://www.ftc.gov/business-guidance/resources/rule-unfair-or-deceptive-fees-frequently-asked-questions)).
+[16 CFR Part 464](https://www.ecfr.gov/current/title-16/chapter-I/subchapter-D/part-464)).
 A total that grows at checkout also loses bookings.
 
 **Dynamic pricing.** Prices change constantly: hotel revenue management systems reprice daily or more
@@ -1013,6 +1013,7 @@ one shard at a time.
 - ISO, [ISO 4217 currency codes](https://www.iso.org/iso-4217-currency-codes.html).
 - US Federal Trade Commission, [Trade Regulation Rule on Unfair or Deceptive Fees](https://www.federalregister.gov/documents/2025/01/10/2024-30293/trade-regulation-rule-on-unfair-or-deceptive-fees),
   Federal Register, 10 January 2025, effective 12 May 2025 — total-price disclosure for short-term lodging;
+  the [rule text, 16 CFR Part 464](https://www.ecfr.gov/current/title-16/chapter-I/subchapter-D/part-464)
   and the [FTC's FAQ on the rule](https://www.ftc.gov/business-guidance/resources/rule-unfair-or-deceptive-fees-frequently-asked-questions).
 - Stripe, [Place a hold on a payment method](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method) —
   authorization validity windows, including extended authorization for lodging.

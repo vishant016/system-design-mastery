@@ -312,6 +312,15 @@ post and later refined it to per-shot encoding. Quality is measured with a perce
 | HEVC/H.265 | ~0.6× | 3–5× | Apple devices, TVs; licensing complexity | Premium/HDR catalog |
 | AV1 | ~0.5–0.6× | 5–20× (software) | Newer devices with hardware decode | The head of the popularity curve |
 
+AV1 is mainstream: Netflix reported it at
+[about 30% of its streaming](https://netflixtechblog.com/av1-now-powering-30-of-netflix-streaming-02f592242d80)
+in December 2025, second only to H.264. Its successor AV2 reached
+[version 1.0](https://aomedia.org/press%20releases/Alliance-for-Open-Media-Releases-AV2-Codec/) in mid-2026
+with roughly 30% better compression claimed, but hardware decoders are not widespread, so plan for it (keep
+originals) rather than encode with it. Do not assume "royalty-free" settles the legal question: Dolby
+[sued Snap](https://accessadvance.com/2026/03/24/access-advance-licensor-sues-snap-inc-for-av1-and-hevc-patent-infringement/)
+over AV1 and HEVC in March 2026. Have counsel review codec choices.
+
 **Popularity-aware encoding** is the principal-level move. Encoding cost is paid once; bandwidth savings
 are paid per view. A video viewed 10 times never recovers the cost of an AV1 encode; a video viewed
 10 million times pays for it within an hour. So:
@@ -327,8 +336,9 @@ preemptible/spot capacity (60–90% cheaper); a preempted task simply re-runs. T
 creator with 10M subscribers whose fans are waiting outranks backfill re-encodes.
 
 **Packaging.** Modern pipelines encode once into **CMAF** (fragmented MP4) segments that can be referenced
-from both **HLS** ([RFC 8216](https://datatracker.ietf.org/doc/html/rfc8216)) and **MPEG-DASH**
-manifests, avoiding storing two copies of every segment. DRM (Widevine, FairPlay, PlayReady) encrypts
+from both **HLS** ([RFC 8216](https://datatracker.ietf.org/doc/html/rfc8216), whose
+[second edition](https://datatracker.ietf.org/doc/draft-pantos-hls-rfc8216bis/) is the version players
+follow but was still a draft at the end of 2026) and **MPEG-DASH** manifests, avoiding storing two copies of every segment. DRM (Widevine, FairPlay, PlayReady) encrypts
 segments with common encryption (CENC/CBCS) and adds a license server to the playback path.
 
 ### 7.3 Storage tiers and the long tail
@@ -515,6 +525,8 @@ out video by video; and keep originals forever so any future codec can be applie
     produces segments as they are captured, short segments (1–2 s) or partial segments (LL-HLS/chunked CMAF)
     for low latency, manifests that update continuously with short TTLs, and a DVR window stored in the
     segment store. Fan-out is still the CDN's job. Encoder redundancy matters because there is no retry.
+    Media over QUIC ([MoQ](https://datatracker.ietf.org/doc/draft-ietf-moq-transport/)) targets sub-second
+    latency at CDN scale but is still an IETF draft. See the [live streaming](live-streaming.md) case study.
 
 ??? question "How would you protect premium content?"
     DRM: encrypt segments with CENC/CBCS, issue licenses from a license server after entitlement checks,
@@ -544,7 +556,7 @@ out video by video; and keep originals forever so any future codec can be applie
 - Netflix, [Open Connect overview](https://openconnect.netflix.com/) — ISP-embedded caches and proactive fill.
 - Netflix Technology Blog, [Per-Title Encode Optimization](https://netflixtechblog.com/per-title-encode-optimization-7e99442b62a2).
 - Netflix, [VMAF perceptual video quality metric](https://github.com/Netflix/vmaf).
-- IETF, [RFC 8216: HTTP Live Streaming](https://datatracker.ietf.org/doc/html/rfc8216); Apple, [HLS authoring specification](https://developer.apple.com/documentation/http-live-streaming/hls-authoring-specification-for-apple-devices).
+- IETF, [RFC 8216: HTTP Live Streaming](https://datatracker.ietf.org/doc/html/rfc8216); Apple, [HLS authoring specification](https://developer.apple.com/streaming/hls-authoring-specification-for-apple-devices.html).
 - [DASH Industry Forum](https://dashif.org/) — MPEG-DASH interoperability guidelines.
 - AWS, [Multipart upload overview](https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html) and [presigned URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html).
 - [tus — open protocol for resumable uploads](https://tus.io/).

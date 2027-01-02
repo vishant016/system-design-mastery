@@ -100,7 +100,7 @@ With base = 100 ms and cap = 10 s, attempt 1 sleeps uniformly in [0, 200 ms], at
 [0, 400 ms], attempt 3 in [0, 800 ms], and so on.
 
 Why jitter matters: suppose 10,000 clients lose their connection at the same instant. With pure
-exponential backoff, all 10,000 retry at exactly t + 100 ms, then t + 300 ms, and so on: the server
+exponential backoff, all 10,000 retry at exactly t + 200 ms, then t + 600 ms, and so on: the server
 sees synchronized spikes of 10,000 requests separated by silence, and each spike fails again. With
 full jitter, the same retries are spread uniformly over each window, so the server sees a smooth
 rate it can actually serve. The AWS analysis found full jitter completes the same work with far fewer
@@ -373,13 +373,17 @@ covers the shallow-versus-deep trade-off in depth.
 
 Where do these patterns physically live?
 
-- **In-process libraries**: Resilience4j (Java), Polly (.NET), and in the past Netflix
-  [Hystrix](https://github.com/Netflix/Hystrix), which is now in maintenance mode. Fine-grained and
+- **In-process libraries**: Resilience4j (Java; version 2 needs Java 17 or later) and Polly (.NET).
+  Netflix [Hystrix](https://github.com/Netflix/Hystrix) has been in maintenance mode since 2018; migrate
+  away from it. Fine-grained and
   application-aware (they know which calls are idempotent and what the fallback is).
-- **Service mesh / sidecar proxy**: Envoy-based meshes and Linkerd provide timeouts, retries with
-  budgets, outlier ejection and concurrency limits as configuration, uniformly across languages
+- **Service mesh proxy**: Envoy-based meshes and Linkerd provide timeouts, retries, outlier ejection and
+  connection or request limits as configuration, uniformly across languages
   ([Envoy circuit breaking](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/circuit_breaking),
-  [Linkerd retries and timeouts](https://linkerd.io/2/features/retries-and-timeouts/)). The risk: a
+  [Linkerd retries](https://linkerd.io/docs/reference/retries/)). Check what bounds the retries:
+  Linkerd's route annotations cap attempts per request, which is not a retry budget. In Istio's sidecarless
+  [ambient mode](https://istio.io/latest/docs/ambient/overview/), HTTP retries and timeouts need a
+  waypoint proxy; the per-node proxy handles only L4. The risk: a
   mesh retry *plus* an application retry is two layers of retries; pick one.
 - **Load balancers and gateways**: admission control, rate limiting
   ([rate limiting](../building-blocks/rate-limiting.md)), priority shedding at the edge.
@@ -423,7 +427,7 @@ Where do these patterns physically live?
   **4⁵ = 1024**. With a 10% retry budget: **1.1⁵ ≈ 1.6**.
 - Full jitter: `sleep = random(0, min(cap, base * 2^attempt))`.
 - Queueing: latency multiplier \( 1/(1-\rho) \): **2x at 50%, 10x at 90%, 20x at 95%** utilization.
-- Bulkhead size ≈ 2 × RPS × p99 latency (Little's Law with headroom).
+- Bulkhead size ≈ 2 × RPS × normal mean latency (Little's Law with headroom).
 - Hedge at ~**p95**: ~5% extra requests for a large tail improvement.
 - Static stability with N zones: provision **N/(N−1)** × peak: 1.5x for 3 zones.
 

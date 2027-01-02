@@ -22,7 +22,7 @@ non-overlapping SSTables, and each level may hold *fanout* times more bytes than
 When a level is over its target, one SSTable is merged into the overlapping SSTables of the next level. If
 nothing overlaps, the file is simply moved down without being rewritten (a *trivial move*).
 
-**Size-tiered compaction** (Cassandra's STCS). SSTables are grouped by size. When 4 SSTables of similar size
+**Size-tiered compaction** (Cassandra's default, STCS). SSTables are grouped by size. When 4 SSTables of similar size
 exist, they are merged into one bigger SSTable. Nothing keeps files from overlapping, so a key can live in many
 files at once.
 
@@ -52,6 +52,8 @@ range; a red strip marks the share of tombstones inside it. After a lookup, the 
 for files read from disk, dashed for files a Bloom filter skipped, green where the key was found. Hover a box
 for its details. *Reset to default workload* reloads 4,000 random puts plus 4,000 updates to a hot 20% of
 keys (seed 7).
+
+## The lab
 
 <div class="sd-lab" id="lab-lsm-tree"></div>
 
@@ -94,6 +96,10 @@ keys (seed 7).
 - **Pick the strategy from the workload.** Write-heavy workloads with few reads (metrics, logs, event ingestion)
   favor size-tiered or time-windowed compaction. Read-heavy or space-constrained workloads favor leveled. Many
   engines offer hybrids (RocksDB's universal compaction, tiered upper levels with a leveled last level).
+  Cassandra 5.0 added the Unified Compaction Strategy, which covers the range between tiered and leveled with
+  a scaling parameter and is
+  [recommended for new workloads](https://cassandra.apache.org/doc/latest/cassandra/managing/operating/compaction/overview.html),
+  although STCS is still the default.
 - **Write amplification is a hardware budget.** At 10× write amplification, 50 MB/s of user writes is 500 MB/s
   of device writes, and SSD endurance is rated in total bytes written. Measure it (RocksDB reports it per level)
   before you scale ingest.

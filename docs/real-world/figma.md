@@ -233,6 +233,15 @@ on replicas.
   (partial failures are handled in product logic), globally unique IDs, distributed unique indexes, sharded
   schema changes and automated resharding. The team says it will reassess the in-house approach once it has
   runway.
+- **PgBouncer became the bottleneck.** It is single-threaded, cannot prioritize traffic and protects Postgres
+  poorly from connection churn. Figma replaced it with **PGKeeper**, a Go service between DBProxy and
+  Postgres that admits queries by priority, sheds load when queues stop draining and limits the rate of new
+  connections. Figma credits it with preventing more than 20 user-visible incidents in the fourth quarter
+  of 2025 ([He et al., 2026](https://www.figma.com/blog/pgkeeper-building-the-bouncer-we-needed-for-postgres/)).
+- **Redis needed the same treatment.** Connection counts approached hard limits, so Figma put **FigCache**, a
+  stateless proxy that multiplexes connections, in front of its Redis clusters
+  ([Lin, 2026](https://www.figma.com/blog/figmas-next-generation-data-caching-platform/)). In both cases the
+  fix was a proxy the team controls, not a different datastore.
 
 ## Lessons you can reuse
 
@@ -316,4 +325,6 @@ on replicas.
 - Rudi Chen and Slava Kim, [LiveGraph: real-time data fetching at Figma](https://www.figma.com/blog/livegraph-real-time-data-fetching-at-figma/), Figma blog, October 2021.
 - Arushi Bandi, [Keeping it 100(x) with real-time data at scale](https://www.figma.com/blog/livegraph-real-time-data-at-scale/), Figma blog, May 2024.
 - Tim Liang, [The growing pains of database architecture](https://www.figma.com/blog/how-figma-scaled-to-multiple-databases/), Figma blog, April 2023.
+- Lihao He, Tim Goh and Mehant Baid, [PGKeeper: building the bouncer we needed for Postgres](https://www.figma.com/blog/pgkeeper-building-the-bouncer-we-needed-for-postgres/), Figma blog, May 2026.
+- Kevin Lin, [Figma's next-generation data caching platform](https://www.figma.com/blog/figmas-next-generation-data-caching-platform/), Figma blog, March 2026.
 - Sammy Steele, [How Figma's databases team lived to tell the scale](https://www.figma.com/blog/how-figmas-databases-team-lived-to-tell-the-scale/), Figma blog, March 2024.

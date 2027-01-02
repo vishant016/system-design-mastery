@@ -171,7 +171,8 @@ flowchart TB
 ```
 
 - **Refresh** (Elasticsearch default: every 1 s on indices that are being searched) turns the
-  buffer into a new segment that searches can see. This is why search is **near-real-time**: a
+  buffer into a new segment that searches can see (an index with no recent searches stops refreshing
+  until the next query arrives). This is why search is **near-real-time**: a
   document indexed now is visible within about a second, not immediately. You can force a refresh
   per request (`refresh=wait_for`) at a throughput cost.
 - **Durability** comes from the translog (a write-ahead log, fsynced per request by default), not
@@ -276,7 +277,7 @@ and the most expensive, so it only sees the top 50-100.
 
 ### Vector search
 
-Embedding models map text (or images) to dense vectors, typically 384-1,536 dimensions, such that
+Embedding models map text (or images) to dense vectors, typically 384-3,072 dimensions, such that
 similar meaning means nearby vectors (cosine or dot-product similarity). Exact k-nearest-neighbor
 search is a full scan: 100M vectors x 768 dims is about 77 billion multiply-adds per query. So
 production systems use **approximate nearest neighbor (ANN)** indexes, trading a little recall for
@@ -306,12 +307,22 @@ Memory math for 100M vectors at 768 dimensions:
 - HNSW graph with `M = 16` (about 32 links at the base layer, 4 B each): about 128 B per vector,
   roughly 13 GB on top of the vectors.
 - PQ at 96 B per vector: \( 10^8 \times 96 \) B \( \approx 9.6 \) GB, small enough for one machine.
+- Binary quantization at 1 bit per dimension: \( 768 / 8 = 96 \) B per vector, the same 9.6 GB and
+  32x smaller than float32.
+
+**Quantized HNSW is now a normal default**, not a special optimization. Elasticsearch, for example,
+[quantizes new vector fields by default](https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/dense-vector):
+one bit per dimension (BBQ) at 384 dimensions and above, and one byte per dimension below that. Search
+runs on the compressed vectors, then the top candidates are **rescored** with the full-precision ones,
+which can stay on disk. So size RAM for the quantized vectors plus the graph, not for the 307 GB above.
 
 **Recall versus latency** is the dial: raising `efSearch` or `nprobe` buys recall with latency. Always
 measure recall against exact search on a sample of real queries; an ANN index silently at 80% recall
 looks fine in demos and loses revenue in production. Filtering is the other trap: "nearest
 neighbors *where* `in_stock = true`" can starve HNSW if the filter is very selective; engines use
-pre-filtering, filtered graph traversal, or fall back to brute force over the filtered set.
+pre-filtering, filtered graph traversal, or fall back to brute force over the filtered set. In pgvector
+the fix is the **iterative scan**, which keeps walking the index until enough rows pass the filter; it
+is [on by default for HNSW from version 1.0](https://github.com/pgvector/pgvector).
 
 ### Hybrid search and reciprocal rank fusion
 

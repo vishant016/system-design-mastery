@@ -1,7 +1,7 @@
 # Glossary
 
 !!! abstract "In one minute"
-    Over 350 system design terms, A to Z, each defined in one to three sentences in the same sense
+    Over 380 system design terms, A to Z, each defined in a few sentences in the same sense
     used everywhere else on this site, with a link to the page that explains it in depth. Use
     ++ctrl+f++ or the site search to jump to a term. When two terms are easily confused (partition
     vs network partition, consistency in ACID vs CAP), the definition says so.
@@ -26,6 +26,9 @@ Active-passive
 
 Admission control
 :   Deciding at the front door whether to accept a request at all, based on current load or priority, so that accepted work completes within its deadline. It is the proactive cousin of load shedding. See [Resilience Patterns](../patterns/resilience.md).
+
+AI agent
+:   A program in which a language model chooses the next action in a loop: call a tool, read the result, decide again, until the goal or a limit is reached. Contrast with an LLM *workflow*, where code fixes the steps. Agents need step, token and spend limits, idempotent tools, and approval for irreversible actions. See [RAG & Vector Search Platform](../case-studies/rag-platform.md).
 
 Amdahl's law
 :   The speedup from parallelizing a task is limited by its serial fraction: if 10% of the work is serial, no number of machines gives more than 10× speedup. It explains why coordination points cap scalability. See [Concurrency & Queueing](../foundations/concurrency-queueing.md).
@@ -197,7 +200,7 @@ Constant work
 :   Designing a system to do the same amount of work regardless of load or failure (for example, always pushing full configuration), so it has no mode switch that can surprise you under stress. See [Amazon](../real-world/amazon.md).
 
 Consumer group
-:   A set of consumers that share the partitions of a topic so each message is processed by one member of the group. Parallelism is capped by the number of partitions. See [Messaging](../building-blocks/messaging.md).
+:   A set of consumers that share the partitions of a topic so each message is processed by one member of the group. Parallelism is capped by the number of partitions (Kafka share groups, production-ready since 4.2, lift that cap by giving up per-partition ordering). See [Messaging](../building-blocks/messaging.md).
 
 Continuous batching
 :   In LLM serving, adding new requests to and removing finished requests from the running GPU batch at every decoding step, instead of waiting for the whole batch to finish. It greatly improves GPU utilization. See [LLM Inference Platform](../case-studies/llm-serving.md).
@@ -286,7 +289,7 @@ DMARC
 :   A DNS-published email policy that requires a message to pass SPF or DKIM in alignment with the visible From domain, tells receivers what to do on failure (none, quarantine or reject), and requests reports. See [Email Service](../case-studies/email-service.md).
 
 DNS
-:   The Domain Name System, which maps names to IP addresses through a hierarchy of cached lookups. Its TTL-based caching makes DNS-based failover slow and imprecise. See [Networking](../foundations/networking.md).
+:   The Domain Name System, which maps names to IP addresses through a hierarchy of cached lookups. Its TTL-based caching makes DNS-based failover slow and imprecise. See [Networking](../foundations/networking.md) and [Global DNS](../case-studies/dns.md).
 
 Domain-driven design (DDD)
 :   An approach that models software around business domains, with bounded contexts whose language and data are owned by one team. Bounded contexts are good candidates for service boundaries. See [Monoliths, Microservices & DDD](../patterns/microservices.md).
@@ -441,7 +444,7 @@ Hinted handoff
 :   When a replica is unreachable, another node temporarily stores its writes with a "hint" and delivers them when it returns. Improves write availability in leaderless stores. See [Dynamo](../papers/dynamo.md).
 
 HNSW
-:   Hierarchical Navigable Small World: a graph-based ANN index of layered proximity graphs, searched greedily from a sparse top layer down. It gives high recall at low latency but is memory-hungry and awkward to delete from. See [RAG & Vector Search Platform](../case-studies/rag-platform.md).
+:   Hierarchical Navigable Small World: a graph-based ANN index of layered proximity graphs, searched greedily from a sparse top layer down. It gives high recall at low latency but is memory-hungry and awkward to delete from. See [Vector Database](../case-studies/vector-database.md) and the [Vector Search lab](../labs/vector-search.md).
 
 Horizontal scaling
 :   Adding more machines (scale out) rather than bigger ones. Needs stateless services or partitioned data, but has no hard ceiling. See [Partitioning](../building-blocks/partitioning.md).
@@ -465,7 +468,7 @@ Hybrid retrieval
 :   Running lexical (BM25) and vector search together and fusing the results, usually with reciprocal rank fusion, so both exact-token matches (codes, names, IDs) and paraphrases are found. See [RAG & Vector Search Platform](../case-studies/rag-platform.md).
 
 HyperLogLog
-:   A probabilistic algorithm that estimates the number of distinct items using a few kilobytes of memory with about 1–2% error, and whose sketches can be merged. See [Probabilistic Data Structures](../building-blocks/probabilistic.md).
+:   A probabilistic algorithm that estimates the number of distinct items in small, fixed memory (Redis: 12 KB for about 0.81% standard error), and whose sketches can be merged. See [Probabilistic Data Structures](../building-blocks/probabilistic.md).
 
 ## I
 
@@ -477,6 +480,9 @@ Idempotency
 
 Idempotency key
 :   A client-generated unique ID sent with a mutating request; the server stores the result under the key and returns it for any retry instead of re-executing. Standard for payment APIs. See [Payment System](../case-studies/payment-system.md) and [Stripe](../real-world/stripe.md).
+
+Inter-token latency (ITL)
+:   In LLM serving, the time between consecutive output tokens once streaming has started; it sets how fast the answer appears. Mostly limited by GPU memory bandwidth and batch size. Compare time to first token. See [LLM Inference Platform](../case-studies/llm-serving.md).
 
 Inverted index
 :   A map from each term to the list of documents (postings) containing it, the core structure of search engines. See [Search & Inverted Indexes](../building-blocks/search.md).
@@ -568,6 +574,9 @@ Little's law
 LL-HLS (Low-Latency HLS)
 :   An extension of HTTP Live Streaming that publishes sub-second partial segments and lets players block on playlist reloads, bringing glass-to-glass latency down to roughly 2–5 seconds while still delivering through HTTP CDNs. See [Live Streaming](../case-studies/live-streaming.md).
 
+LLM-as-judge
+:   Using a language model to score another model's output against a rubric, so quality can be checked at scale. Judges are biased (for example toward longer answers), so calibrate them against human labels and re-check when the judge model changes. See [RAG & Vector Search Platform](../case-studies/rag-platform.md).
+
 Load shedding
 :   Deliberately rejecting some requests when overloaded, preferably low-priority ones, so that the requests you accept still succeed. See [Resilience Patterns](../patterns/resilience.md).
 
@@ -602,6 +611,9 @@ Matching engine
 
 Materialized view
 :   A precomputed, stored query result that is kept up to date as the source data changes. Trades write work and storage for fast reads. See [Event-Driven, CQRS & Event Sourcing](../patterns/event-driven.md).
+
+MCP (Model Context Protocol)
+:   An open protocol through which AI applications discover and call external tools and data sources. Since its [2026-07-28 specification](https://blog.modelcontextprotocol.io/posts/2026-07-28/) the core is stateless request/response. It standardizes the connection, not the trust: permissions, injection defenses and auditing remain the host's and server's job. See [RAG & Vector Search Platform](../case-studies/rag-platform.md).
 
 Merge-on-read
 :   Applying row-level changes to immutable files by writing delete markers (deletion vectors, delete files or log files) plus new rows, which readers merge at query time. Writes stay cheap for frequent updates and CDC; readers pay a small cost until compaction rewrites the affected files. Compare copy-on-write. See [Data Lakehouse](../case-studies/data-lakehouse.md).
@@ -730,7 +742,7 @@ Phi accrual failure detector
 :   A failure detector that outputs a suspicion level instead of alive or dead: φ = −log10 of the probability that a heartbeat would arrive this late if the node were alive, based on the learned distribution of heartbeat gaps. Applications choose a threshold on φ, so the effective timeout adapts to the network. Cassandra and Akka use accrual detectors. See [Gossip & Failure Detection lab](../labs/gossip.md).
 
 PKCE (Proof Key for Code Exchange)
-:   An OAuth 2.0 extension: the client sends a hash of a random secret (the code challenge) with the authorization request and the secret itself (the code verifier) when it exchanges the code for tokens, so an intercepted authorization code is useless to anyone else. The standard protection for browser and mobile apps. See [Authentication & SSO](../case-studies/auth-sso.md) and [Security Architecture](../operations/security.md).
+:   An OAuth 2.0 extension: the client sends a hash of a random secret (the code challenge) with the authorization request and the secret itself (the code verifier) when it exchanges the code for tokens, so an intercepted authorization code is useless to anyone else. Required for public clients (browser, mobile) and recommended for all clients by RFC 9700. See [Authentication & SSO](../case-studies/auth-sso.md) and [Security Architecture](../operations/security.md).
 
 Point-in-time correctness
 :   Building each training example only from feature values that were known at that example's timestamp, so no future information leaks into training. Feature stores implement it with as-of joins. See [Recommendation System](../case-studies/recommendation-system.md).
@@ -744,6 +756,12 @@ Postmortem
 Power of two choices
 :   Picking two random backends and sending the request to the less loaded one. Nearly as good as checking all backends, at constant cost. See [Load Balancing](../building-blocks/load-balancing.md) and the [lab](../labs/load-balancer.md).
 
+Prefill and decode
+:   The two phases of LLM inference. Prefill processes the whole prompt in parallel, is compute-bound and sets time to first token; decode generates one token per step, is memory-bandwidth-bound and sets inter-token latency. See [LLM Inference Platform](../case-studies/llm-serving.md).
+
+Prefix caching (prompt caching)
+:   Reusing the KV cache of an identical prompt prefix across requests, which cuts time to first token and input cost. Only an exact match from the first token counts, so put stable content first and volatile content last. See [LLM Inference Platform](../case-studies/llm-serving.md).
+
 Presence
 :   Tracking whether users are online, usually through heartbeats over persistent connections with a timeout. Expensive at scale because status changes fan out to many contacts. See [Chat System](../case-studies/chat-system.md).
 
@@ -752,6 +770,9 @@ Presigned URL
 
 Price-time priority
 :   The matching rule used by most exchanges: the best price fills first, and among orders at the same price, the earliest (lowest sequence number) fills first. See [Stock Exchange](../case-studies/stock-exchange.md).
+
+Prompt injection
+:   An attack in which text the model reads (a web page, email or retrieved document) carries instructions that the model follows. It cannot be reliably prompted away, so limit what the model is able to do. It ranks first in the [OWASP LLM Top 10 for 2026](https://genai.owasp.org/top-10-for-llm-applications-2026/). See [RAG & Vector Search Platform](../case-studies/rag-platform.md).
 
 Protocol Buffers
 :   A compact binary serialization format with a schema and well-defined rules for adding and removing fields compatibly. See [API Design](../foundations/api-design.md).
@@ -767,6 +788,9 @@ QPS
 Quadtree
 :   A tree that recursively splits 2D space into four quadrants, subdividing dense areas more finely. Adapts to uneven density better than a fixed grid. See [Proximity Service](../case-studies/proximity-service.md). See also [Geospatial Indexing](../building-blocks/geospatial.md).
 
+Quantization
+:   Storing numbers at lower precision (for example int8 instead of float32) to save memory and bandwidth, at some cost in accuracy. Applied to model weights in LLM serving and to vectors in search indexes, where re-scoring the top candidates at full precision recovers most of the loss. See [Vector Database](../case-studies/vector-database.md) and [LLM Inference Platform](../case-studies/llm-serving.md).
+
 Queueing theory
 :   The mathematics of waiting lines. Its key practical lesson is that latency rises sharply, not linearly, as utilization approaches 100%. See [Concurrency & Queueing](../foundations/concurrency-queueing.md) and the [Queueing lab](../labs/queueing.md).
 
@@ -777,6 +801,9 @@ Quorum
 
 Raft
 :   A consensus algorithm designed for understandability: a leader elected per term replicates a log to followers, and entries commit once a majority stores them. See [Consensus](../distributed/consensus.md) and the [Raft lab](../labs/raft.md). See also the [Raft paper](../papers/raft.md).
+
+RAG (retrieval-augmented generation)
+:   Retrieving relevant passages at query time and giving them to a language model as context, so answers use current, private and citable data without retraining. Quality is usually limited by retrieval, and access control must be applied before the text reaches the model. See [RAG & Vector Search Platform](../case-studies/rag-platform.md).
 
 Range partitioning
 :   Assigning contiguous key ranges to partitions. Supports efficient range scans but risks hot spots on sequential keys such as timestamps. See [Partitioning](../building-blocks/partitioning.md).
@@ -931,7 +958,7 @@ Service discovery
 :   How a service finds healthy instances of another, via a registry, DNS or a sidecar proxy. See [API Gateway, Discovery & Mesh](../building-blocks/gateway-discovery.md).
 
 Service mesh
-:   A layer of sidecar proxies (plus a control plane) that handles service-to-service traffic: mTLS, retries, timeouts, load balancing and telemetry. See [API Gateway, Discovery & Mesh](../building-blocks/gateway-discovery.md).
+:   A layer of proxies (plus a control plane) that handles service-to-service traffic: mTLS, retries, timeouts, load balancing and telemetry. The proxies run as per-pod sidecars, or per node in sidecarless designs such as Istio ambient mode. See [API Gateway, Discovery & Mesh](../building-blocks/gateway-discovery.md).
 
 SFU (selective forwarding unit)
 :   A media server for real-time calls that receives each participant's streams and forwards a chosen subset to each receiver without decoding them. Server CPU and added latency stay low and each receiver can get a different quality; the default topology for calls of three to a few hundred people. Compare mesh and MCU. See [Video Conferencing](../case-studies/video-conferencing.md).
@@ -980,6 +1007,9 @@ Snowflake ID
 
 Span
 :   One timed operation in a distributed trace (an RPC, a database query, a queue publish), with a trace ID, its own span ID, its parent's span ID, start and end times, a status and attributes. A trace is the tree of spans that share a trace ID. See [Distributed Tracing](../case-studies/distributed-tracing.md).
+
+Speculative decoding
+:   Having a small draft model (or extra heads) propose several tokens that the large model verifies in one pass. It lowers inter-token latency without changing the output distribution, and helps less when batches are large or few proposals are accepted. See [LLM Inference Platform](../case-studies/llm-serving.md).
 
 SPF
 :   Sender Policy Framework: a DNS record listing which IP addresses may send mail for a domain used as the envelope sender; receivers check the connecting server's IP against it. See [Email Service](../case-studies/email-service.md).
@@ -1049,6 +1079,9 @@ Tiered storage
 Time-series database
 :   A store optimized for timestamped measurements: append-heavy writes, compression of similar consecutive values, time-range queries and downsampling. See [Metrics & Monitoring](../case-studies/metrics-monitoring.md).
 
+Time to first token (TTFT)
+:   In LLM serving, the time from request to the first streamed token: queueing plus prefill. It grows with prompt length and falls with prefix caching, and needs its own SLO, separate from inter-token latency. See [LLM Inference Platform](../case-studies/llm-serving.md).
+
 Timeout
 :   A bound on how long to wait for a response. Every remote call needs one, set from the dependency's latency distribution and the caller's deadline. See [Resilience Patterns](../patterns/resilience.md).
 
@@ -1086,7 +1119,7 @@ TTL
 :   Time to live: how long a cached entry, DNS record or data item remains valid before expiring. Short TTLs mean fresher data and more load. See [Caching](../building-blocks/caching.md).
 
 Two-phase commit (2PC)
-:   An atomic commit protocol: a coordinator asks all participants to prepare, then tells them all to commit or abort. It blocks if the coordinator fails after prepare. See [Distributed Transactions](../distributed/distributed-transactions.md).
+:   An atomic commit protocol: a coordinator asks all participants to prepare, then tells them all to commit or abort. It blocks if the coordinator fails after prepare. See [Distributed Transactions](../distributed/distributed-transactions.md) and the [lab](../labs/two-phase-commit.md).
 
 Two-phase locking (2PL)
 :   A concurrency control method where a transaction acquires locks and releases none until it is done acquiring, guaranteeing serializability at the cost of blocking and deadlocks. Not to be confused with two-phase commit. See [Relational Databases](../building-blocks/databases-relational.md).
@@ -1097,7 +1130,7 @@ Two-tower model
 ## U
 
 UUID
-:   A 128-bit universally unique identifier. Random UUIDs (v4) need no coordination but scatter writes across B-tree indexes; time-ordered variants (v7) fix that. See [Unique ID Generation](../building-blocks/id-generation.md).
+:   A 128-bit universally unique identifier. Random UUIDs (v4) need no coordination but scatter writes across B-tree indexes; time-ordered variants (v7, standardized in RFC 9562) fix that. See [Unique ID Generation](../building-blocks/id-generation.md).
 
 Utilization
 :   The fraction of time a resource is busy. Queueing delay grows roughly as \( \frac{1}{1-\rho} \), so keeping latency-sensitive services below about 70–80% is common. See [Concurrency & Queueing](../foundations/concurrency-queueing.md).

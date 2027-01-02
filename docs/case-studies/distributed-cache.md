@@ -230,6 +230,11 @@ sequenceDiagram
 
 `ASK` is a one-time redirect during migration; `MOVED` means "update your map permanently".
 
+Moving key by key has known weak spots: multi-key commands fail while their keys are split between two nodes,
+and an interrupted migration leaves a half-moved slot. [Valkey 9.0](https://www.infoq.com/news/2025/11/valkey-9-atomic-migration)
+(October 2025) and [Redis 8.4](https://redis.io/docs/latest/commands/cluster-migration/) added **atomic slot migration**: the source streams the whole slot and its ongoing
+writes to the target, then ownership switches in one step, so clients only ever see `MOVED`.
+
 ### 7.3 Replication and failover
 
 Each shard has a primary and one or two replicas in **different zones**, replicated asynchronously.
@@ -413,6 +418,7 @@ worse.
 | Decision | Options | Lean toward |
 | --- | --- | --- |
 | Memcached vs Redis | Memcached: multi-threaded, simple blobs, slab allocator, no replication built in. Redis: rich data structures, replication, cluster mode, mostly single-threaded command execution | Memcached for huge, simple look-aside caches; Redis when you need structures (sorted sets for [leaderboards](leaderboard-top-k.md), counters for [rate limiting](rate-limiter.md)) or built-in replication |
+| Redis vs Valkey | Redis left the BSD license in 2024; Redis 8 (2025) is offered under RSALv2, SSPLv1 or AGPLv3 ([licenses](https://redis.io/legal/licenses/)). [Valkey](https://valkey.io/) is the BSD-licensed fork of Redis 7.2 under the Linux Foundation | Same protocol and cluster model, so this design fits both. Decide on license, managed-service support and the newer features you need, which now differ |
 | In-process vs remote cache | In-process: ~100 ns, no network, but duplicated per host and hard to invalidate | Both: small L1 in-process with short TTL for the hottest keys, remote L2 for the rest |
 | Replicas vs gutter pool | Replicas: warm failover, 2x memory. Gutter: cheap, cold failover | Replicas where the DB cannot absorb a node's misses |
 | Look-aside vs read-through | Look-aside: app controls fills, any data source. Read-through: cache loads from DB itself | Look-aside for flexibility; read-through when you want one team to own caching logic |
@@ -445,7 +451,9 @@ See [caching](../building-blocks/caching.md) for the general patterns and
 ??? question "How does a client find the right node when a slot is moving?"
     The old owner serves keys it still has; for keys already moved it replies `ASK` with the new node, and
     the client retries there once with an `ASKING` prefix. When the move finishes, the old owner replies
-    `MOVED`, and the client updates its cached slot map. Proxies hide all of this from applications.
+    `MOVED`, and the client updates its cached slot map. With atomic slot migration (Valkey 9.0, Redis 8.4) the
+    `ASK` phase disappears: the old owner serves the slot until ownership switches.
+    Proxies hide all of this from applications.
 
 ??? question "A key gets 1 million reads per second. What do you do?"
     Confirm with a top-K sketch, then cache it in-process for 1–5 seconds (cuts remote reads by orders of

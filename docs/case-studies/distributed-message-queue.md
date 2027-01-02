@@ -88,7 +88,8 @@ hurt everybody's latency (section 9).
 **Partitions.** If one partition comfortably handles ~10 MB/s of writes (a conservative planning figure;
 the real limit depends on message size and hardware), 2 GB/s peak needs at least **200 partitions**
 across all topics. In practice you size each topic for the **consumer parallelism** you need: a topic
-with 64 partitions can be consumed by at most 64 members of one group.
+with 64 partitions can be consumed by at most 64 members of one consumer group (share groups, section 7.5,
+lift that cap by giving up ordering).
 
 ## 4. API design
 
@@ -245,8 +246,8 @@ must read data into user space to encrypt it, and CPU usage rises noticeably; si
 
 **Batching.** Two knobs: `batch.size` (bytes per partition batch) and `linger.ms` (how long to wait for
 a batch to fill). At 1M messages/s spread over 200 partitions, each partition sees 5,000 msg/s, so a 5 ms
-linger collects ~25 messages (25 KB) per batch, which is a reasonable compression and syscall
-amortization. Low-volume topics never fill batches; `linger.ms` bounds their added latency.
+linger (the Kafka client default since 4.0; it was 0 before) collects ~25 messages (25 KB) per batch, which
+is a reasonable compression and syscall amortization. Low-volume topics never fill batches; `linger.ms` bounds their added latency.
 
 **Acks.**
 
@@ -266,7 +267,7 @@ the ack was lost). The broker assigns each producer a **producer id (PID)** and 
 producer numbers batches per partition with a **sequence number**. The leader remembers the last few
 sequence numbers per PID per partition (enough for up to 5 in-flight requests) and discards duplicates
 or rejects gaps. This gives exactly-once *appends* per partition per producer session, and also preserves
-ordering with multiple in-flight requests. It is on by default in modern Kafka clients.
+ordering with multiple in-flight requests. It is on by default in Kafka clients since 3.0.
 
 **Transactions** extend this across partitions: a **transaction coordinator** (a broker, with state in an
 internal topic) runs a two-phase commit over the partitions a transaction touched, writing **commit or
@@ -363,9 +364,19 @@ partition is chosen by hashing the group id; the leader of that partition is the
 
 **Rebalancing** is the operational pain point. The original "eager" protocol made all members revoke
 all partitions on every membership change (a stop-the-world pause). **Cooperative incremental
-rebalancing** moves only the partitions that need to move. The newer broker-driven protocol (KIP-848)
-moves assignment logic to the coordinator and avoids the global synchronization barrier. Use **static
+rebalancing** moves only the partitions that need to move. The broker-driven protocol (KIP-848,
+generally available since Kafka 4.0; consumers opt in with `group.protocol=consumer`) moves assignment logic to
+the coordinator and avoids the global synchronization barrier. Use **static
 membership** (`group.instance.id`) so rolling restarts do not trigger rebalances.
+
+**Share groups: queue semantics on the same log.** In a consumer group, one slow record blocks its whole
+partition, and members beyond the partition count sit idle. Kafka's **share groups** (KIP-932,
+[production-ready since 4.2](https://kafka.apache.org/blog/2026/02/17/apache-kafka-4.2.0-release-announcement/), February 2026)
+let many consumers read the same partition: the broker locks individual records for a member, tracks
+per-record acknowledgments and delivery counts, and redelivers on timeout. Kafka
+[4.4](https://kafka.apache.org/blog/2026/10/22/apache-kafka-4.4.0-release-announcement/) (October 2026) added
+broker-side dead-letter topics. The cost is more broker state per record and **no per-key ordering**, so use
+them for independent tasks (send an email, resize an image) and keep consumer groups for ordered streams.
 
 **Commit semantics** decide delivery guarantees:
 
@@ -438,15 +449,17 @@ than one 200-broker cluster.
 | Consumer state | Offset per partition per group, held by consumer side | Per-message acks, held by broker | Cursor per subscription |
 | Replay | Yes, any offset within retention | No (once acked, gone) | Yes |
 | Ordering | Per partition | Per queue, weakened by competing consumers and redelivery | Per partition |
-| Per-message features (delay, priority, TTL) | Weak | Strong | Moderate |
-| Scaling consumers | Up to partition count | Unlimited competing consumers | Shared subscriptions allow more |
+| Per-message features (delay, priority, TTL) | Weak (share groups add per-record acks and dead-lettering, not delay or priority) | Strong | Moderate |
+| Scaling consumers | Up to partition count; beyond it with share groups, without ordering | Unlimited competing consumers | Shared subscriptions allow more |
 | Broker statefulness | Brokers own data on local disk | Brokers own queues | Brokers stateless, storage nodes separate |
 | Best for | Event streaming, CDC, logs, high fan-out | Task queues, RPC-style work distribution | Multi-tenant platforms needing elastic brokers |
 
 Other axes: **managed (Kinesis, Confluent Cloud, MSK) vs self-run** is usually decided by team size, not
 technology; **object-storage-native designs** (brokers write directly to object storage, accepting higher
 latency for much lower cross-zone replication cost) are an increasingly common choice for
-latency-tolerant, high-volume pipelines. See [queues, pub/sub and logs](../building-blocks/messaging.md).
+latency-tolerant, high-volume pipelines. Several Kafka-compatible products ship this today; in Apache Kafka
+itself, "diskless topics" ([KIP-1150](https://aiven.io/blog/kip-1150-accepted-and-the-road-ahead)) were accepted
+in principle in March 2026 but are not in a release as of 4.4. See [queues, pub/sub and logs](../building-blocks/messaging.md).
 
 !!! tip "Principal's lens"
     - **The log is an organizational interface.** Once 50 teams consume a topic, its schema is a public API.
@@ -489,7 +502,7 @@ latency-tolerant, high-volume pipelines. See [queues, pub/sub and logs](../build
 ??? question "Consumers of one group are falling behind. What are your options?"
     First find out why: per-partition lag (a hot partition or a poison message) or uniform lag (not
     enough processing capacity). Add consumers up to the partition count; beyond that, add partitions
-    (accepting key remapping) or parallelize inside a consumer with per-key ordering preserved (e.g.,
+    (accepting key remapping), switch to a share group if order does not matter, or parallelize inside a consumer with per-key ordering preserved (e.g.,
     hashing keys to worker threads). Check that processing is not blocked on a slow downstream
     dependency; scaling consumers then just moves the bottleneck.
 
@@ -515,6 +528,7 @@ latency-tolerant, high-volume pipelines. See [queues, pub/sub and logs](../build
 - [KIP-101: Use leader epoch rather than high watermark for truncation](https://cwiki.apache.org/confluence/display/KAFKA/KIP-101+-+Alter+Replication+Protocol+to+use+Leader+Epoch+rather+than+High+Watermark+for+Truncation)
 - [KIP-405: Kafka tiered storage](https://cwiki.apache.org/confluence/display/KAFKA/KIP-405%3A+Kafka+Tiered+Storage)
 - [KIP-848: The next generation of the consumer rebalance protocol](https://cwiki.apache.org/confluence/display/KAFKA/KIP-848%3A+The+Next+Generation+of+the+Consumer+Rebalance+Protocol)
+- [KIP-932: Queues for Kafka (share groups)](https://cwiki.apache.org/confluence/display/KAFKA/KIP-932%3A+Queues+for+Kafka)
 - LinkedIn Engineering — [Benchmarking Apache Kafka: 2 million writes per second (on three cheap machines)](https://engineering.linkedin.com/kafka/benchmarking-apache-kafka-2-million-writes-second-three-cheap-machines)
 
 **Related pages on this site:** [Queues, pub/sub and logs](../building-blocks/messaging.md) ·

@@ -309,7 +309,7 @@ the search: a player in Chicago is matched within the "North America" pool, not 
 
 **The trade-off: queue time vs match quality.** Every constraint you add (tight rating spread, low latency,
 same platform, same party size) shrinks the pool. The standard technique is **expansion over time**: start
-strict and relax as a ticket waits. AWS GameLift FlexMatch documents exactly this as rule-set
+strict and relax as a ticket waits. Amazon GameLift Servers FlexMatch documents exactly this as rule-set
 [expansions](https://docs.aws.amazon.com/gameliftservers/latest/flexmatchguide/match-rulesets-components-expansion.html):
 its example requires all players within 5 skill levels, relaxes to 10 after 15 seconds without a match, then to
 20 ten seconds later.
@@ -591,7 +591,7 @@ pre-scale fleets, and rehearse launch traffic with load tests built from real cl
 | Transport | UDP with custom reliability | TCP / WebSockets | Turn-based or slow-paced games where head-of-line blocking is invisible |
 | Matching | Batch match function with time-based expansion | First-come greedy matching | Tiny player base or casual mode where speed is everything |
 | Rating | TrueSkill-style \( \mu, \sigma \) | Elo | 1v1 games with a simple, explainable ladder |
-| Fleet | Kubernetes + Agones-style warm buffers | Managed service (e.g., GameLift) or bare metal | Managed when the team is small; bare metal when steady-state utilization is high and predictable |
+| Fleet | Kubernetes + Agones-style warm buffers | Managed service (e.g., Amazon GameLift Servers) or bare metal | Managed when the team is small; bare metal when steady-state utilization is high and predictable |
 | Economy store | Relational ledger, sharded by player | Document store with counters | Never for real-money currency |
 | Regions | Home regions plus selective edge zones | A server in every metro | Only when the player population per metro is large enough not to fragment pools |
 
@@ -662,7 +662,7 @@ pre-scale fleets, and rehearse launch traffic with load tests built from real cl
 - Glenn Fiedler, [UDP vs. TCP](https://gafferongames.com/post/udp_vs_tcp/) (2008) and [Snapshot Interpolation](https://gafferongames.com/post/snapshot_interpolation/) (2014), Gaffer On Games.
 - Timothy Ford, ['Overwatch' Gameplay Architecture and Netcode](https://gdcvault.com/play/1024001), GDC 2017.
 - R. Herbrich, T. Minka, T. Graepel, [TrueSkill: A Bayesian Skill Rating System](https://www.microsoft.com/en-us/research/publication/trueskilltm-a-bayesian-skill-rating-system/), Advances in Neural Information Processing Systems, MIT Press, 2007; Mark Glickman, [Example of the Glicko-2 system](http://www.glicko.net/glicko/glicko2.pdf).
-- AWS, [GameLift FlexMatch: allow requirements to relax over time](https://docs.aws.amazon.com/gameliftservers/latest/flexmatchguide/match-rulesets-components-expansion.html).
+- AWS, [Amazon GameLift Servers FlexMatch: allow requirements to relax over time](https://docs.aws.amazon.com/gameliftservers/latest/flexmatchguide/match-rulesets-components-expansion.html).
 - [Open Match](https://open-match.dev/site/docs/) — open-source matchmaking framework; see its [Evaluator and Synchronizer](https://open-match.dev/site/docs/guides/evaluator/) guide.
 - Agones docs: [GameServerAllocation](https://agones.dev/site/docs/reference/gameserverallocation/), [FleetAutoscaler](https://agones.dev/site/docs/reference/fleetautoscaler/), [Scheduling and autoscaling](https://agones.dev/site/docs/advanced/scheduling-and-autoscaling/).
 - IETF, [RFC 9221: An Unreliable Datagram Extension to QUIC](https://datatracker.ietf.org/doc/html/rfc9221).

@@ -66,6 +66,7 @@ on server state as doing it once. The response can differ: a second `DELETE` may
 | `DELETE` | No | Yes | Remove a resource | Retry-safe. Consider soft delete for recovery |
 | `PATCH` | No | Not guaranteed | Partial update | JSON Merge Patch `{"name":"x"}` is idempotent. "Increment by 1" is not |
 | `POST` | No | No | Create in a collection, trigger an action | Needs an **idempotency key** to be retry-safe |
+| `QUERY` | Yes | Yes | Read with a request body: complex filters, search | New in [RFC 10008](https://www.rfc-editor.org/rfc/rfc10008) (June 2026). Cacheable, with the body in the cache key. Check that your gateway, CDN and clients pass it through; until then use `POST /orders:search` |
 
 Retries are not optional in distributed systems. Load balancers, client libraries and users all
 retry. Every non-idempotent write path therefore needs a deduplication story. That is the job of
@@ -191,14 +192,16 @@ these reasons (see [In the real world](#in-the-real-world)).
 |---|---|---|---|
 | URI major version | `/v1/orders`, `/v2/orders` | Obvious, easy to route and cache, easy to log | Coarse. A v2 tends to become a rewrite. Two stacks to run |
 | Header / media type | `Accept: application/vnd.example.v2+json` | Clean URIs, per-resource versions | Invisible in logs and browsers. Easy to forget. Caches need `Vary` |
-| Date-based pinned versions (Stripe-style) | `Stripe-Version: 2024-06-20`, account pinned at first use | Ship small breaking changes continuously. Each client upgrades on its own schedule | Requires a version-transformation layer and serious discipline |
+| Date-based pinned versions (Stripe-style) | `Stripe-Version: 2026-12-16.endive`, account pinned at first use | Ship small breaking changes continuously. Each client upgrades on its own schedule | Requires a version-transformation layer and serious discipline |
 | No versions, additive only | Evolve one version forever | Simplest for clients | Only works if you *never* need a breaking change. Eventually you will |
 
 A practical default: **a major version in the URI, additive evolution within it**, and a new major
 version only for a real redesign, maybe once every several years. Stripe's approach is the
 gold standard when you have thousands of integrators and want to keep improving the API: the core
 code speaks only the latest version, and a stack of small "version change" modules transforms
-responses backward for older pinned clients.
+responses backward for older pinned clients. Since late 2024 Stripe also
+[batches breaking changes](https://docs.stripe.com/api/versioning) into two named major releases a
+year, with non-breaking monthly versions in between, so integrators can plan upgrades.
 
 ### Backward and forward compatibility rules
 
@@ -262,9 +265,11 @@ Implementation details that separate a correct design from a naive one:
 - **Retention.** Keys are kept for a bounded window. Stripe documents removing v1 keys once they are
   at least 24 hours old. After that, the same key is treated as a new request.
 - **What to store.** Store the status code and body of the first execution. Stripe's v1 API
-  replays even a stored `500`, so the client sees a consistent answer.
+  replays even a stored `500`, so the client sees a consistent answer. Its v2 API instead retries
+  failed work and returns an updated response
+  ([docs](https://docs.stripe.com/api/idempotent_requests)). Choose one behavior and document it.
 
-An IETF draft standardizes the `Idempotency-Key` header. Payments, orders, bookings and any
+An IETF draft (still not an RFC as of January 2027) standardizes the `Idempotency-Key` header. Payments, orders, bookings and any
 `POST` that creates something a human cares about should require it. Amazon's Builders' Library
 covers the same pattern from the service-owner side. See [Payment System](../case-studies/payment-system.md)
 for an end-to-end use.
@@ -338,12 +343,15 @@ When you throttle, tell clients how to behave:
 HTTP/1.1 429 Too Many Requests
 Retry-After: 12
 RateLimit-Policy: "default";q=100;w=60
-RateLimit: "default";r=0;t=12
+RateLimit: "default";a=0;w=12
 Content-Type: application/problem+json
 ```
 
 `Retry-After` is standard HTTP and the one clients most reliably honor. The `RateLimit` /
-`RateLimit-Policy` fields come from an IETF httpapi working-group draft. Many APIs still use the
+`RateLimit-Policy` fields come from an IETF httpapi working-group draft that is still changing: the
+example follows [draft 12](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/)
+(November 2026), where `a` is the available quota and `w` the seconds it covers; earlier drafts used
+`r` and `t`. Pin and document the version you implement. Many APIs still use the
 older de facto `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. Whichever you
 pick, send it on successful responses too, so well-behaved clients slow down *before* hitting the
 wall. Algorithms are covered in [Rate Limiting](../building-blocks/rate-limiting.md).
@@ -373,6 +381,10 @@ enum OrderState {
   ORDER_STATE_PAID = 2;
 }
 ```
+
+Newer files can declare an [edition](https://protobuf.dev/editions/overview/) (`edition = "2024";`)
+instead of `syntax`. Editions replace the proto2/proto3 split with per-feature settings and keep the
+same wire format, so the rules below apply to both.
 
 **Schema evolution rules:**
 
@@ -633,7 +645,7 @@ Sample questions:
 
 - [RFC 9457: Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457)
 - [RFC 9110: HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110): authoritative definitions of safe and idempotent methods and status codes.
-- [Google API Improvement Proposals](https://google.aip.dev/) and the [Google Cloud API design guide](https://cloud.google.com/apis/design)
+- [Google API Improvement Proposals](https://google.aip.dev/) and the [Google Cloud API design guide](https://docs.cloud.google.com/apis/design)
 - [Stripe: Designing robust and predictable APIs with idempotency](https://stripe.com/blog/idempotency)
 - [IETF draft: The Idempotency-Key HTTP Header Field](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)
 - [IETF draft: RateLimit header fields for HTTP](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/)

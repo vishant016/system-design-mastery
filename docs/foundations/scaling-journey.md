@@ -418,8 +418,9 @@ the pool:
 - **Transaction:** when the transaction ends. This is the usual production choice: 1,200 clients
   can share 30–40 server connections. Session-level features (`SET` variables, session-level
   advisory locks, `LISTEN`, `WITH HOLD` cursors) do not survive between transactions, so check
-  your driver and ORM. Protocol-level prepared statements work only in recent PgBouncer versions
-  with `max_prepared_statements` enabled.
+  your driver and ORM. Protocol-level prepared statements work in current PgBouncer versions
+  (`max_prepared_statements` defaults to 200; older releases need it enabled), but SQL-level
+  `PREPARE` still does not.
 - **Statement:** after each statement. Multi-statement transactions are not allowed.
 
 PgBouncer's defaults are conservative (`max_client_conn` 100, `default_pool_size` 20), so size them
@@ -437,7 +438,7 @@ saturation signal for this resource, and it climbs before anything else does.
 
 Autoscaling adds and removes stateless instances to keep a metric near a target: CPU at 50–60%,
 or requests per instance at a level your load tests showed is safe. Kubernetes'
-[Horizontal Pod Autoscaler](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)
+[Horizontal Pod Autoscaler](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)
 and AWS's
 [target tracking policies](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html)
 both work this way. What to remember:
@@ -512,7 +513,8 @@ Common mistakes on the journey:
 - **Stack Overflow** published a detailed
   [2016 architecture](https://nickcraver.com/blog/2016/02/17/stack-overflow-the-architecture-2016-edition/):
   a top global site on a small, vertically scaled fleet with heavy caching, showing how far
-  stages 3–5 can go.
+  stages 3–5 can go. It left its own data center
+  [for the cloud in 2025](https://stackoverflow.blog/2025/12/24/the-great-unracking-saying-goodbye-to-the-servers-at-our-physical-datacenter/).
 - **Figma** scaled a single Postgres database vertically, then partitioned it by domain, then
   sharded horizontally
   ([how Figma's databases team lived to tell the scale](https://www.figma.com/blog/how-figmas-databases-team-lived-to-tell-the-scale/)).
@@ -609,5 +611,5 @@ Sample prompts:
 - [About Pool Sizing](https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing), HikariCP wiki.
 - [PgBouncer configuration](https://www.pgbouncer.org/config.html)
 - [Amazon Builders' Library: Caching challenges and strategies](https://aws.amazon.com/builders-library/caching-challenges-and-strategies/)
-- [Kubernetes Horizontal Pod Autoscaling](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)
+- [Kubernetes Horizontal Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)
 - [Stack Overflow: The Architecture, 2016 Edition](https://nickcraver.com/blog/2016/02/17/stack-overflow-the-architecture-2016-edition/)

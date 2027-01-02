@@ -23,7 +23,7 @@ year and better telemetry cuts the median time to diagnose from 60 minutes to 15
 15 hours of user-visible impact per year. For a service doing $10M/day in revenue, an hour of a
 5% error rate is roughly $10M × 0.05 / 24 ≈ $21K, so the 15 hours are worth about $300K before
 counting engineer time and customer trust. Observability is usually one of the larger line items in
-an infrastructure budget (commonly cited as 5–15% of infrastructure spend), so it must earn its keep
+an infrastructure budget (shares of 5–15% are often quoted, but measure your own), so it must earn its keep
 by the same math.
 
 ## Core ideas
@@ -99,6 +99,9 @@ bucket boundaries bound the error. Put boundaries near your SLO threshold: if th
 300 ms", have buckets at 250 and 300 ms (or 300 and 350), so "fraction under 300 ms" is exact
 rather than interpolated. Newer native/exponential histograms (Prometheus native histograms,
 OpenTelemetry exponential histograms) pick boundaries automatically with bounded relative error.
+Prometheus has treated them as stable since
+[version 3.8](https://prometheus.io/docs/specs/native_histograms/), but you still have to enable
+scraping them.
 
 ### Cardinality: the silent budget killer
 
@@ -256,6 +259,14 @@ flowchart LR
   to each workload (cheap hop, host metadata enrichment, buffering) and as a **gateway** tier
   (central policy: tail sampling, PII redaction, routing, rate limiting, credentials for vendors).
 
+**Maturity as of the end of 2026.** Traces, metrics and logs are stable in OTLP
+([status page](https://opentelemetry.io/docs/specs/status/)), so standardizing on them is safe; check your
+language's SDK for gaps. **Profiles** entered
+[public alpha in 2026](https://opentelemetry.io/blog/2026/profiles-alpha/), so keep a dedicated profiler
+in production for now. The API for recording **span events** is
+[being deprecated](https://opentelemetry.io/blog/2026/deprecating-span-events/): in new code, record
+point-in-time events through the Logs API, where they still carry the trace and span IDs.
+
 ### Head versus tail sampling
 
 | | Head sampling | Tail sampling |
@@ -329,7 +340,8 @@ the short window makes the alert stop firing soon after the problem is fixed. Yo
 and error-budget arithmetic in the [Availability Calculator lab](../labs/availability.md).
 
 Keep a small set of cause-based **pages** only for things that will cause an SLO breach with no
-symptom warning: a certificate expiring in 7 days, disk-full projected within 4 hours on a database
+symptom warning: a certificate past its renewal time with less than a third of its lifetime left (a fixed
+"7 days" fails for 6-day certificates), disk-full projected within 4 hours on a database
 primary, a backup that hasn't succeeded in 26 hours.
 
 ### Dashboard design
@@ -358,7 +370,8 @@ on-call engineer from another team can read yours during an incident.
 
 Prometheus **pulls** (scrapes `/metrics` every 15–60 s), which gives you free liveness detection
 (a failed scrape is itself a signal) and keeps clients simple. **Push** (OTLP, StatsD) suits
-short-lived jobs, serverless functions, and clients behind NAT. At scale, both end in a
+short-lived jobs, serverless functions, and clients behind NAT. The line has blurred: Prometheus can
+also [receive OTLP directly](https://prometheus.io/docs/guides/opentelemetry/) when you enable it. At scale, both end in a
 **time-series database** that stores each series as compressed (timestamp, value) pairs. Facebook's
 Gorilla paper popularized delta-of-delta timestamps and XOR-encoded floats, which compress a typical
 sample from 16 bytes to around 1–2 bytes. Planet-scale systems such as Google's Monarch shard

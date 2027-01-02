@@ -621,7 +621,7 @@ controlled, fenced operation; you would rather pause one cell's transfers for mi
 ## References
 
 - Stripe Engineering — [Ledger: Stripe's system for tracking and validating money movement](https://stripe.dev/blog/ledger-stripe-system-for-tracking-and-validating-money-movement)
-- Modern Treasury — [How to scale a ledger, part I](https://moderntreasury.com/journal/how-to-scale-a-ledger-part-i) and [Behind the scenes: how we built Ledgers for high throughput](https://www.moderntreasury.com/journal/behind-the-scenes-how-we-built-ledgers-for-high-throughput)
+- Modern Treasury — [How to scale a ledger, part I](https://www.moderntreasury.com/journal/how-to-scale-a-ledger-part-i) and [Behind the scenes: how we built Ledgers for high throughput](https://www.moderntreasury.com/journal/behind-the-scenes-how-we-built-ledgers-for-high-throughput)
 - Uber Engineering — [How LedgerStore supports trillions of indexes at Uber](https://www.uber.com/us/en/blog/how-ledgerstore-supports-trillions-of-indexes/)
 - TigerBeetle — [Two-phase transfers](https://docs.tigerbeetle.com/coding/two-phase-transfers/) and [concepts](https://docs.tigerbeetle.com/concepts/)
 - Airbnb Engineering — [Avoiding double payments in a distributed payments system](https://medium.com/airbnb-engineering/avoiding-double-payments-in-a-distributed-payments-system-2981f6b070bb)

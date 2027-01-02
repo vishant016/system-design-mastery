@@ -189,6 +189,14 @@ Common sustaining effects:
   all capacity on work nobody will read (goodput drops to zero while throughput stays high).
 - **GC death spiral.** High load causes more allocation, longer GC pauses, more timeouts, more retries.
 
+AWS's [October 2025 us-east-1 event](https://aws.amazon.com/message/101925/) shows the whole pattern. A
+race condition in DNS automation emptied the DynamoDB endpoint's record for under three hours. In that
+time the EC2 subsystem that leases physical servers lost its leases, and when DynamoDB came back the
+backlog was so large that lease work timed out before finishing and was queued again. AWS called it
+"congestive collapse". New instance launches did not fully recover until about 11 hours after the
+trigger was fixed, and the way out was the one described above: throttle incoming work and restart the
+hosts to clear their queues.
+
 The follow-up study *Metastable Failures in the Wild* (OSDI 2022) found such failures across many
 public incident reports, often with long recovery times.
 
@@ -216,7 +224,10 @@ Redundancy assumes independent failures. Many real outages break that assumption
 - **Bad configuration pushes:** a change rolled out globally in minutes. Facebook's October 2021
   outage began with a command during routine maintenance that withdrew its backbone connectivity,
   after which its DNS servers withdrew their own BGP routes; internal tools needed to fix it depended
-  on the same network.
+  on the same network. In November 2025 a database permission change doubled the size of a
+  Cloudflare bot-detection file; it was pushed to every machine within minutes, exceeded a hard limit
+  in the proxy and [took down traffic worldwide](https://blog.cloudflare.com/18-november-2025-outage/).
+  Generated data files need the same staged rollout and validation as code.
 - **Same software, same bug:** every node runs the same build and hits the same edge case at the same
   time, as with the 2012 leap second.
 - **Resource limits reached together:** AWS's November 2020 Kinesis event began when adding capacity
@@ -331,9 +342,11 @@ The defensive toolkit, each item aimed at a specific dynamic above. Details live
   summary.
 - **AWS** documents an early large-scale re-mirroring storm in its
   [April 2011 EBS summary](https://aws.amazon.com/message/65648/) and a correlated resource-limit
-  failure in the [November 2020 Kinesis summary](https://aws.amazon.com/message/11201/).
+  failure in the [November 2020 Kinesis summary](https://aws.amazon.com/message/11201/), and a DNS
+  automation race followed by a metastable EC2 failure in the
+  [October 2025 DynamoDB summary](https://aws.amazon.com/message/101925/).
 - **Facebook** explained its [October 2021 outage](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/).
-- **GitHub** published a detailed [October 2018 post-incident analysis](https://github.blog/2018-10-30-oct21-post-incident-analysis/)
+- **GitHub** published a detailed [October 2018 post-incident analysis](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)
   of a cross-datacenter failover after a 43-second partition.
 - **Amazon Builders' Library** covers [timeouts, retries and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
   and [avoiding insurmountable queue backlogs](https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/).
@@ -405,4 +418,4 @@ load moves, and show how retries and failover are bounded.
 - [Addressing Cascading Failures (Google SRE book)](https://sre.google/sre-book/addressing-cascading-failures/)
 - [Timeouts, retries, and backoff with jitter (Amazon Builders' Library)](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
 - [The Network is Reliable (Bailis and Kingsbury)](https://queue.acm.org/detail.cfm?id=2655736)
-- [Akka failure detector documentation (phi-accrual)](https://doc.akka.io/docs/akka/current/typed/failure-detector.html)
+- [Akka failure detector documentation (phi-accrual)](https://doc.akka.io/libraries/akka-core/current/typed/failure-detector.html)

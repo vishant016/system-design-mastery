@@ -98,20 +98,24 @@ MD5) allow billions of guesses per second on GPUs; slow hashes cut that by many 
 The [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
 recommends **Argon2id** (minimum around 19 MiB of memory, 2 iterations, parallelism 1), with
 **scrypt** or **bcrypt** (work factor 10 or more; note bcrypt's 72-byte input limit) as
-alternatives, and PBKDF2 where FIPS compliance requires it. Tune parameters so a hash takes on the
+alternatives (it treats bcrypt as a choice for legacy systems), and PBKDF2 with 600,000 or more
+HMAC-SHA-256 iterations where FIPS compliance requires it. Tune parameters so a hash takes on the
 order of tens to hundreds of milliseconds on your hardware, and plan for login bursts: at 1,000
 logins/s and 100 ms of CPU per hash, password verification alone needs about 100 cores. Follow
-[NIST SP 800-63B](https://pages.nist.gov/800-63-3/sp800-63b.html) for policy: check new passwords
-against breached-password lists, favor length over composition rules, and don't force periodic
-rotation without cause.
+[NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html) (revision 4, 2025) for policy:
+require at least 15 characters when the password is the only factor and at least 8 when it is part of
+MFA, check new passwords against breached-password lists, don't impose composition rules, and don't
+force periodic rotation without evidence of compromise.
 
 **Multi-factor authentication.** Something you know plus something you have. Factor strength
 varies widely: SMS codes are vulnerable to SIM swapping and phishing; TOTP apps resist SIM swaps but
 can still be phished by a real-time proxy; push approvals suffer from "MFA fatigue" spam unless they
 show a number to match. **Phishing-resistant** factors (security keys, passkeys) are the only ones
-that defeat real-time phishing.
+that defeat real-time phishing. SP 800-63B-4 requires services at its middle assurance level (AAL2) to
+offer a phishing-resistant option, so plan for one even if passwords stay.
 
-**Passkeys and WebAuthn.** With [WebAuthn](https://www.w3.org/TR/webauthn-2/), the user's device
+**Passkeys and WebAuthn.** With [WebAuthn](https://www.w3.org/TR/webauthn-3/) (Level 3
+became a W3C Recommendation in August 2026), the user's device
 creates a public/private key pair per site. The server stores only the public key. On login, the
 server sends a challenge, and the authenticator signs it after local user verification (biometric
 or PIN). The signature is bound to the site's origin by the browser, so a look-alike phishing domain
@@ -180,13 +184,17 @@ don't use the implicit flow or the resource owner password credentials flow; use
 matching; keep access tokens short-lived; rotate refresh tokens; and consider sender-constrained
 tokens (mTLS-bound tokens per [RFC 8705](https://datatracker.ietf.org/doc/html/rfc8705) or DPoP per
 [RFC 9449](https://datatracker.ietf.org/doc/html/rfc9449)) so a stolen token is useless without
-the client's key.
+the client's key. [OAuth 2.1](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) folds these
+rules into one specification; it was still an Internet-Draft at the end of 2026, so cite RFC 9700 as
+the requirement.
 
 ### JWT pitfalls
 
 A JWT ([RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519)) is a base64url-encoded header
 and payload plus a signature. It is easy to use and easy to misuse. The JWT Best Current Practices
-document ([RFC 8725](https://datatracker.ietf.org/doc/html/rfc8725)) catalogs the traps:
+document ([RFC 8725](https://datatracker.ietf.org/doc/html/rfc8725); an
+[approved update](https://datatracker.ietf.org/doc/draft-ietf-oauth-rfc8725bis/) was waiting for
+publication at the end of 2026) catalogs the traps:
 
 - **`alg: none`.** Some libraries historically accepted unsigned tokens if the header said so.
   Always configure the expected algorithm on the verifier; never take it from the token.
@@ -226,8 +234,9 @@ The hard part is identity and certificate lifecycle at scale. **SPIFFE**
 - An agent (for example SPIRE) **attests** the workload (which node, which Kubernetes service
   account, which binary) before issuing an SVID, and rotates it automatically, often hourly.
 
-Service meshes (Istio, Linkerd and others) implement this transparently in sidecars or node
-proxies, so application code makes plain calls while the mesh does mTLS and enforces policies such
+Service meshes (Istio, Linkerd and others) implement this transparently in sidecars or, as in Istio's
+[ambient mode](https://istio.io/latest/docs/ambient/overview/), in a shared per-node proxy for mTLS
+plus optional waypoint proxies for HTTP-level policy, so application code makes plain calls while the mesh does mTLS and enforces policies such
 as "only `checkout` may call `payments` on `POST /charges`." Google's internal equivalent is ALTS
 ([Application Layer Transport Security](https://cloud.google.com/docs/security/encryption-in-transit/application-layer-transport-security)).
 See also [API Gateway, Service Discovery & Mesh](../building-blocks/gateway-discovery.md).
@@ -238,7 +247,8 @@ one is useful for at most an hour, and you rarely need revocation lists.
 ### Authorization: RBAC, ABAC and ReBAC
 
 Authentication says who you are; authorization says what you may do. Getting it wrong is the
-number-one API vulnerability (broken object-level authorization tops the OWASP API list).
+number-one vulnerability in both OWASP lists: broken object-level authorization tops the API list, and
+broken access control tops the general [OWASP Top 10:2025](https://owasp.org/Top10/2025/).
 
 | Model | Rule shape | Strengths | Weaknesses | Example |
 |---|---|---|---|---|
@@ -292,10 +302,39 @@ identity is short-lived, and segmentation is by identity rather than by IP addre
 
 ### Encryption in transit and at rest
 
-**In transit.** TLS everywhere, including inside the data center (TLS 1.3, [RFC 8446](https://datatracker.ietf.org/doc/html/rfc8446),
-has a 1-RTT handshake and removes legacy cipher suites). HSTS on public domains. mTLS between
+**In transit.** TLS everywhere, including inside the data center (TLS 1.3 has a 1-RTT handshake and removes
+legacy cipher suites; its specification is now [RFC 9846](https://datatracker.ietf.org/doc/rfc9846/),
+which replaced RFC 8446 in July 2026). HSTS on public domains. mTLS between
 services. Terminate TLS at the edge for performance and inspection, then re-encrypt to the
 backend rather than sending plaintext over the internal network.
+
+**Certificate lifetimes are shrinking, so renewal must be automated.** The CA/Browser Forum cut the
+maximum lifetime of public TLS certificates from 398 to 200 days on 15 March 2026. It drops to 100 days
+on 15 March 2027 and to 47 days on 15 March 2029
+([schedule](https://www.digicert.com/blog/tls-certificate-lifetimes-will-officially-reduce-to-47-days)).
+A yearly calendar reminder no longer works: use ACME everywhere, keep an inventory of certificates,
+and alert when a renewal fails, not only when expiry is near. Certificate pinning in mobile apps and
+partner allowlists are what usually breaks.
+
+**Post-quantum migration has dates.** An attacker can record traffic today and decrypt it once a large
+quantum computer exists ("harvest now, decrypt later"), so key exchange moves first and signatures
+second.
+
+- **Key exchange**: hybrid groups such as X25519MLKEM768 combine a classical exchange with ML-KEM, so
+  the session stays safe if either one holds. They are standardized for TLS 1.3 in
+  [RFC 10024](https://datatracker.ietf.org/doc/rfc10024/). For most teams this is an upgrade of the TLS
+  library, load balancer and CDN settings, not an application change. Check the internal hops too.
+- **Signatures**: ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) replace RSA and ECDSA, but their signatures
+  are kilobytes instead of tens to hundreds of bytes, which matters for certificates, tokens and
+  per-request signing.
+- **Deadlines**: in December 2026 NIST [accelerated its schedule](https://csrc.nist.gov/news/2026/accelerating-cryptographic-algorithm-transition).
+  Curves below 384 bits, including P-256 and Ed25519, are already deprecated and are disallowed for new
+  use after 2027. RSA and larger curves are deprecated after 2028, and all quantum-vulnerable public-key
+  algorithms are planned to be disallowed after 2032. This binds US federal systems and, in practice,
+  their suppliers; other standards tend to follow.
+- **The design goal is crypto agility**: inventory where public-key algorithms are used, keep the
+  algorithm in configuration next to the key ID rather than in code, and leave room for larger keys
+  and signatures in schemas and headers. AES-256 and SHA-256 do not need replacing.
 
 **At rest**, in layers:
 
@@ -362,7 +401,7 @@ rotatable.
 | Practice | Why |
 |---|---|
 | Workload identity instead of static keys (cloud IAM roles, SPIFFE, OIDC federation for CI) | No secret to steal; credentials are minted per workload and expire |
-| Central secret manager (cloud secret manager, Vault) with per-service access policies | One place to audit, rotate and revoke |
+| Central secret manager (cloud secret manager, Vault or its open-source fork [OpenBao](https://openbao.org/)) with per-service access policies | One place to audit, rotate and revoke |
 | Dynamic secrets (per-instance database credentials with TTL) | A leaked credential expires on its own and identifies its source |
 | Inject at runtime, never bake into images or commit to Git | Images and repos are copied widely and kept forever |
 | Secret scanning in pre-commit hooks and CI, including Git history | Catch the mistakes that will happen anyway |
@@ -372,8 +411,8 @@ rotatable.
 ### Multi-tenancy isolation
 
 For SaaS platforms, the critical security property is that one tenant can never see or affect
-another's data. AWS's whitepaper on [SaaS tenant isolation strategies](https://docs.aws.amazon.com/whitepapers/latest/saas-tenant-isolation-strategies/saas-tenant-isolation-strategies.html)
-names three models:
+another's data. AWS's [SaaS Lens](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-pool-and-bridge-models.html)
+names three models (the full treatment is in [Multi-Tenancy](../patterns/multi-tenancy.md)):
 
 | Model | What is shared | Isolation strength | Cost per tenant | Operational load | Fits |
 |---|---|---|---|---|---|
@@ -399,7 +438,7 @@ Pool-model isolation must be enforced **below** application code, not only by re
 ### API security
 
 The [OWASP API Security Top 10 (2023)](https://owasp.org/API-Security/editions/2023/en/0x11-t10/)
-lists the most common API risks. The top of the list is dominated by authorization failures, not
+lists the most common API risks and was still the current edition at the end of 2026. The top of the list is dominated by authorization failures, not
 cryptography:
 
 | Risk | What it looks like | Design-level fix |
@@ -433,6 +472,21 @@ PDF rendering) can be aimed at internal services or the cloud metadata endpoint
   [IMDSv2](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html),
   which needs a token obtained with a PUT request and limits hop count, defeating most simple SSRF.
 
+### LLM and agent features
+
+A model that reads untrusted text and can call tools is a new trust boundary. **Prompt injection** is
+the first entry in OWASP's [Top 10 for LLM applications](https://genai.owasp.org/llm-top-10/): text in a
+web page, email or document can steer the model, and no filter stops this reliably. Design as if the
+model's output were written by an attacker:
+
+- **Authorize outside the model.** Run each tool call with the end user's identity and permissions, and
+  check it in the tool's service, never in the prompt.
+- **Break the dangerous combination.** One agent session should not have private data, untrusted content
+  and a way to send data out all at once. Remove one of the three, usually with an egress allowlist.
+- **Gate irreversible actions** (payments, deletion, external messages) behind explicit user approval.
+- **Sandbox generated code** and validate model output like any other user input before it reaches a
+  shell, SQL or HTML.
+
 ### DDoS defense in layers
 
 ```mermaid
@@ -461,17 +515,26 @@ and the [CDN & Edge](../building-blocks/cdn.md) page.
 ### Supply-chain security
 
 Your production system includes every dependency, base image, build tool and CI runner that touched
-it. Two incidents illustrate the range: Log4Shell ([CVE-2021-44228](https://nvd.nist.gov/vuln/detail/CVE-2021-44228))
-showed how hard it is to answer "where do we run this library?" without an inventory, and the xz
+it. OWASP ranked software supply chain failures third in its 2025 Top 10. Three incidents illustrate the
+range: Log4Shell ([CVE-2021-44228](https://nvd.nist.gov/vuln/detail/CVE-2021-44228))
+showed how hard it is to answer "where do we run this library?" without an inventory; the xz
 utils backdoor ([CVE-2024-3094](https://nvd.nist.gov/vuln/detail/CVE-2024-3094)) showed a
-malicious maintainer inserting a backdoor into a widely used compression library.
+malicious maintainer inserting a backdoor into a widely used compression library; and the
+self-replicating Shai-Hulud worm of September 2025 stole developer credentials and used them to
+compromise over 500 npm packages
+([CISA alert](https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem)).
+
+Regulation now assumes you have this inventory. Since 11 September 2026 the EU
+[Cyber Resilience Act](https://digital-strategy.ec.europa.eu/en/policies/cra-reporting) requires
+manufacturers of products with digital elements to send an early warning within 24 hours of learning
+that a vulnerability is being actively exploited.
 
 | Control | What it gives you |
 |---|---|
 | **SBOM** (software bill of materials, in [SPDX](https://spdx.dev/) or [CycloneDX](https://cyclonedx.org/) format) generated at build time | Answer "which services ship library X version Y?" in minutes, not weeks |
-| Dependency pinning with lockfiles and hash verification | Builds don't silently pull new, possibly malicious versions |
+| Dependency pinning with lockfiles and hash verification, plus a cooldown of a few days before adopting new releases | Builds don't silently pull new, possibly malicious versions; many hijacked releases are caught within days |
 | Curated internal mirrors / proxies for packages | Control and scan what enters; resilience to upstream removal |
-| **[SLSA](https://slsa.dev/)** build provenance | Verifiable record of what source, builder and steps produced an artifact; higher [levels](https://slsa.dev/spec/v1.0/levels) require a hosted, hardened build platform with signed provenance |
+| **[SLSA](https://slsa.dev/)** build provenance | Verifiable record of what source, builder and steps produced an artifact; higher [levels](https://slsa.dev/spec/v1.2/build-track-basics) require a hosted, hardened build platform with signed provenance |
 | **Signed artifacts** (for example with [Sigstore](https://docs.sigstore.dev/) / cosign) | Deploy-time proof that the artifact came from your pipeline |
 | Admission control that verifies signatures and provenance | Unsigned or unknown images cannot run in production |
 | Least-privilege, ephemeral CI runners | A compromised build job can't reach production or steal long-lived secrets |
@@ -553,6 +616,7 @@ trade-off to tune (5–15 minutes is common).
 | Authz placement | Central service | Library in each service | Central model and data; enforce in-service with caching |
 | Tenancy | Silo | Pool | Pool for the long tail, silo for regulated or large tenants (bridge in between) |
 | Key control | Provider-managed keys | Customer-managed keys | Customer-managed when contracts or regulation require revocable control |
+| Key exchange | Classical only | Hybrid post-quantum | Hybrid wherever both ends support it, starting with long-lived confidential data |
 | Service auth | Network ACLs / IP allowlists | mTLS with workload identity | mTLS; IPs are not identities in dynamic infrastructure |
 | Authz failure | Fail open | Fail closed | Fail closed for anything sensitive; fail open only for low-risk reads with explicit sign-off |
 
@@ -563,6 +627,7 @@ trade-off to tune (5–15 minutes is common).
 - Access tokens: 5–60 minutes (often 5–15); refresh tokens: hours to weeks, rotated on use.
 - Workload certificates (SPIFFE SVIDs): commonly rotated hourly or every few hours.
 - Cookie size limit: about 4 KB.
+- Public TLS certificates: 200 days maximum, 100 from 15 March 2027, 47 from 15 March 2029.
 - TLS 1.3 full handshake: 1 round trip; cross-continent RTT 70–150 ms makes connection reuse
   important.
 - Zanzibar (published figures): trillions of ACLs, millions of checks per second, p95 under 10 ms.
@@ -582,6 +647,8 @@ trade-off to tune (5–15 minutes is common).
   full breach. Every internal API authenticates and authorizes.
 - **Logging secrets and personal data**, then shipping logs to a third-party vendor with broader
   access than the production database.
+- **Expired certificates.** Shorter lifetimes turn one forgotten manual renewal into a yearly, then a
+  monthly, outage risk. Automate issuance and alert on failed renewals.
 - **Forgotten assets**: old API versions, staging environments with production data, abandoned
   buckets. Inventory them, or attackers will.
 - **Incomplete deletion**: data deleted from the primary store but alive in search indexes,
@@ -597,7 +664,7 @@ trade-off to tune (5–15 minutes is common).
 - **Google ALTS**: mutual authentication and encryption for service-to-service RPCs
   ([ALTS whitepaper](https://cloud.google.com/docs/security/encryption-in-transit/application-layer-transport-security)).
 - **AWS SaaS isolation**: silo, pool and bridge models in practice
-  ([whitepaper](https://docs.aws.amazon.com/whitepapers/latest/saas-tenant-isolation-strategies/saas-tenant-isolation-strategies.html)).
+  ([SaaS Lens](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-pool-and-bridge-models.html)).
 - **Log4Shell and xz utils** made SBOMs and supply-chain provenance mainstream
   ([CVE-2021-44228](https://nvd.nist.gov/vuln/detail/CVE-2021-44228),
   [CVE-2024-3094](https://nvd.nist.gov/vuln/detail/CVE-2024-3094)).
@@ -683,7 +750,9 @@ Sample questions:
 
 ## Further reading
 
-- [OWASP API Security Top 10 (2023)](https://owasp.org/API-Security/editions/2023/en/0x11-t10/)
+- [OWASP Top 10:2025](https://owasp.org/Top10/2025/) and
+  [OWASP API Security Top 10 (2023)](https://owasp.org/API-Security/editions/2023/en/0x11-t10/)
+- [NIST: cryptographic algorithm transition timelines](https://csrc.nist.gov/projects/crypto-transitions)
 - [OAuth 2.0 Security Best Current Practice (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
   and [JWT Best Current Practices (RFC 8725)](https://datatracker.ietf.org/doc/html/rfc8725)
 - [Zanzibar: Google's Consistent, Global Authorization System](https://www.usenix.org/conference/atc19/presentation/pang)

@@ -2,7 +2,7 @@
 
 !!! abstract "In one minute"
     This section is the part of the site you keep open in a second tab. The **Glossary** defines
-    200+ terms in one to three sentences each and points to the page that explains them properly.
+    380+ terms in a few sentences each and points to the page that explains them properly.
     **Resources** is a curated, opinionated list of books, free courses, papers, blogs and talks,
     with a 20-hour fast path. The **One-Page Cheat Sheet** compresses the numbers, selectors and
     trade-offs you need in an interview onto a single printable page.
@@ -30,7 +30,7 @@ The rest of the site teaches; this section helps you *retrieve*. Three habits ma
 
     ---
 
-    200+ terms from ACID to Zipf distribution, each with a short definition and a link to the
+    380+ terms from ABAC to Zipf distribution, each with a short definition and a link to the
     page where it is explained in depth.
 
     [:octicons-arrow-right-24: Read](glossary.md)

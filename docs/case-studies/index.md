@@ -50,9 +50,12 @@ building blocks (hashing, caching, queues, quorums, fan-out, persistent connecti
 case study reuses. After that, pick sections by the roles you are targeting: infrastructure roles
 lean on the **Infrastructure** and **Observability** sets, product roles on **Media & Content** and
 **Location & Marketplace**, fintech roles on **Finance & Trading**, security and platform-identity
-roles on **Identity & Security**, and ML-platform and data roles on **Data & AI**.
+roles on **Identity & Security**, and ML-platform and data roles on **Data & AI**. Two Classics are
+harder than their neighbors: leave the [social graph service](social-graph.md) and
+[community chat](community-chat.md) until you are comfortable with the news feed and the chat system.
 
-A good four-week plan for someone with a job:
+A good four-week plan for someone with a job, if you only want case studies (for the full site,
+follow one of the [learning paths](../start/index.md#choose-a-learning-path)):
 
 | Week | Case studies | Focus skill |
 |---|---|---|
@@ -131,9 +134,9 @@ bank.
 | [Authorization service](authorization-service.md) | Hard | RBAC vs ABAC vs ReBAC, Zanzibar-style tuples plus local policy, consistency tokens and revocation, group indexing, "list what I can see", migration from inline checks | SaaS, collaboration and cloud companies; security and platform roles |
 | [Leaderboard and top-K](leaderboard-top-k.md) | Medium | Sorted sets, count-min sketch, approximate vs exact top-K, windowing | Gaming, social and analytics companies |
 | [Ad click aggregation](ad-click-aggregation.md) | Hard | Stream processing, windowing, exactly-once, late data, reconciliation | Ads, analytics and large consumer tech companies |
-| [LLM inference platform](llm-serving.md) | Hard | GPU scheduling, batching, KV cache, token streaming, cost per token | AI labs, cloud providers and companies shipping AI features |
-| [Recommendation system](recommendation-system.md) | Hard | Candidate generation with two towers and ANN, ranking, feature store, training-serving skew, experimentation, cold start, feedback loops | Social, video, e-commerce and marketplace companies; ML-platform roles |
-| [RAG and vector search platform](rag-platform.md) | Hard | Chunking and embedding pipeline, HNSW vs IVF-PQ, hybrid retrieval with RRF, reranking, permission-aware retrieval, deletes, evaluation | Companies shipping AI features, enterprise SaaS and AI platform teams |
+| [LLM inference platform](llm-serving.md) | Hard | GPU memory math, continuous batching, KV cache and prefix-aware routing, prefill/decode disaggregation, MoE, cost per token | AI labs, cloud providers and companies shipping AI features |
+| [Recommendation system](recommendation-system.md) | Hard | Candidate generation with two towers and ANN, ranking, feature store, training-serving skew, experimentation, cold start, feedback loops, generative recommenders | Social, video, e-commerce and marketplace companies; ML-platform roles |
+| [RAG and vector search platform](rag-platform.md) | Hard | Chunking and embedding pipeline, HNSW vs IVF-PQ, hybrid retrieval with RRF, reranking, permission-aware retrieval, deletes, evaluation, agentic retrieval and MCP | Companies shipping AI features, enterprise SaaS and AI platform teams |
 | [Vector database](vector-database.md) | Hard | Exact vs approximate search, HNSW, IVF-PQ and DiskANN memory math, filtered search, segment-based updates and deletes, scatter-gather top-k, re-embedding | AI platform teams, database vendors, search and recommendation teams |
 | [Experimentation (A/B) platform](experimentation-platform.md) | Hard | Hash-based assignment and layers, exposure logging, metrics pipeline, CUPED, sequential testing, sample ratio mismatch, interference and switchbacks | Consumer tech, marketplaces and data-platform teams |
 | [Data lakehouse](data-lakehouse.md) | Hard | Storage-compute separation, Parquet and data skipping, table formats with atomic commits, copy-on-write vs merge-on-read, compaction, governance and cost | Data-platform, analytics and cloud companies |
@@ -627,7 +630,7 @@ bank.
 
     ---
 
-    GPU scheduling, continuous batching, KV cache management and token streaming.
+    GPU memory math, continuous batching, KV cache reuse, disaggregated prefill and decode, MoE and agent traffic.
 
     [:octicons-arrow-right-24: Read](llm-serving.md)
 

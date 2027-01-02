@@ -304,8 +304,16 @@ flowchart LR
 Latency budget for a 300 ms p99: ~30 ms candidate fetch, ~20 ms light ranking, ~80 ms heavy ranking,
 ~20 ms blending, ~50 ms hydration, the rest for network and margin. Ranking must degrade gracefully: if
 the heavy ranker times out, serve the light-ranked order; if ranking is entirely down, serve
-chronological. Twitter's [open-sourced recommendation code](https://github.com/twitter/the-algorithm)
-shows a real candidate-sourcing, ranking and filtering pipeline of this shape.
+chronological.
+
+Two public codebases show this funnel and how it changed. Twitter's
+[2023 release](https://github.com/twitter/the-algorithm) has many candidate sources, a light ranker, a heavy
+ranker with thousands of hand-built features, and filters. X's
+[2026 release](https://github.com/xai-org/x-algorithm) keeps the stages but replaces most feature engineering
+with a transformer that reads the user's recent engagement sequence and predicts an action probability per
+candidate. The system consequence: less feature-store traffic, more GPU serving, and a user-history read
+that must be fresh. Neither release reproduces production ranking, so use them as architecture references. See
+[recommendation system](recommendation-system.md).
 
 ### 7.4 Pagination with cursors
 
@@ -391,7 +399,9 @@ not arrive as one spike.
 - **Push vs pull is a spectrum,** not a binary: the threshold, active-user filtering and feed length are
   all knobs to tune with data.
 - **Ranked vs chronological:** ranking raises engagement and cost and complexity; keep chronological as a
-  fallback and a user option.
+  fallback and a user option. In the EU it is also a legal one: Article 38 of the
+  [Digital Services Act](https://eur-lex.europa.eu/eli/reg/2022/2065/oj) makes very large platforms offer at
+  least one recommender option not based on profiling, so size the chronological path for real traffic.
 - **IDs vs denormalized feed entries:** IDs need hydration (extra reads) but keep edits, deletes and
   privacy correct; denormalized entries are faster but stale.
 - **Precomputed ranking vs ranking at read:** precomputing saves read latency but ranks with stale
@@ -452,7 +462,8 @@ not arrive as one spike.
 - Raffi Krikorian, [Timelines at Scale](https://www.infoq.com/presentations/Twitter-Timeline-Scalability/) (InfoQ, 2013) — Twitter's hybrid fan-out home timeline.
 - Bronson et al., [TAO: Facebook's Distributed Data Store for the Social Graph](https://www.usenix.org/conference/atc13/technical-sessions/presentation/bronson) (USENIX ATC 2013).
 - Facebook Engineering, [TAO: The power of the graph](https://engineering.fb.com/2013/06/25/core-infra/tao-the-power-of-the-graph/).
-- [twitter/the-algorithm](https://github.com/twitter/the-algorithm) — open-sourced recommendation pipeline (candidate sources, rankers, filters).
+- [twitter/the-algorithm](https://github.com/twitter/the-algorithm) (2023) and its successor
+  [xai-org/x-algorithm](https://github.com/xai-org/x-algorithm) (2026) — open-sourced recommendation pipelines.
 - Related pages: [caching](../building-blocks/caching.md), [messaging](../building-blocks/messaging.md),
   [partitioning](../building-blocks/partitioning.md), [CDN](../building-blocks/cdn.md),
   [object storage](../building-blocks/object-storage.md), [event-driven architecture](../patterns/event-driven.md),

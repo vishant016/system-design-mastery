@@ -343,8 +343,9 @@ Link traffic is heavily skewed: a link in a viral post or a TV ad can take a lar
 traffic for an hour. Three layers:
 
 1. **Edge.** With 302 + `private`, browsers do not cache, but your own CDN can still cache the
-   redirect response at the PoP for a few seconds using a CDN-specific header (for example a
-   `Surrogate-Control`-style directive that the CDN honors and strips). Even a 5-second edge TTL turns
+   redirect response at the PoP for a few seconds using a header aimed only at CDNs
+   (`CDN-Cache-Control`, standardized in [RFC 9213](https://www.rfc-editor.org/rfc/rfc9213); some CDNs
+   use their own, such as `Surrogate-Control`). Even a 5-second edge TTL turns
    100K RPS on one hot link into one origin request per PoP every 5 seconds. Clicks are then counted
    from CDN logs rather than origin events, which is fine as long as the pipeline merges both.
    See [CDN and edge](../building-blocks/cdn.md).
@@ -385,7 +386,7 @@ Defense in depth:
 | Layer | Mechanism |
 |---|---|
 | Creation quotas | Per-account and per-IP limits; anonymous creation heavily limited or disabled |
-| Synchronous check | URL normalization, blocklisted domains, lookup against a threat list such as the [Google Safe Browsing API](https://developers.google.com/safe-browsing) (local hash-prefix database, so no network call per create) |
+| Synchronous check | URL normalization, blocklisted domains, lookup against a threat list such as Google's [Web Risk API](https://cloud.google.com/web-risk/docs/overview) (local hash-prefix database, so no network call for most creates). The free [Safe Browsing API](https://developers.google.com/safe-browsing/reference) uses the same model but is licensed for non-commercial use only |
 | Asynchronous scan | Fetch the destination in a sandbox, follow redirect chains, classify content; block if malicious |
 | Periodic rescans | Destinations change after creation (domain expires, site gets compromised); rescan active links on a schedule weighted by click volume |
 | Interstitials | For suspicious-but-unproven links, show a warning page instead of redirecting |
@@ -436,7 +437,7 @@ primary database (a counter update per click). Move clicks off the primary as ea
 | Store region outage | Redirects fail in that region | Error rate SLO burn | Fail over traffic to another region via DNS / anycast; replicas are complete copies |
 | Replication lag spike | New links 404 in remote regions | Replication lag metric | Fallback read to home region on miss; do not negative-cache |
 | Click log outage | Analytics gap | Producer error rate, dropped-events counter | Bounded buffer, drop rather than block; backfill from CDN logs where available |
-| Malicious link goes viral | Users phished; domain reputation damage | Abuse reports, Safe Browsing rescans, anomaly on new-link click spikes | Fast block with global cache purge; interstitials; quarantine new links with sudden spikes |
+| Malicious link goes viral | Users phished; domain reputation damage | Abuse reports, threat-list rescans, anomaly on new-link click spikes | Fast block with global cache purge; interstitials; quarantine new links with sudden spikes |
 | Enumeration scan | Load on store; privacy leak of unlisted links | Spikes of 404s per client | Non-sequential codes, negative caching, per-IP rate limits on 404s |
 | Leaked permutation key | Codes become predictable | Not directly detectable | Treat as a secret; rotate for new ranges only (old codes remain valid since they are stored) |
 
@@ -457,7 +458,10 @@ primary database (a counter update per click). Move clicks off the primary as ea
 !!! tip "Principal's lens"
     - **The irreversible decisions are the domain name, the code alphabet and length, and the
       redirect semantics.** Every link ever printed depends on them. Choose them as if they are
-      permanent, because they are.
+      permanent, because they are. Google stopped taking new goo.gl links in 2019 and planned to switch
+      every old link off in August 2025, then
+      [kept the actively used ones](https://blog.google/technology/developers/googl-link-shortening-update/)
+      because they were embedded in countless documents. Retiring a shortener is harder than running one.
     - **This is a trust-and-safety product with a redirect feature.** Staff the abuse pipeline
       from day one and measure time-to-block. One phishing wave can get the domain blocklisted by
       mail providers, which takes every customer down at once.
@@ -516,8 +520,11 @@ primary database (a counter update per click). Move clicks off the primary as ea
 
 - [RFC 9110: HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110) — definitions and caching
   rules for 301, 302, 307 and 308 redirects.
-- [Google Safe Browsing](https://developers.google.com/safe-browsing) — threat lists and the
-  hash-prefix lookup model for checking URLs locally.
+- [Google Web Risk](https://cloud.google.com/web-risk/docs/overview) (commercial use) and
+  [Safe Browsing](https://developers.google.com/safe-browsing/reference) (non-commercial use) — threat lists
+  and the hash-prefix lookup model for checking URLs locally.
+- [RFC 9213: Targeted HTTP Cache Control](https://www.rfc-editor.org/rfc/rfc9213) — `CDN-Cache-Control`.
+- Google, [goo.gl link shortening update](https://blog.google/technology/developers/googl-link-shortening-update/) (2025).
 - [Amazon DynamoDB Time to Live](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html) —
   how a KV store expires items in the background.
 - [Feistel cipher](https://en.wikipedia.org/wiki/Feistel_cipher) — the construction behind

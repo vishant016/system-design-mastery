@@ -246,6 +246,20 @@ automation layered on top that chose settings experimentally. Kubernetes aims fo
   store ([etcd](chubby-zookeeper.md)) accessed only through an **API server** that validates, defaults
   and versions objects, with all cluster logic in small controllers that watch the API and reconcile.
 
+**What both systems learned later:**
+
+- **People are bad at setting resource limits.** Google's **Autopilot** (EuroSys 2020) sets Borg limits
+  from observed usage. It reports about 23% slack for managed jobs against 46% for manually managed
+  ones. Kubernetes has the Vertical Pod Autoscaler, and since 1.35 a running container's CPU and memory
+  can be resized in place, without a restart.
+- **Batch and accelerators came back.** Borg always mixed batch and services; early Kubernetes scheduled
+  one pod at a time. AI training needs all workers of a job placed together on specific devices, so
+  Kubernetes added Dynamic Resource Allocation (stable in 1.34) and workload-level gang scheduling (beta
+  as of 1.37, August 2026).
+- **The store is the scaling limit.** Google's 130,000-node experimental GKE cluster (2025) replaced etcd
+  with a Spanner-based store behind the same API. Keeping the store hidden behind the API server is what
+  made that swap possible.
+
 **Open problems the authors admit.** Configuration languages tend to grow into Turing-complete DSLs
 worse than real programming languages (the Queue article recommends data-only JSON or YAML generated
 by real code), and dependency management between services remains unsolved.
@@ -334,5 +348,8 @@ by real code), and dependency management between services remains unsolved.
 - Burns, Grant, Oppenheimer, Brewer, Wilkes. [Borg, Omega, and Kubernetes](https://queue.acm.org/detail.cfm?id=2898444), ACM Queue 14(1), 2016 ([Google Research page](https://research.google/pubs/borg-omega-and-kubernetes/)).
 - Schwarzkopf, Konwinski, Abd-El-Malek, Wilkes. [Omega: flexible, scalable schedulers for large compute clusters](https://research.google/pubs/omega-flexible-scalable-schedulers-for-large-compute-clusters/), EuroSys 2013.
 - Tirmazi et al. [Borg: the Next Generation](https://research.google/pubs/borg-the-next-generation/), EuroSys 2020 (analysis of the 2019 Borg cluster traces).
+- Rzadca et al. [Autopilot: Workload Autoscaling at Google Scale](https://research.google/pubs/autopilot-workload-autoscaling-at-google-scale/), EuroSys 2020.
+- Google Cloud. [How we built a 130,000-node GKE cluster](https://cloud.google.com/blog/products/containers-kubernetes/how-we-built-a-130000-node-gke-cluster/).
+- Kubernetes blog. [Kubernetes v1.37 release](https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/), 2026.
 - Kubernetes blog. [Borg: The Predecessor to Kubernetes](https://kubernetes.io/blog/2015/04/borg-predecessor-to-kubernetes/), 2015.
 - [Kubernetes overview](https://kubernetes.io/docs/concepts/overview/) (official documentation).

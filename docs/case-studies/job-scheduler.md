@@ -393,7 +393,7 @@ what should happen to an hourly job that missed 3 runs, or a job that runs every
 | Catch-up policy | Behavior | Good for | Real-world equivalent |
 |---|---|---|---|
 | `SKIP` | Drop missed occurrences and resume at the next future time | Heartbeat or health jobs, cache warmers | Kubernetes `startingDeadlineSeconds` exceeded |
-| `LATEST_ONLY` | Run once for the most recent missed occurrence | Report refresh, sync-to-latest jobs | Kubernetes CronJob's default: after missed schedules it starts one Job for the most recent one (and records a warning if more than 100 were missed). Airflow with `catchup=False`. |
+| `LATEST_ONLY` | Run once for the most recent missed occurrence | Report refresh, sync-to-latest jobs | Kubernetes CronJob's default: after missed schedules it starts one Job for the most recent one (and records a warning if more than 100 were missed). Airflow with `catchup=False` (the default for new DAGs since [Airflow 3.0](https://airflow.apache.org/docs/apache-airflow/3.0.0/release_notes.html); Airflow 2 defaulted to `True`). |
 | `ALL` (bounded) | Run every missed occurrence, oldest first, up to a cap or window | Data pipelines where each interval's data must be processed | Airflow `catchup=True`, Temporal schedule catchup window |
 | Deadline | Run only if still within X of the scheduled time | "Backup at 02:00, useless after 10:00" | Kubernetes `startingDeadlineSeconds` |
 
@@ -444,8 +444,11 @@ set of overlap policies: skip, buffer one, buffer all, cancel other, terminate o
 
 ### 7.6 DAG dependencies, briefly
 
-Airflow models a pipeline as a DAG of tasks per *data interval*. Task B for date D becomes runnable
-when its upstream tasks for date D have succeeded. To support simple dependencies in our scheduler:
+Airflow models a pipeline as a DAG of tasks, run once per *logical date*. Task B for date D becomes runnable
+when its upstream tasks for date D have succeeded. (Since Airflow 3, a plain cron schedule only marks the
+trigger time; a run that must cover a window, such as a full day, has to ask for
+[CronDataIntervalTimetable](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dag-run.html).)
+To support simple dependencies in our scheduler:
 
 - Store edges `(upstream_job, downstream_job)` and give each execution a **logical date**.
 - When an execution succeeds, emit an event. A dependency resolver checks whether all upstream
@@ -504,7 +507,7 @@ trace. See [Observability](../operations/observability.md) and [SRE Practices](.
 
 Real systems map onto this space as follows. **Kubernetes CronJob** is a controller that creates Job
 objects from cron schedules. It is fine for thousands of schedules, not for product-scale delayed jobs.
-**Airflow** is a DAG and data-interval workflow scheduler backed by a metadata database. **Temporal**
+**Airflow** is a DAG workflow scheduler backed by a metadata database. **Temporal**
 offers durable timers and workflows that persist event history in a sharded persistence layer, and its
 Schedules feature handles overlap and catch-up. **Dropbox ATF** is a published example of exactly this
 case study: a task store polled into queues, claimed with timeouts and heartbeats, and at-least-once

@@ -245,7 +245,7 @@ fewer knobs.
 | Replication | Leaderless, sloppy quorum | **Multi-Paxos** replication group per partition, one leader |
 | Conflicts | Vector clocks, siblings returned to client | No siblings; leader orders writes |
 | Read consistency | Eventual (R/W tunable) | Eventually consistent or **strongly consistent** reads, per request |
-| Partitioning | Consistent hashing ring, vnodes | Key-range partitions, split by size and by throughput |
+| Partitioning | Consistent hashing ring, vnodes | Partition key is hashed; each partition owns a range of the hashed key space, split by size and by throughput |
 | Operating model | Each team ran its own instance | Multi-tenant managed service |
 | Overload protection | Per-node admission control | Provisioned or on-demand capacity, global admission control, adaptive capacity |
 | Durability | Replicas plus anti-entropy | Write-ahead logs replicated across 3 availability zones, archived to S3, plus "log replicas" for fast healing |
@@ -254,8 +254,17 @@ The DynamoDB paper's main themes are **predictable performance in a multi-tenant
 (partition-level throughput limits, bursting, splitting hot partitions, global admission control)
 and **operational safety** (formal verification of the replication protocol, careful deployments,
 a metadata cache so request routers do not overwhelm the metadata service). Multi-region
-**global tables** do use last-writer-wins between regions, so some of Dynamo's eventual-consistency
-character survives at the cross-region layer.
+**global tables** use last-writer-wins between regions in their default mode, so some of Dynamo's
+eventual-consistency character survives at the cross-region layer. Since June 2025 a table can instead
+be created with **multi-Region strong consistency**: exactly three Regions (three replicas, or two
+replicas and a witness), a write is acknowledged only once it is durable in more than one Region, and
+transactions and TTL are not supported. You choose per table between cross-region write latency and the
+chance of losing recent or conflicting writes.
+
+**The dependency that broke was not the database.** On 19–20 October 2025 DynamoDB in `us-east-1`
+became unreachable because a race in its DNS automation left the regional endpoint with an empty
+record. Replication, quorums and storage were all healthy. See
+[Amazon Builders' Library](../real-world/amazon.md) for the full chain.
 
 **The ring with random tokens was replaced** inside Dynamo itself by fixed equal-size partitions,
 as described above. Cassandra went through the same lesson later, from single random tokens to
@@ -356,6 +365,8 @@ consensus-based store.
 - Vogels. "Amazon DynamoDB — a Fast and Scalable NoSQL Database Service Designed for Internet
   Scale Applications." All Things Distributed, January 2012.
   [allthingsdistributed.com](https://www.allthingsdistributed.com/2012/01/amazon-dynamodb.html)
+- AWS. "DynamoDB global tables with multi-Region strong consistency is now generally available." June 2025.
+  [aws.amazon.com](https://aws.amazon.com/about-aws/whats-new/2025/06/amazon-dynamo-db-global-tables-multi-region-strong-consistency-generally-available)
 - Apache Cassandra documentation, "Dynamo" architecture page (how Cassandra adapts these ideas).
   [cassandra.apache.org](https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html)
 - Lakshman, Malik. "Cassandra — A Decentralized Structured Storage System." LADIS 2009.

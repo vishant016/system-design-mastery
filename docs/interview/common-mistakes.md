@@ -4,7 +4,7 @@
     Most failed system design interviews are not failures of knowledge. They are failures of
     process (no requirements, no numbers, no deep dive), of judgment (over-engineering, a single
     consistency model for everything, an unexamined single point of failure) or of communication
-    (silence, monologue, ignoring hints). This page catalogs 28 mistakes that interviewers see
+    (silence, monologue, ignoring hints). This page catalogs 29 mistakes that interviewers see
     over and over, each with what it looks like from the interviewer's chair, why it costs you, and
     what to do instead. Most candidates have two or three signature mistakes. Record a mock
     interview, then use this page to find yours.
@@ -370,6 +370,23 @@ need a different approach." See [Handling pushback](playbook.md#handling-pushbac
 
 ---
 
+## AI system prompts
+
+### 29. Treating the model as a magic box
+
+**What it looks like.** "We send it to the LLM and it answers", or an agent with ten tools in the first five
+minutes. No token cost, no way to measure quality, no limit on what the model can do.
+
+**Why it hurts.** It hides the hard part, the same way "the service" does. The model is the one component that
+can be wrong without returning an error, and its cost grows with every token you send.
+
+**Do this instead.** Say what goes into the prompt and how many tokens that is, how you would detect a bad answer
+before and after release, what happens when the provider is slow or down, and what the model is *not* allowed to
+do. Start with one call, and justify every step toward an [agent](tradeoffs-cheatsheet.md#40-llm-workflow-vs-agent).
+See [RAG Platform](../case-studies/rag-platform.md).
+
+---
+
 ## Self-audit checklist
 
 Use this after every mock interview.
@@ -384,6 +401,7 @@ Use this after every mock interview.
 - [ ] Went genuinely deep on at least one component
 - [ ] Identified and mitigated single points of failure and hot spots
 - [ ] Discussed failures, observability and rollout
+- [ ] For AI prompts: token cost, evaluation plan and limits on model actions stated
 - [ ] Described evolution at 10× and 100×
 - [ ] Thought out loud, checked in at phase boundaries, summarized at the end
 

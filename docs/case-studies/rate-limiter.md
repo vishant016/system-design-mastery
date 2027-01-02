@@ -38,7 +38,8 @@ The algorithms themselves (token bucket, sliding window and friends) are covered
   hour, day), burst size, algorithm, mode (enforce or shadow), and failure policy (open or closed).
 - Return standard headers so clients can back off: `Retry-After`, and remaining quota and reset
   time (the IETF [RateLimit header fields draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/)
-  standardizes these; many APIs use `X-RateLimit-*` today).
+  aims to standardize these but was still an Internet-Draft, version 12, in late 2026; many APIs use
+  `X-RateLimit-*` today). The parameter names changed between drafts (older ones used `r` and `t`), so pin the version you implement; the example in section 4 follows draft 12.
 - Per-tenant overrides (enterprise contracts) and temporary blocks.
 - Shadow mode: evaluate and log a new rule without enforcing it.
 
@@ -135,7 +136,7 @@ PUT /v1/overrides/public-api/t_8812   { "rule": "tenant-search-default", "limit"
 HTTP/1.1 429 Too Many Requests
 Retry-After: 2
 RateLimit-Policy: "search";q=100;w=1
-RateLimit: "search";r=0;t=2
+RateLimit: "search";a=0;w=2
 Content-Type: application/problem+json
 
 { "type": "https://api.example.com/errors/rate-limited",
@@ -175,7 +176,8 @@ rl:{ip:203.0.113.7}:login:29183740       -> int                     (sliding win
 
 Every key has a TTL slightly longer than its window so idle counters disappear on their own.
 
-**Why Redis.** In-memory, single-threaded per shard (so a Lua script is atomic without locks),
+**Why Redis** (or Valkey, its open-source fork; everything below works on both unless noted).
+In-memory, commands execute one at a time per shard (so a Lua script is atomic without locks),
 sub-millisecond operations, TTLs built in, and cluster mode for horizontal scale. Durability is
 irrelevant: losing a counter only resets someone's window. Do not put rate-limit counters in a
 durable database; you would pay for durability you do not need on the hottest path you have.
@@ -269,6 +271,10 @@ Details that matter in production:
   becomes refill error. Calling `TIME` inside the script gives one clock per key.
 - **Load scripts once** (`SCRIPT LOAD`, then `EVALSHA`) so you do not ship the script body on every
   call.
+- **Window counters may not need Lua.** Redis 8.8 (May 2026) added
+  [`INCREX`](https://redis.io/docs/latest/commands/increx/), which increments a counter, enforces an upper
+  bound and sets the expiry in one atomic command. It covers fixed-window quotas; token buckets still need
+  the script, and older Redis versions and managed services may not have the command.
 - **Lease, do not check.** The same script serves lease requests by asking for `req = 50` tokens
   instead of 1. It can grant a partial lease when fewer remain.
 - **Replication is asynchronous.** If a primary fails, the promoted replica may be a few

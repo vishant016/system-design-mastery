@@ -317,7 +317,7 @@ WHERE  shard_id = :shard AND fence <= :token;   -- 0 rows updated => stale holde
 
 **When the resource cannot check tokens** (an email provider, a third-party API, a legacy file
 server), you have three weaker options: make the operation idempotent at the resource (an idempotency
-key, which section 7.10 argues for in payments); use Chubby's **lock-delay**, where a lock released by
+key, which section 7.9 argues for in payments); use Chubby's **lock-delay**, where a lock released by
 an expired session cannot be re-granted for a configurable period so in-flight requests can drain;
 or accept the risk and treat the lock as an efficiency lock.
 
@@ -342,7 +342,7 @@ deleted". With 1,000 waiters, every release wakes all 1,000, they all race to cr
 fail and re-watch: O(N) traffic per handoff, which is the **herd effect**.
 
 The fair, herd-free recipe uses ephemeral sequential nodes (the
-[ZooKeeper lock recipe](https://zookeeper.apache.org/doc/r3.9.3/recipes.html)):
+[ZooKeeper lock recipe](https://zookeeper.apache.org/doc/r3.9.6/recipes.html)):
 
 1. Create `/locks/job/w-{guid}-` as **ephemeral sequential**; the server appends a sequence number,
    giving for example `w-{guid}-0000000017`.
@@ -408,7 +408,7 @@ order; clients must tolerate duplicates.
 the cell sends 50,000 notifications and receives up to 50,000 re-reads in the next second. Mitigations:
 
 - **Coalesce watches in the proxy tier.** Many client watches on one key become one upstream watch per
-  proxy; etcd's [gRPC proxy](https://etcd.io/docs/v3.5/op-guide/grpc_proxy/) does exactly this.
+  proxy; etcd's [gRPC proxy](https://etcd.io/docs/v3.7/op-guide/grpc_proxy/) does exactly this.
 - **Send the new value with the notification** so clients do not need to re-read.
 - **Jitter** re-reads and reconnects.
 - **Do not use the lock service as a message bus.** It is for small, slowly changing facts.
@@ -504,58 +504,7 @@ lesson: a service that every system depends on must be engineered so that its *u
 is survivable, through cached last-known values, regional fallbacks and no lock acquisition on the
 request path.
 
-### 7.9 Failure modes in depth
-
-**GC pauses and process freezes.** Any pause longer than the remaining lease (stop-the-world GC, VM
-live migration, a swapped-out page, `SIGSTOP`) lets the lock move to another client while the
-paused one still believes it holds it. Mitigation: fencing at the resource (7.3). Tuning GC only
-lowers the probability.
-
-**Clock skew and drift.** Leases are durations, so they depend on clock *rates*, not agreement on
-absolute time. The client must assume its clock may run slow relative to the server's and subtract a
-drift margin; both sides must use monotonic clocks. Leader-lease reads add a dependency on the bound
-between servers. See [time and clocks](../distributed/time-clocks.md).
-
-**Network partition.** A client cut off from the majority stops receiving keep-alive replies, enters
-jeopardy, and stops protected work before its lease could have expired on the server. A leader cut off
-from the majority cannot commit and steps down when its leadership lease lapses; the majority side
-elects a new leader. Requests that reach the minority side fail or time out rather than being
-answered wrongly. See [failure modes](../distributed/failure-modes.md) and
-[CAP and PACELC](../distributed/cap-pacelc.md): this service chooses consistency over availability,
-by design.
-
-**Slow disks.** Consensus waits on fsync. A disk with multi-second latency spikes on the leader
-delays heartbeats, followers start elections, and the cell churns leaders. Use dedicated low-latency
-disks, alert on fsync latency, and isolate the service from noisy neighbors.
-
-**Live but stuck holders.** A session keeps a lock as long as the client's library keeps renewing,
-even if the application thread that took the lock is deadlocked. Leases detect death, not progress.
-Add a maximum hold time for locks that should be short, tie sessions to health checks (Consul binds
-sessions to them), or have the application renew a progress-dependent lease.
-
-**Quorum loss.** With three of five replicas down, the cell cannot commit or expire sessions. Clients
-enter jeopardy, and after the grace period every lock is lost, so every leader-elected system steps
-down at once. This is the largest blast radius in the infrastructure. Mitigations: five replicas in
-three zones, conservative change management (one replica at a time, never during an incident),
-grace periods long enough to ride out a short quorum loss, and disaster-recovery runbooks for
-restoring a cell from snapshot.
-
-**Abuse as a database.** Teams will store large blobs, high-churn data and message queues in it
-because it is consistent and always up. Enforce quotas on node size, node count, write rate and
-watches per tenant, and review new tenants, as the Chubby paper recommends from experience.
-
-| Failure | Impact | Detection | Mitigation |
-|---|---|---|---|
-| Client GC pause beyond TTL | Two clients act as holder | Fencing rejections at resources | Fencing tokens; rejections are alerts, not noise |
-| Leader crash | Writes pause ~1–2 s; reconnect storm | Leader-change metric | Fresh TTL for all sessions, jittered reconnects, proxies |
-| Minority partition of clients | Those clients lose locks | Jeopardy events | Conservative local lease; pause then abort |
-| Slow fsync on leader | Leader churn | fsync p99, election rate | Dedicated disks, alerting, move leader away |
-| Quorum loss | Global step-down after grace period | Commit failures | 5 replicas over 3 zones; careful changes; DR restore |
-| Watch storm on hot config | Overloaded cell | Notification rate | Proxy coalescing, value-in-notification, jitter |
-| Leaked waiter nodes | Queue blocked | Waiter age | GUID in names; ephemeral nodes; max-wait alarms |
-| Tenant abuse | Cell overloaded or large snapshots | Per-tenant usage | Quotas and reviews |
-
-### 7.10 Designing a fault-tolerant payment flow that uses it
+### 7.9 Designing a fault-tolerant payment flow that uses it
 
 A common design-review proposal: "take a distributed lock on the order ID before charging the card,
 so we never charge twice." It sounds right and is the wrong primary mechanism. The
@@ -616,7 +565,83 @@ The general principle, from [distributed locks](../building-blocks/distributed-l
 reaching for a lock, ask whether a conditional write, a unique constraint or an idempotency key can
 make the operation safe without one.
 
-## 8. Comparison of real options
+## 8. Scaling and evolution
+
+| Stage | Need | Design | What breaks next |
+|---|---|---|---|
+| v1 | A few cron jobs must not run twice | Database advisory lock or `SET NX PX` in Redis, accepted as an efficiency lock | First correctness requirement; Redis failover drops a lock |
+| v2 | Leader election for stateful services | A shared 3-node etcd or ZooKeeper cluster; fencing tokens added to the storage systems that matter | Noisy tenants; client libraries reimplemented per team, with bugs |
+| v3 | Platform for hundreds of teams | 5-replica regional cells, one global cell, a standard client library (jeopardy, cancellation, fencing adapters), proxy tier, per-tenant quotas, ACLs | Watch fan-out and reconnect storms at tens of thousands of clients |
+| v4 | Very large fleets | Namespace partitioning across cells, client-cache invalidation, planned-outage drills to keep dependents honest | Operational maturity rather than technology |
+
+The biggest jump in safety is v2's **fencing tokens in the resources**, not the choice of consensus
+implementation. The biggest jump in reliability is v3's **shared client library**.
+
+## 9. Failure modes and mitigations
+
+**GC pauses and process freezes.** Any pause longer than the remaining lease (stop-the-world GC, VM
+live migration, a swapped-out page, `SIGSTOP`) lets the lock move to another client while the
+paused one still believes it holds it. Mitigation: fencing at the resource (7.3). Tuning GC only
+lowers the probability.
+
+**Clock skew and drift.** Leases are durations, so they depend on clock *rates*, not agreement on
+absolute time. The client must assume its clock may run slow relative to the server's and subtract a
+drift margin; both sides must use monotonic clocks. Leader-lease reads add a dependency on the bound
+between servers. See [time and clocks](../distributed/time-clocks.md).
+
+**Network partition.** A client cut off from the majority stops receiving keep-alive replies, enters
+jeopardy, and stops protected work before its lease could have expired on the server. A leader cut off
+from the majority cannot commit and steps down when its leadership lease lapses; the majority side
+elects a new leader. Requests that reach the minority side fail or time out rather than being
+answered wrongly. See [failure modes](../distributed/failure-modes.md) and
+[CAP and PACELC](../distributed/cap-pacelc.md): this service chooses consistency over availability,
+by design.
+
+**Slow disks.** Consensus waits on fsync. A disk with multi-second latency spikes on the leader
+delays heartbeats, followers start elections, and the cell churns leaders. Use dedicated low-latency
+disks, alert on fsync latency, and isolate the service from noisy neighbors.
+
+**Live but stuck holders.** A session keeps a lock as long as the client's library keeps renewing,
+even if the application thread that took the lock is deadlocked. Leases detect death, not progress.
+Add a maximum hold time for locks that should be short, tie sessions to health checks (Consul binds
+sessions to them), or have the application renew a progress-dependent lease.
+
+**Quorum loss.** With three of five replicas down, the cell cannot commit or expire sessions. Clients
+enter jeopardy, and after the grace period every lock is lost, so every leader-elected system steps
+down at once. This is the largest blast radius in the infrastructure. Mitigations: five replicas in
+three zones, conservative change management (one replica at a time, never during an incident),
+grace periods long enough to ride out a short quorum loss, and disaster-recovery runbooks for
+restoring a cell from snapshot.
+
+**Abuse as a database.** Teams will store large blobs, high-churn data and message queues in it
+because it is consistent and always up. Enforce quotas on node size, node count, write rate and
+watches per tenant, and review new tenants, as the Chubby paper recommends from experience.
+
+| Failure | Impact | Detection | Mitigation |
+|---|---|---|---|
+| Client GC pause beyond TTL | Two clients act as holder | Fencing rejections at resources | Fencing tokens; rejections are alerts, not noise |
+| Leader crash | Writes pause ~1–2 s; reconnect storm | Leader-change metric | Fresh TTL for all sessions, jittered reconnects, proxies |
+| Minority partition of clients | Those clients lose locks | Jeopardy events | Conservative local lease; pause then abort |
+| Slow fsync on leader | Leader churn | fsync p99, election rate | Dedicated disks, alerting, move leader away |
+| Quorum loss | Global step-down after grace period | Commit failures | 5 replicas over 3 zones; careful changes; DR restore |
+| Watch storm on hot config | Overloaded cell | Notification rate | Proxy coalescing, value-in-notification, jitter |
+| Leaked waiter nodes | Queue blocked | Waiter age | GUID in names; ephemeral nodes; max-wait alarms |
+| Tenant abuse | Cell overloaded or large snapshots | Per-tenant usage | Quotas and reviews |
+
+## 10. Trade-offs and alternatives
+
+| Decision | Chosen | Alternative | Why |
+|---|---|---|---|
+| Core replication | Raft, 5 replicas over 3 zones | Async primary-backup | Acknowledged grants must survive failover |
+| Keep-alives | Leader memory, fresh TTL on failover | Logged renewals | 12,500/s renewals would dominate the log |
+| Session TTL | 12 s | 5 s or 30 s | Balances takeover time vs false expiries on pauses |
+| Fencing | Log index per acquire, checked by resources | Rely on lease timing | Pauses make timing-only locks unsafe |
+| Lock queue | Server-side sequential-waiter queue | Client recipes | Teams get fairness and herd avoidance without reimplementing it |
+| Reads | Client cache with invalidation + proxies + follower ReadIndex | Everything through the leader | Reads outnumber writes 100:1 |
+| Multi-region | Regional cells + small global cell | One global cell for everything | Regional latency and blast radius |
+| Payments dedupe | Idempotency keys + unique constraint | Lock per order ID | Durable, survives retries, works with external providers |
+
+### Comparison of real options
 
 | | ZooKeeper | etcd | Consul | Redis Redlock | Database advisory locks |
 |---|---|---|---|---|---|
@@ -633,31 +658,6 @@ If the protected resource *is* the database, skip the lock service: use a transa
 or a conditional update; atomicity makes fencing unnecessary. Kubernetes controllers use
 [Lease objects](https://kubernetes.io/docs/concepts/architecture/leases/) stored in etcd for the
 same leader-election pattern described here.
-
-## 9. Scaling and evolution
-
-| Stage | Need | Design | What breaks next |
-|---|---|---|---|
-| v1 | A few cron jobs must not run twice | Database advisory lock or `SET NX PX` in Redis, accepted as an efficiency lock | First correctness requirement; Redis failover drops a lock |
-| v2 | Leader election for stateful services | A shared 3-node etcd or ZooKeeper cluster; fencing tokens added to the storage systems that matter | Noisy tenants; client libraries reimplemented per team, with bugs |
-| v3 | Platform for hundreds of teams | 5-replica regional cells, one global cell, a standard client library (jeopardy, cancellation, fencing adapters), proxy tier, per-tenant quotas, ACLs | Watch fan-out and reconnect storms at tens of thousands of clients |
-| v4 | Very large fleets | Namespace partitioning across cells, client-cache invalidation, planned-outage drills to keep dependents honest | Operational maturity rather than technology |
-
-The biggest jump in safety is v2's **fencing tokens in the resources**, not the choice of consensus
-implementation. The biggest jump in reliability is v3's **shared client library**.
-
-## 10. Trade-offs and alternatives
-
-| Decision | Chosen | Alternative | Why |
-|---|---|---|---|
-| Core replication | Raft, 5 replicas over 3 zones | Async primary-backup | Acknowledged grants must survive failover |
-| Keep-alives | Leader memory, fresh TTL on failover | Logged renewals | 12,500/s renewals would dominate the log |
-| Session TTL | 12 s | 5 s or 30 s | Balances takeover time vs false expiries on pauses |
-| Fencing | Log index per acquire, checked by resources | Rely on lease timing | Pauses make timing-only locks unsafe |
-| Lock queue | Server-side sequential-waiter queue | Client recipes | Teams get fairness and herd avoidance without reimplementing it |
-| Reads | Client cache with invalidation + proxies + follower ReadIndex | Everything through the leader | Reads outnumber writes 100:1 |
-| Multi-region | Regional cells + small global cell | One global cell for everything | Regional latency and blast radius |
-| Payments dedupe | Idempotency keys + unique constraint | Lock per order ID | Durable, survives retries, works with external providers |
 
 !!! tip "Principal's lens"
     - **The lock is only as safe as the resource's check.** Budget the work to add fencing to every
@@ -723,13 +723,13 @@ implementation. The biggest jump in reliability is v3's **shared client library*
 
 - Burrows. [The Chubby lock service for loosely-coupled distributed systems](https://static.googleusercontent.com/media/research.google.com/en//archive/chubby-osdi06.pdf), OSDI 2006.
 - Hunt, Konar, Junqueira, Reed. [ZooKeeper: Wait-free coordination for Internet-scale systems](https://www.usenix.org/legacy/event/atc10/tech/full_papers/Hunt.pdf), USENIX ATC 2010;
-  [ZooKeeper recipes](https://zookeeper.apache.org/doc/r3.9.3/recipes.html) (locks, GUIDs, herd effect).
+  [ZooKeeper recipes](https://zookeeper.apache.org/doc/r3.9.6/recipes.html) (locks, GUIDs, herd effect).
 - Ongaro and Ousterhout. [In Search of an Understandable Consensus Algorithm (Raft)](https://raft.github.io/raft.pdf), and the
   [Raft dissertation](https://github.com/ongardie/dissertation) for ReadIndex and lease reads.
 - Gray and Cheriton. [Leases: an efficient fault-tolerant mechanism for distributed file cache consistency](https://dl.acm.org/doi/10.1145/74850.74870), SOSP 1989.
 - Kleppmann. [How to do distributed locking](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html);
   Sanfilippo. [Is Redlock safe?](http://antirez.com/news/101)
-- [etcd API](https://etcd.io/docs/v3.5/learning/api/), [etcd gRPC proxy](https://etcd.io/docs/v3.5/op-guide/grpc_proxy/),
+- [etcd API](https://etcd.io/docs/v3.7/learning/api/), [etcd gRPC proxy](https://etcd.io/docs/v3.7/op-guide/grpc_proxy/),
   [Jepsen: etcd 3.4.3](https://jepsen.io/analyses/etcd-3.4.3) (on lock safety without fencing).
 - [Consul sessions](https://developer.hashicorp.com/consul/docs/automate/session) — lock-delay and `LockIndex`.
 - [Kubernetes Leases](https://kubernetes.io/docs/concepts/architecture/leases/).

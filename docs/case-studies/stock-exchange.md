@@ -27,7 +27,12 @@
 | Disaster recovery? | Hot standby in the same site, warm DR site in another region | RPO/RTO differ by tier |
 
 Crypto exchanges are the same core with different edges (24/7 trading, retail web clients, custody of
-assets); we note the differences where they matter.
+assets); we note the differences where they matter. US equities are moving the same way: the clearing house
+NSCC has [cleared 24x5 since June 2026](https://www.dtcc.com/news/2026/june/29/nscc-now-live-with-clearing-hours-extended),
+and in December 2026 several US exchanges added
+[overnight sessions](https://www.thetradenews.com/the-road-to-extended-trading-hours/) with about one hour's
+pause a day. The regular session still sets the peak load, so the sizing below holds, but a venue with an
+overnight session cannot treat "after the close" as a long maintenance window.
 
 ## 2. Requirements
 
@@ -431,8 +436,8 @@ The usual answer is: a record counts as committed once it is **in memory on at l
 asynchronously in large sequential batches. You lose committed data only if both machines fail
 before their disk flush, a much smaller risk than losing a single disk. The output of the matching
 engine (acknowledgments and fills) is released only for committed records, so nobody is told about a
-trade that a failover could erase. Some venues go further and use replicated persistent memory or
-battery-backed write caches; the principle is the same.
+trade that a failover could erase. Some venues go further and use battery-backed memory or
+write caches; the principle is the same.
 
 **Snapshots and recovery.** Take a snapshot of each book at a quiet point (after the close, or by a
 standby that pauses briefly and then catches up). Recovery = load snapshot + replay the journal from
@@ -589,7 +594,8 @@ stateDiagram-v2
 The exchange matches; it does not move money or shares. Each trade is streamed in near real time to
 the **central counterparty (CCP)**, which steps in as buyer to every seller and seller to every buyer
 (novation), nets positions per member, collects margin, and instructs settlement at the depository.
-US equities settle on T+1. Your responsibilities end at a correct, complete, deduplicated trade feed:
+US equities have settled on [T+1](https://www.investor.gov/introduction-investing/investing-basics/glossary/settling-securities-transactions-t2)
+since May 2024 (T+2 before that), and the EU plans the same move for 11 October 2027. Your responsibilities end at a correct, complete, deduplicated trade feed:
 
 - Every trade has a unique, monotonically assigned `execId` from the matching engine; the clearing
   feed is idempotent by `execId`.
@@ -705,7 +711,7 @@ messages. Do it after the close, with a snapshot-based migration, and publish th
 
 - Martin Fowler — [The LMAX Architecture](https://martinfowler.com/articles/lmax.html)
 - LMAX — [Disruptor documentation and technical paper](https://lmax-exchange.github.io/disruptor/)
-- Real Logic — [Aeron](https://github.com/aeron-io/aeron), messaging and Raft-based clustering used for low-latency systems
+- Aeron project — [Aeron](https://github.com/aeron-io/aeron), messaging and Raft-based clustering used for low-latency systems
 - Nasdaq — [TotalView-ITCH 5.0 specification](https://nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/NQTVITCHspecification.pdf)
 - FIX Trading Community — [FIX protocol standards](https://www.fixtrading.org/)
 - Investor.gov — [Limit up-limit down](https://www.investor.gov/introduction-investing/investing-basics/glossary/limit-uplimit-down) and [stock market circuit breakers](https://www.investor.gov/introduction-investing/investing-basics/glossary/stock-market-circuit-breakers)

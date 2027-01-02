@@ -176,7 +176,7 @@ Modern streaming is HTTP-based so it can ride CDN caches:
 
 - The video is encoded into a **bitrate ladder** (for example 240p at 0.3 Mbps up to 4K at 15+ Mbps) and
   each rendition is cut into **segments** of a few seconds (2–10 s is typical).
-- A **manifest** lists the renditions and segments: **HLS** (`.m3u8`, RFC 8216) or **MPEG-DASH** (`.mpd`).
+- A **manifest** lists the renditions and segments: **HLS** (`.m3u8`, RFC 8216; its successor draft adds low-latency HLS) or **MPEG-DASH** (`.mpd`).
 - The player measures throughput and buffer level and picks the next segment's rendition:
   **adaptive bitrate (ABR)**.
 - Caching profile: segments are immutable (long TTLs, high hit ratio), while live manifests change every
@@ -194,7 +194,8 @@ See the [Video Streaming Platform](../case-studies/video-streaming.md) case stud
 
 - **DDoS absorption**: an anycast CDN spreads a volumetric attack across every PoP's capacity
   instead of concentrating it on your origin's uplink. Large CDNs have total network capacity measured in
-  hundreds of Tbps.
+  hundreds of Tbps (Cloudflare [passed 500 Tbps](https://blog.cloudflare.com/500-tbps-of-capacity/)
+  in 2026).
 - **WAF and bot management**: inspect requests at the edge (SQL injection patterns, credential
   stuffing, scraping) before they consume origin capacity.
 - **Signed URLs and signed cookies**: the origin issues a URL with an expiry and an HMAC or
@@ -338,7 +339,13 @@ stale content can still be served while revalidation happens.
   [Tiered Cache](https://developers.cloudflare.com/cache/how-to/tiered-cache/),
   [How Workers works](https://developers.cloudflare.com/workers/reference/how-workers-works/).
   Its [July 2, 2019 outage write-up](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)
-  shows how one bad WAF rule pushed globally exhausted CPU across its edge.
+  shows how one bad WAF rule pushed globally exhausted CPU across its edge. The same failure shape
+  returned in 2025: on [18 November](https://blog.cloudflare.com/18-november-2025-outage/) a generated
+  bot-management file grew past a hard size limit and crashed proxies worldwide, and on
+  [5 December](https://blog.cloudflare.com/5-december-2025-outage/) a global configuration change broke
+  about 28% of its HTTP traffic for about 25 minutes. Its
+  [follow-up plan](https://blog.cloudflare.com/fail-small-resilience-plan/) is to roll out configuration
+  in stages, with health checks, the way code is rolled out.
 - **Fastly**'s [summary of the June 8, 2021 outage](https://www.fastly.com/blog/summary-of-june-8-outage)
   describes how a customer configuration change triggered a latent bug that broke most of its network.
   It is a canonical example of CDN blast radius.

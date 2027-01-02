@@ -31,7 +31,9 @@ Horizontal Pod Autoscaler. Every minute it:
 
 1. reads the average CPU of the last *Metric window* minutes, one minute late;
 2. computes the fleet size that would bring CPU back to the target (formula below), and does nothing if
-   observed CPU is within ±10% (relative) of the target, like the HPA's default tolerance;
+   observed CPU is within ±10% (relative) of the target, like the HPA's default tolerance
+   ([configurable per HPA](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/#tolerance),
+   stable since Kubernetes 1.37);
 3. clamps to the min and max instance counts and to the *Max step per action*;
 4. **scales out** by launching instances that serve only after the *warm-up* (and are billed while they
    boot), or **scales in** by removing instances at once, but only if nothing is launching and the

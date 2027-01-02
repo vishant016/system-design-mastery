@@ -362,6 +362,10 @@ don't redesign the system in their own image.
 24. Which team owns it, and can they operate it? What's the on-call burden?
 25. What is the migration plan from the current system, and how do we know when it's done?
 
+If the design depends on an AI model, add three: how is quality measured, and what result blocks a release? What is
+the worst thing the model can do if its input is hostile? What happens when the provider is down, or retires this
+model version?
+
 You won't ask all 25 of every design. The skill is choosing the four or five that target the
 design's biggest risks. In a [design critique interview](index.md#4-design-review-or-critique),
 this list is your checklist.
@@ -463,6 +467,6 @@ These topics surface in staff-plus interviews in several ways:
 - [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) — Michael Nygard's original ADR post.
 - [Strangler Fig Application](https://martinfowler.com/bliki/StranglerFigApplication.html) — Martin Fowler.
 - [Conway's Law](https://martinfowler.com/bliki/ConwaysLaw.html) — Martin Fowler.
-- [Amazon Builders' Library](https://aws.amazon.com/builders-library/) — articles on deployments, retries and operating at scale.
+- [Amazon Builders' Library](https://builder.aws.com/learn/topics/builders-library) — articles on deployments, retries and operating at scale.
 - [StaffEng](https://staffeng.com/) — Will Larson's collection on staff-plus roles.
 - [Google SRE Book](https://sre.google/sre-book/table-of-contents/) — especially the chapters on release engineering and postmortem culture.

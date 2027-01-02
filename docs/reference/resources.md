@@ -27,12 +27,19 @@ Resources fall into three tiers, and you should use them differently:
 
 | Book | Author(s) | Why it is worth it |
 |---|---|---|
-| [Designing Data-Intensive Applications](https://dataintensive.net/) | Martin Kleppmann; the 2nd edition (O'Reilly, 2026) adds [Chris Riccomini](https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html) | The single best book on how data systems actually work: storage engines, replication, partitioning, transactions, consistency and stream processing, with trade-offs explained from first principles. If you read one book, read this one. |
+| [Designing Data-Intensive Applications](https://dataintensive.net/) | Martin Kleppmann; the 2nd edition (O'Reilly, 2026) adds [Chris Riccomini](https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html) | The single best book on how data systems actually work: storage engines, replication, sharding, transactions, consistency and stream processing, with trade-offs explained from first principles. If you read one book, read this one, in the 2nd edition: it covers cloud-native architectures, and its chapter numbers no longer match older study guides. |
 | [Site Reliability Engineering](https://sre.google/sre-book/table-of-contents/) | Edited by Betsy Beyer, Chris Jones, Jennifer Petoff, Niall Richard Murphy | Free online. How Google runs production: SLOs, error budgets, toil, monitoring, overload handling and postmortems. Chapters on handling overload and cascading failures are essential. |
 | [The Site Reliability Workbook](https://sre.google/workbook/table-of-contents/) | Edited by Betsy Beyer, Niall Richard Murphy, David K. Rensin, Kent Kawahara, Stephen Thorne | Free online. The practical companion: worked SLO examples, alerting on burn rates, and case studies from several companies. |
 | [Database Internals](https://www.databass.dev/) | Alex Petrov | Goes one level below DDIA: B-tree and LSM-tree implementation details, then failure detection, leader election, replication and consensus. Ideal for the [storage engine](../building-blocks/databases-relational.md) and [consensus](../distributed/consensus.md) pages. |
 | [Understanding Distributed Systems](https://understandingdistributed.systems/) (2nd ed.) | Roberto Vitillo | A compact, practitioner-oriented tour of communication, coordination, scalability, resilience and operations. The fastest way to build a mental map before going deep. |
 | System Design Interview: An Insider's Guide, [Volumes 1 and 2](https://bytebytego.com/) | Alex Xu (Vol. 1); Alex Xu and Sahn Lam (Vol. 2) | The most widely used interview books. Good for format and for a broad set of worked problems; pair each chapter with the matching [case study](../case-studies/index.md) here for deeper trade-off analysis. |
+
+### AI systems
+
+| Book | Author(s) | Why it is worth it |
+|---|---|---|
+| [AI Engineering](https://huyenchip.com/books/) (O'Reilly, 2025) | Chip Huyen | Building applications on foundation models: evaluation, RAG, agents, fine-tuning, inference cost and latency. Model names date quickly; the evaluation and trade-off chapters do not. Supports [RAG Platform](../case-studies/rag-platform.md) and [LLM Inference Platform](../case-studies/llm-serving.md). |
+| [Generative AI System Design Interview](https://blog.bytebytego.com/p/our-new-book-generative-ai-system) (2024) | Ali Aminian, Hao Sheng | Worked interview problems for generative models. Leans toward model and training design, so pair it with the two case studies above for serving, permissions and operations. |
 
 ### Architecture and organizations
 
@@ -56,8 +63,9 @@ Resources fall into three tiers, and you should use them differently:
 | Resource | Why it is worth it |
 |---|---|
 | [MIT 6.5840 (formerly 6.824) Distributed Systems](https://pdos.csail.mit.edu/6.824/) | Lecture notes and paper readings (GFS, Raft, ZooKeeper, Spanner and more), plus labs where you implement Raft and a sharded key-value store. Doing the Raft lab is the single best way to truly understand [consensus](../distributed/consensus.md). |
-| [CMU 15-445/645 Intro to Database Systems](https://15445.courses.cs.cmu.edu/) | Andy Pavlo's course: storage, buffer pools, indexes, query execution, concurrency control and recovery. Lectures are on the [CMU Database Group YouTube channel](https://www.youtube.com/@CMUDatabaseGroup). |
+| [CMU 15-445/645 Intro to Database Systems](https://15445.courses.cs.cmu.edu/) | The course built by Andy Pavlo (Spring 2026 was taught with Jignesh Patel): storage, buffer pools, indexes, query execution, concurrency control and recovery. Lectures are on the [CMU Database Group YouTube channel](https://www.youtube.com/@CMUDatabaseGroup). |
 | [Cambridge Concurrent and Distributed Systems (Martin Kleppmann's half)](https://www.cl.cam.ac.uk/teaching/2122/ConcDisSys/materials.html) | About eight lectures with excellent written notes covering time, broadcast, replication, consensus and CRDTs; the 2021/22 materials page links the public videos. The best short, rigorous introduction available. |
+| [Stanford CS336 Language Modeling from Scratch](https://cs336.stanford.edu) | How large language models are built and served, with public materials. For system design, the lectures on GPUs, parallelism and inference explain where the numbers in [LLM Inference Platform](../case-studies/llm-serving.md) come from. The full course is a heavy commitment. |
 | [The System Design Primer](https://github.com/donnemartin/system-design-primer) | A large open-source collection of topics, diagrams and practice problems. Use it as an index and a second opinion, not as your primary source. |
 | [ByteByteGo system-design-101](https://github.com/ByteByteGoHq/system-design-101) | Visual one-page explainers of protocols, caching, databases and architectures. Good for quick review and for learning to draw clear diagrams. |
 | [Distributed Systems for Fun and Profit](https://book.mixu.net/distsys/) | Mikito Takada's short free book on the core abstractions (time, order, replication). Readable in an afternoon. |
@@ -69,18 +77,19 @@ These are where you learn how real systems behave under load and failure.
 
 | Resource | Why it is worth it |
 |---|---|
-| [Amazon Builders' Library](https://aws.amazon.com/builders-library/) | Senior Amazon engineers on timeouts, retries and backoff with jitter, shuffle sharding, static stability, load shedding and safe deployments. Directly supports [Amazon](../real-world/amazon.md) and [Resilience](../patterns/resilience.md). |
+| [Amazon Builders' Library](https://builder.aws.com/learn/topics/builders-library) | Now hosted on AWS Builder Center; old links redirect. Senior Amazon engineers on timeouts, retries and backoff with jitter, shuffle sharding, static stability, load shedding and safe deployments. Directly supports [Amazon](../real-world/amazon.md) and [Resilience](../patterns/resilience.md). |
 | [Google SRE books](https://sre.google/books/) | All the free SRE books in one place, including *Building Secure and Reliable Systems*. |
 | [Marc Brooker's blog](https://brooker.co.za/blog/) | Short, rigorous posts on retries, backoff, metastable failures, caching, queueing and formal methods from an AWS distinguished engineer. Unusually high signal per word. |
 | [Murat Demirbas' blog (Metadata)](https://muratbuffalo.blogspot.com/) | A distributed-systems professor's summaries of papers, from Paxos variants to cloud databases. Great for keeping up with research. |
-| [Aleksey Charapko's reading group](https://charap.co/category/reading-group/) | Summaries and discussions from a long-running distributed systems paper reading group. A curated stream of papers worth knowing. |
+| [Aleksey Charapko's reading group](https://charap.co/category/reading-group/) | Summaries and discussions from a long-running distributed systems paper reading group. New posts are rare since 2025, but the back catalog is a curated list of papers worth knowing. |
 | [The Morning Paper archive](https://blog.acolyer.org/) | Adrian Colyer's archive of hundreds of paper summaries (no longer updated). Search it before reading any classic paper. |
 | [Jepsen analyses](https://jepsen.io/analyses) | Kyle Kingsbury's tests of what databases actually guarantee under network partitions and clock faults. The best antidote to marketing claims about [consistency](../distributed/consistency-models.md). |
-| [High Scalability](https://highscalability.com/) | Long-running collection of architecture write-ups of real systems. Older posts are a useful history of how today's patterns emerged. |
+| [High Scalability](https://highscalability.com/) | An archive of architecture write-ups of real systems (no new posts since May 2024). Useful as history of how today's patterns emerged; check dates before quoting a number. |
 | [Papers We Love](https://github.com/papers-we-love/papers-we-love) | A community-curated repository of important computer science papers, organized by topic. |
 | [The Paper Trail reading list](https://www.the-paper-trail.org/page/reading-list) | Henry Robinson's reading list of distributed systems, storage engine and database papers, grouped by topic. |
 | [All Things Distributed](https://www.allthingsdistributed.com/) | Werner Vogels (Amazon CTO) on architecture at Amazon; home of the original Dynamo paper PDF. |
 | [Martin Fowler](https://martinfowler.com/) | Clear definitions of architecture patterns (strangler fig, CQRS, event sourcing) and the distributed systems pattern catalog. |
+| [Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents) | Anthropic's short guide to workflows versus agents, and why to start with the simplest thing that works. The vocabulary many AI design interviews now use. |
 | [Dan Luu](https://danluu.com/) | Data-driven essays on latency, hardware, postmortems and how systems fail in practice. |
 
 ## Engineering blogs
@@ -94,15 +103,15 @@ than announcement posts.
 | Uber | [Uber Engineering](https://www.uber.com/blog/engineering/) | Geospatial indexing, real-time dispatch, schemaless storage, large-scale microservices. See [Uber](../real-world/uber.md). |
 | Meta | [Engineering at Meta](https://engineering.fb.com/) | Caching at scale, social graph storage, data centers, global traffic. See [TAO and Memcache](../papers/tao-memcache.md). |
 | Google | [Google Research blog](https://research.google/blog/) | Research systems, ML infrastructure, and links to published papers. |
-| Cloudflare | [Cloudflare blog](https://blog.cloudflare.com/) | Networking, edge computing, DDoS mitigation and unusually detailed public incident postmortems. |
+| Cloudflare | [Cloudflare blog](https://blog.cloudflare.com/) | Networking, edge computing, DDoS mitigation and unusually detailed public incident postmortems. See [Cloudflare](../real-world/cloudflare.md). |
 | Discord | [Discord engineering](https://discord.com/category/engineering) | Storing trillions of messages, Elixir and Rust at scale, database migrations. See [Discord](../real-world/discord.md). |
-| Stripe | [Stripe engineering](https://stripe.com/blog/engineering) | Idempotency, API design, online migrations, reliability for payments. See [Stripe](../real-world/stripe.md). |
+| Stripe | [Stripe engineering](https://stripe.dev/blog/topic/engineering) | Idempotency, API design, online migrations, reliability for payments. See [Stripe](../real-world/stripe.md). |
 | Slack | [Slack Engineering](https://slack.engineering/) | Sharding with Vitess, real-time messaging, cellular architecture. See [Slack](../real-world/slack.md). |
 | Shopify | [Shopify Engineering](https://shopify.engineering/) | Pods (cell-based) architecture, flash-sale scale, modular monoliths. See [Shopify](../real-world/shopify.md). |
 | Figma | [Figma engineering](https://www.figma.com/blog/engineering/) | Multiplayer editing, database scaling via horizontal sharding. See [Figma](../real-world/figma.md). |
 | Dropbox | [Dropbox Tech](https://dropbox.tech/) | Block storage, sync engines, large migrations. Supports [File Sync](../case-studies/file-sync.md). |
-| LinkedIn | [LinkedIn Engineering](https://www.linkedin.com/blog/engineering) | Origin of Kafka; data infrastructure and streaming. See [Kafka](../papers/kafka.md). |
-| Airbnb | [Airbnb Engineering](https://medium.com/airbnb-engineering) | Service-oriented architecture migration, payments, data quality. |
+| LinkedIn | [LinkedIn Engineering](https://www.linkedin.com/blog/engineering) | Origin of Kafka; data infrastructure and streaming. See [LinkedIn](../real-world/linkedin.md) and [Kafka](../papers/kafka.md). |
+| Airbnb | [Airbnb Tech Blog](https://airbnb.tech/blog/) | Service-oriented architecture migration, payments, data quality. See [Airbnb](../real-world/airbnb.md). |
 | Spotify | [Spotify Engineering](https://engineering.atspotify.com/) | Developer platforms, event delivery, data pipelines. |
 | Datadog | [Datadog engineering](https://www.datadoghq.com/blog/engineering/) | Time-series storage and high-volume telemetry ingestion. Supports [Metrics and Monitoring](../case-studies/metrics-monitoring.md). |
 | CockroachDB | [Cockroach Labs blog](https://www.cockroachlabs.com/blog/) | Distributed SQL internals: consensus, transactions, clock uncertainty. |
@@ -156,12 +165,17 @@ A focused path for someone with an interview in two to three weeks. Do it in ord
 | 1 | Read [Latency Numbers](../foundations/latency-numbers.md), [Estimation](../foundations/estimation.md) and this site's [Cheat Sheet](cheatsheet.md) | Fast, confident numbers signal seniority. |
 | 3 | Read [Caching](../building-blocks/caching.md), [Partitioning](../building-blocks/partitioning.md), [Replication](../building-blocks/replication.md), [Messaging](../building-blocks/messaging.md) | These four blocks appear in nearly every interview question. |
 | 2 | Read [CAP and PACELC](../distributed/cap-pacelc.md) and [Consistency Models](../distributed/consistency-models.md) | You will be asked "what consistency do you need?"; answer precisely. |
-| 2 | Read the chapters on replication, partitioning and transactions in *Designing Data-Intensive Applications* | The depth behind the building blocks, from the best source. |
+| 2 | Read the chapters on replication, sharding and transactions in *Designing Data-Intensive Applications* (chapters 6–8 in the 2nd edition) | The depth behind the building blocks, from the best source. |
 | 1 | Read [Resilience Patterns](../patterns/resilience.md) and the Builders' Library article on timeouts, retries and backoff with jitter | Failure handling separates senior from mid-level answers. |
 | 6 | Attempt cold, then compare: [URL Shortener](../case-studies/url-shortener.md), [News Feed](../case-studies/news-feed.md), [Chat System](../case-studies/chat-system.md), [Rate Limiter](../case-studies/rate-limiter.md) | Four archetypes: read-heavy, fan-out, real-time, and a shared counter. |
 | 2 | Two recorded 45-minute mocks on prompts from the [Question Bank](../interview/question-bank.md), scored with the [rubric](../practice/index.md) | Rehearsal under time pressure is the skill being tested. |
 | 1 | Read [Common Mistakes](../interview/common-mistakes.md) and [Signals by Level](../interview/level-signals.md); fix your top three gaps | Calibrate to the level you are interviewing for. |
 | 1 | Final pass of the [Cheat Sheet](cheatsheet.md) and [Trade-off Cheat Sheet](../interview/tradeoffs-cheatsheet.md) | Load the vocabulary into short-term memory. |
+
+!!! note "If your loop has an AI system design round"
+    Swap the News Feed and Chat System attempts for the [LLM Inference Platform](../case-studies/llm-serving.md)
+    and the [RAG Platform](../case-studies/rag-platform.md), and read
+    [the AI system design round](../interview/index.md#the-ai-system-design-round).
 
 !!! tip "Principal's lens"
     The resource list for a principal engineer is mostly not books. It is incident postmortems,

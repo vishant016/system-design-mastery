@@ -47,8 +47,8 @@ While you read, fill in this template. The paper pages on this site follow the s
 ## Suggested reading order
 
 1. **Storage foundations:** [GFS & MapReduce](gfs-mapreduce.md), then [Bigtable](bigtable.md).
-2. **Coordination:** [Chubby & ZooKeeper](chubby-zookeeper.md), which Bigtable, HBase and Kafka all depend on,
-   then [Raft](raft.md) for the consensus algorithm underneath etcd and many databases.
+2. **Coordination:** [Chubby & ZooKeeper](chubby-zookeeper.md), which Bigtable and HBase depend on
+   (as Kafka did until version 4.0 in 2025), then [Raft](raft.md) for the consensus algorithm underneath etcd and many databases.
 3. **The leaderless branch:** [Dynamo](dynamo.md), then [Cassandra](cassandra.md).
 4. **Transactions:** [Percolator](percolator.md) (snapshot isolation on Bigtable), then [Spanner](spanner.md).
 5. **Logs and caches in production:** [Kafka](kafka.md), [TAO & Memcache at Facebook](tao-memcache.md).
@@ -67,7 +67,7 @@ Before you start, make sure [Replication](../building-blocks/replication.md),
 | Bigtable | 2006 | OSDI | Sorted, range-partitioned wide-column store on memtables and SSTables | HBase, Cassandra's storage engine, Cloud Bigtable, LSM stores |
 | Dynamo | 2007 | SOSP | Always-writable key-value store with consistent hashing, sloppy quorums and vector clocks | Cassandra, Riak, Voldemort, the "design a KV store" interview |
 | Cassandra | 2009 | LADIS | Dynamo's distribution plus Bigtable's data model; per-request consistency; LWW timestamps | ScyllaDB, wide-column data modeling practice |
-| Spanner | 2012 | OSDI | TrueTime and commit wait give externally consistent global transactions | F1, Cloud Spanner, CockroachDB, YugabyteDB |
+| Spanner | 2012 | OSDI | TrueTime and commit wait give externally consistent global transactions | F1, Google Cloud's Spanner, CockroachDB, YugabyteDB |
 | Kafka | 2011 | NetDB | A partitioned, replicated append-only log with consumer-managed offsets | Event streaming, CDC, Pulsar, Redpanda, Kinesis-style services |
 | Chubby / ZooKeeper | 2006 / 2010 | OSDI / USENIX ATC | Coarse-grained locks and small consistent metadata as a shared service | etcd, Consul, leader election everywhere |
 | Borg | 2015 | EuroSys | One cluster manager packing batch and serving work with priorities and quotas | Kubernetes, Omega, cluster schedulers |

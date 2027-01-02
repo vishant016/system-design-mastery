@@ -153,7 +153,9 @@ Calvin (2012) inverts the problem: a sequencing layer first agrees, via a replic
 order. Since every replica reaches the same result, there is no need for 2PC's vote: nothing can
 abort for nondeterministic reasons like a node crash. The constraint is that a transaction's read and
 write sets must be known before execution (or discovered with a reconnaissance step and re-checked),
-which rules out highly interactive transactions. FaunaDB's design was inspired by Calvin.
+which rules out highly interactive transactions. Fauna was the best-known commercial database built on
+this idea; its hosted service [shut down in May 2025](https://web.archive.org/web/20250516151057/https://docs.fauna.com/fauna/current/eol-faq/) (archived FAQ; the Fauna site is offline),
+so treat Calvin today as a design to learn from rather than a product to buy.
 
 ### Sagas
 
@@ -431,12 +433,15 @@ Design decisions and why:
 - **Google Spanner** uses 2PC over Paxos groups with TrueTime; see the
   [OSDI 2012 paper](https://www.usenix.org/conference/osdi12/technical-sessions/presentation/corbett).
 - **Google Percolator** introduced cross-row SI transactions on Bigtable:
-  [Large-scale Incremental Processing Using Distributed Transactions and Notifications](https://research.google/pubs/pub36726/).
+  [Large-scale Incremental Processing Using Distributed Transactions and Notifications](https://research.google/pubs/large-scale-incremental-processing-using-distributed-transactions-and-notifications/).
   TiKV explains its implementation in [Percolator in TiKV](https://tikv.org/deep-dive/distributed-transaction/percolator/).
 - **CockroachDB** documents its parallel-commit, consensus-backed transaction layer in
   [Transaction layer](https://www.cockroachlabs.com/docs/stable/architecture/transaction-layer).
 - **Amazon DynamoDB** offers multi-item ACID transactions within a region; see
   [DynamoDB transactions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transactions.html).
+  Global tables with multi-Region strong consistency
+  [do not support them](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-mrsc.html),
+  so you choose between strong reads across regions and multi-item atomicity.
 - **Stripe** explains idempotency keys in [Designing robust and predictable APIs with idempotency](https://stripe.com/blog/idempotency).
 - **Debezium** ships an [outbox event router](https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html)
   for CDC-based outboxes.
@@ -500,7 +505,7 @@ deliberately, use idempotency keys on every external call, and describe reconcil
 
 - [Sagas (Garcia-Molina and Salem, 1987)](https://dl.acm.org/doi/10.1145/38713.38742)
 - [Saga pattern (microservices.io)](https://microservices.io/patterns/data/saga.html) and [Transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html)
-- [Large-scale Incremental Processing Using Distributed Transactions and Notifications (Percolator)](https://research.google/pubs/pub36726/)
+- [Large-scale Incremental Processing Using Distributed Transactions and Notifications (Percolator)](https://research.google/pubs/large-scale-incremental-processing-using-distributed-transactions-and-notifications/)
 - [Calvin: Fast Distributed Transactions for Partitioned Database Systems](https://dl.acm.org/doi/10.1145/2213836.2213838)
 - [Designing robust and predictable APIs with idempotency (Stripe)](https://stripe.com/blog/idempotency)
 - [Life beyond Distributed Transactions (Helland)](https://queue.acm.org/detail.cfm?id=3025012)

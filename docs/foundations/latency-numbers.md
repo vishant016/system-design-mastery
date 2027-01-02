@@ -54,11 +54,11 @@ ranges.
 | Compress 1 KB with a fast codec (LZ4/Snappy) | ~1–3 µs | Decompression is several times faster |
 | Send 1 KB over a 10 Gbps link (serialization only) | ~1 µs | 1 Gbps: ~10 µs; 100 Gbps: ~0.1 µs |
 | Thread context switch | ~1–5 µs | Plus cache pollution afterward |
-| Read 4 KB randomly from NVMe SSD | ~20–100 µs | Cloud network-attached block storage: ~0.5–2 ms |
+| Read 4 KB randomly from NVMe SSD | ~20–100 µs | Cloud network-attached block storage: under 0.5 ms average on the premium tier, ~0.5–2 ms on general-purpose volumes |
 | Read 1 MB sequentially from memory | ~30–100 µs | Single core at ~10–30 GB/s; depends on memory bandwidth |
 | Round trip within a rack (kernel TCP) | ~10–50 µs | RDMA/kernel-bypass: a few µs |
 | Round trip within a datacenter / zone | ~0.2–0.5 ms | Use **0.5 ms** in estimates |
-| Read 1 MB sequentially from NVMe SSD | ~0.15–0.3 ms | At ~3–7 GB/s |
+| Read 1 MB sequentially from NVMe SSD | ~0.07–0.3 ms | At ~3–14 GB/s (PCIe 4.0 to 5.0) |
 | Read 1 MB sequentially from SATA SSD | ~2 ms | At ~500 MB/s |
 | Round trip between zones in one region | ~0.5–2 ms | Zones are kilometers apart |
 | HDD seek | ~2–10 ms | Physics: platter rotation plus head movement |
@@ -72,7 +72,7 @@ ranges.
 | Leader failover in a consensus group | ~1–10 s | Election timeouts plus detection |
 
 The bold values are the site-wide estimation constants used on every page (see
-[estimation](estimation.md)) — same-datacenter round trip ~0.5 ms, main memory ~100 ns, SSD random read ~16–100 µs, cross-continent
+[estimation](estimation.md)) — same-datacenter round trip ~0.5 ms, main memory ~100 ns, SSD random read ~20–100 µs, cross-continent
 round trip ~70–150 ms, disk seek ~2–10 ms — so numbers agree across every page.
 
 ### Throughput numbers
@@ -84,15 +84,15 @@ matter, and they are not reciprocals once you add parallelism.
 |---|---|---|
 | Memory bandwidth, one core | ~10–30 GB/s | Scanning 1 GB in memory takes ~35–100 ms on one core |
 | Memory bandwidth, whole socket (DDR5) | ~150–400 GB/s | Shared by all cores; memory-bound code stops scaling |
-| NVMe SSD sequential read (PCIe 4.0/5.0) | ~3–14 GB/s per drive | A few drives saturate a 100 GbE NIC |
-| NVMe SSD random 4 KB reads | ~500K–1.5M IOPS per drive (at high queue depth) | At queue depth 1, ~10K–50K IOPS: latency-bound |
+| NVMe SSD sequential read (PCIe 4.0/5.0) | ~3–14 GB/s per drive | One or two drives saturate a 100 GbE NIC. The first PCIe 6.0 data center drives (2026) are [rated up to 28 GB/s](https://www.storagereview.com/review/micron-9650-pro-first-look) |
+| NVMe SSD random 4 KB reads | ~500K–3M IOPS per drive (at high queue depth) | At queue depth 1, ~10K–50K IOPS: latency-bound |
 | SATA SSD | ~500 MB/s, ~50K–100K IOPS | Interface-limited |
 | HDD | ~100–250 MB/s sequential, **~100–200 IOPS random** | Random I/O on HDD is 1,000x+ worse than SSD |
-| Cloud network block storage volume | ~100 MB/s to a few GB/s, 3K–tens of thousands of IOPS | Provisioned; you pay for IOPS |
+| Cloud network block storage volume | ~125 MB/s to 4 GB/s, 3K to 256K IOPS | Provisioned; you pay for IOPS. As of January 2027, AWS [gp3](https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html) tops out at 80K IOPS and 2,000 MiB/s, [io2](https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html) at 256K IOPS and 4,000 MiB/s |
 | 1 GbE | 125 MB/s | Old office networks |
 | 10 GbE | ~1.25 GB/s | |
-| 25 GbE | ~3.1 GB/s | Common cloud instance NIC |
-| 100 GbE | ~12.5 GB/s | Storage and ML nodes; 400 GbE in modern spines |
+| 25 GbE | ~3.1 GB/s | Planning value for a mid-size cloud instance |
+| 100 GbE | ~12.5 GB/s | Large instances and storage nodes; ML nodes and spines use 400 GbE and up |
 | LZ4 / Snappy | ~0.5–1 GB/s compress, 2–5 GB/s decompress per core | Cheap enough to use almost everywhere |
 | zstd (low levels) | ~200–500 MB/s compress, ~1 GB/s+ decompress per core | Better ratio, still cheap |
 | gzip (default level) | ~20–100 MB/s compress per core | Expensive on hot paths |
@@ -112,7 +112,7 @@ NVMe, 25 GbE). These are planning numbers; your workload decides where in the ra
 | Stateless app server (JSON API with real business logic) | ~1K–10K RPS | Language runtime, work per request, downstream calls |
 | Reverse proxy / L7 load balancer (NGINX, Envoy) | ~10K–100K+ RPS | TLS termination, request size, connection reuse |
 | Cached key-value serving (in-memory, simple gets) | ~10K–100K RPS (site constant) | Up to ~1M with pipelining and multithreading |
-| Redis, single shard | ~100K ops/s without pipelining; ~1M+ with pipelining | Single-threaded command execution per shard |
+| Redis or Valkey, single shard | ~100K ops/s without pipelining; ~1M+ with pipelining or I/O threads | Commands execute on one thread, so one slow command blocks the shard. I/O threads offload network work: Valkey 8.0 [reported 1.19M RPS](https://valkey.io/blog/unlock-one-million-rps-part2/) with 8 of them |
 | Relational primary (Postgres/MySQL), well indexed | ~5K–20K writes/s, tens of thousands of simple reads/s (site constant) | Row size, indexes, fsync policy, lock contention |
 | Relational DB connections | hundreds to a few thousand | Per-connection memory; use a pooler |
 | Wide-column/LSM store node (Cassandra-like) | thousands to tens of thousands of writes/s | Compaction, consistency level, row size |
@@ -220,7 +220,7 @@ What the numbers imply for design, side by side:
 
 | Observation | Implication | Design response | Cost of the response |
 |---|---|---|---|
-| Memory (~100 ns) is ~1,000x faster than an NVMe read and ~5,000x faster than a DC round trip | Hot data should be in memory, close to the code | [Caching](../building-blocks/caching.md) at process, host, and cluster level | Staleness, invalidation complexity, memory cost |
+| Memory (~100 ns) is ~200–1,000x faster than an NVMe read and ~5,000x faster than a DC round trip | Hot data should be in memory, close to the code | [Caching](../building-blocks/caching.md) at process, host, and cluster level | Staleness, invalidation complexity, memory cost |
 | A DC round trip (~0.5 ms) dwarfs the per-item work of most operations | N sequential calls cost N × 0.5 ms plus tail risk | **Batch** (multi-get), **parallelize** fan-out, avoid N+1 queries | Larger payloads, more complex error handling, head-of-line effects |
 | fsync costs 0.05–10 ms | Durable writes per request are expensive | Group commit, write-ahead logs, batched flushes | Small window of acknowledged-but-at-risk data if you relax it |
 | Sequential I/O is far faster than random I/O on any medium | Append-only structures win for writes | Logs, LSM-trees, [Kafka-style logs](../building-blocks/messaging.md) | Compaction, read amplification |
@@ -248,7 +248,7 @@ dataloaders.
 - **1 ns** L1, **~100 ns** DRAM, **~20–100 µs** NVMe random read, **~0.5 ms** datacenter round
   trip, **~2–10 ms** HDD seek, **~100 ms** cross-continent round trip.
 - **5 µs per km** of fiber, one way. RTT floor ≈ distance in km / 100,000 seconds.
-- **~10 GB/s** memory per core; **~3–7 GB/s** per NVMe drive; **~3 GB/s** per 25 GbE NIC.
+- **~10 GB/s** memory per core; **~3–14 GB/s** per NVMe drive; **~3 GB/s** per 25 GbE NIC.
 - **~100–200 IOPS** per HDD vs **~500K+** per NVMe drive.
 - **1–10K RPS** per stateless app server; **10–100K RPS** per in-memory KV node; **5–20K writes/s** per
   relational primary.
@@ -264,8 +264,9 @@ dataloaders.
   samples. At N = 100, the request p50 approximates each backend's p99. Mitigations: hedged requests,
   partial results, smaller fan-out (see [resilience patterns](../patterns/resilience.md)).
 - **Cloud disks are network disks.** A "SSD" volume on a cloud VM is usually network-attached block
-  storage: ~0.5–2 ms per I/O, not 50 µs, with provisioned IOPS limits. Instance-local NVMe is fast
-  but ephemeral.
+  storage: ~0.5–2 ms per I/O, not 50 µs, with provisioned IOPS limits. AWS documents
+  "single-digit millisecond" latency for gp3 and an average under 500 µs for io2. Instance-local
+  NVMe is fast but ephemeral.
 - **Cross-AZ is not free.** Zones are kilometers apart: ~0.5–2 ms RTT and, on most clouds, a per-GB
   data transfer charge. A chatty service spread across three zones pays both.
 - **Cold starts and cold caches.** After a deploy or failover, caches are empty, JIT compilers have not
@@ -293,7 +294,7 @@ dataloaders.
   which did not (memory latency, speed of light).
 - Simon Eskildsen's [napkin-math](https://github.com/sirupsen/napkin-math) repository publishes
   measured, modern throughput and latency figures with the benchmark code to reproduce them.
-- Google's [The Tail at Scale](https://research.google/pubs/pub40801/) (Dean and Barroso)
+- Google's [The Tail at Scale](https://research.google/pubs/the-tail-at-scale/) (Dean and Barroso)
   explains why fan-out turns rare slow responses into common slow requests, and the hedging
   techniques used to fight it.
 
@@ -365,5 +366,5 @@ Sample questions:
 - [Latency numbers every programmer should know (gist)](https://gist.github.com/jboner/2841832) — the widely shared text version.
 - [Interactive latency chart](https://colin-scott.github.io/personal_website/research/interactive_latency.html) — Colin Scott.
 - [napkin-math](https://github.com/sirupsen/napkin-math) — Simon Eskildsen's measured modern numbers.
-- [The Tail at Scale](https://research.google/pubs/pub40801/) — Dean and Barroso, CACM 2013.
+- [The Tail at Scale](https://research.google/pubs/the-tail-at-scale/) — Dean and Barroso, CACM 2013.
 - Next: turn these numbers into capacity plans in [Back-of-the-Envelope Estimation](estimation.md).

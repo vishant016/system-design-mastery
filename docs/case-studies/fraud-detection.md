@@ -310,6 +310,13 @@ attempts and declines per IP, device and merchant long before any chargeback. St
 heuristic such as IP address is usually not enough on its own, which is why the counters span several
 entities ([Stripe on card testing](https://docs.stripe.com/risk/fraud/card-testing)).
 
+Card networks police this too, which gives the model a hard ceiling to stay under. Visa's
+[VAMP](https://corporate.visa.com/content/dam/VCOM/corporate/visa-perspectives/security-and-trust/documents/visa-acquirer-monitoring-program-fact-sheet-2025.pdf)
+counts fraud reports plus disputes over settled card-not-present transactions. Since April 2026 a merchant in
+the US, Canada, EU or Asia-Pacific is "excessive" at 1.5% (2.2% before) with at least 1,500 such cases a month.
+It also tracks enumeration (card testing): 20% of authorizations with at least 300,000 attempts. Declined
+attempts count there, so blocking before authorization is what helps.
+
 **Window representations:**
 
 | Option | Memory per counter | Accuracy | Cost |
@@ -492,7 +499,9 @@ low-risk payments can claim an SCA exemption based on the provider's fraud rate 
 analysis), but "liability shift for fraudulent transactions doesn't apply" when an exemption is granted
 ([SCA exemptions](https://docs.stripe.com/payments/3d-secure/strong-customer-authentication-exemptions)).
 So the risk score also decides *when to request an exemption*, which turns fraud-rate performance
-directly into conversion.
+directly into conversion. Keep the exemption rules configurable: the EU's PSD2 replacement, adopted by
+Parliament in December 2026, applies most provisions
+[21 months after entry into force](https://finreg.aoshearman.com/european-parliament-adopts-payment-services-package).
 
 **Manual review is a capacity-constrained action.** If analysts can review 5,000 payments a day,
 the review band is "the top 5,000 by expected loss that are not blocked", not a fixed score range. The

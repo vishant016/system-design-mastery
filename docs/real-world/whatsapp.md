@@ -32,6 +32,10 @@ The constraints were unusual: very spiky load (the 2012 deck shows message-rate 
 earthquake and from goals during soccer matches), a tiny operations team, and a design goal of
 "non-stop operations."
 
+Treat the table as history: WhatsApp has published no comparable server figures since. By January 2026 Meta
+put its reach at more than 3 billion people
+([Meta, 2026](https://engineering.fb.com/2026/01/27/security/rust-at-scale-security-whatsapp/)).
+
 ## Key ideas and architecture
 
 ### Erlang on big FreeBSD boxes
@@ -210,6 +214,17 @@ flowchart LR
 - **The white paper keeps changing.** It has been revised many times since 2016 to cover multi-device,
   backups and business APIs. Its current definition explicitly excludes communication with businesses that
   use Meta's Cloud API from what WhatsApp calls end-to-end encrypted.
+- **Trusting the key server became checkable.** The server hands out public keys, so a malicious one could
+  swap them. Since 2023 WhatsApp has run a **key transparency** directory with a public audit log, and the
+  app verifies a contact's keys against it automatically, with no QR code to compare
+  ([Meta, 2023](https://engineering.fb.com/2023/04/13/security/whatsapp-key-transparency/)).
+- **Encryption is being upgraded for quantum computers.** In December 2026 Meta began rolling out hybrid
+  (classical plus post-quantum) protection, starting with one-to-one messages
+  ([Meta, 2026](https://engineering.fb.com/2026/12/21/security/accelerating-metas-migration-to-post-quantum-cryptography/)).
+  It guards against traffic recorded now and decrypted later.
+- **Memory safety on the client.** With encryption in the client, the client is the attack surface. WhatsApp
+  replaced about 160,000 lines of C++ media-handling code with about 90,000 lines of Rust
+  ([Meta, 2026](https://engineering.fb.com/2026/01/27/security/rust-at-scale-security-whatsapp/)).
 
 ## Lessons you can reuse
 
@@ -289,3 +304,6 @@ flowchart LR
 - WhatsApp, [WhatsApp Encryption Overview: Technical white paper](https://www.whatsapp.com/security/WhatsApp-Security-Whitepaper.pdf) (first published April 2016, revised many times since).
 - Moxie Marlinspike, [WhatsApp's Signal Protocol integration is now complete](https://signal.org/blog/whatsapp-complete/), Signal blog, April 2016.
 - Meta Engineering, [How WhatsApp enables multi-device capability](https://engineering.fb.com/2021/07/14/security/whatsapp-multi-device/), July 2021.
+- Meta Engineering, [Deploying key transparency at WhatsApp](https://engineering.fb.com/2023/04/13/security/whatsapp-key-transparency/), April 2023.
+- Meta Engineering, [Rust at Scale: An Added Layer of Security for WhatsApp](https://engineering.fb.com/2026/01/27/security/rust-at-scale-security-whatsapp/), January 2026.
+- Meta Engineering, [Accelerating Meta's Migration to Post-Quantum Cryptography](https://engineering.fb.com/2026/12/21/security/accelerating-metas-migration-to-post-quantum-cryptography/), December 2026.

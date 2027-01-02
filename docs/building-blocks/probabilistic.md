@@ -182,7 +182,9 @@ not the fleet's p99. You need a summary that can be merged and then queried.
 - **DDSketch** guarantees **relative** error (for example, every quantile within 1% of its true value)
   using logarithmic buckets, and merges exactly.
 - **HDR Histogram** and fixed exponential buckets (as in Prometheus histograms) are simple and exactly
-  mergeable; their accuracy depends on bucket layout chosen in advance.
+  mergeable; their accuracy depends on bucket layout chosen in advance. Prometheus
+  [native histograms](https://prometheus.io/docs/specs/native_histograms/) (stable since v3.8) use
+  exponential buckets that adjust their own resolution, so you no longer pick boundaries by hand.
 
 The pattern for metrics pipelines: each host emits a sketch per interval, aggregators merge sketches,
 and dashboards query quantiles from merged sketches. See [Observability](../operations/observability.md)
@@ -236,7 +238,8 @@ flowchart TB
   SSTable so that point reads skip files that cannot contain the key. A read for a missing key across
   10 SSTables goes from 10 disk reads to almost none. Cassandra exposes the trade-off directly as
   `bloom_filter_fp_chance` per table: lower FPR, more memory.
-- **Redis** ships HyperLogLog natively; RedisBloom adds Bloom, cuckoo, Count-Min, top-k and t-digest.
+- **Redis** has always shipped HyperLogLog. Redis 8 also bundles Bloom, cuckoo, Count-Min, top-k and
+  t-digest, which earlier versions needed the separate RedisBloom module for.
 - **CDNs and caches** use Bloom filters to avoid caching **one-hit wonders**: only cache an object the
   second time it is requested, which keeps the large fraction of objects requested once from evicting
   useful ones.
@@ -307,7 +310,7 @@ cannot list its contents).
 ## In the real world
 
 - **Bloom's original paper** (1970): [Space/time trade-offs in hash coding with allowable errors](https://dl.acm.org/doi/10.1145/362686.362692).
-- **Cassandra** documents per-table [Bloom filter tuning](https://cassandra.apache.org/doc/4.0/cassandra/operating/bloom_filters.html).
+- **Cassandra** documents per-table [Bloom filter tuning](https://cassandra.apache.org/doc/latest/cassandra/managing/operating/bloom_filters.html).
 - **Redis** explains its HLL implementation in [antirez's announcement](http://antirez.com/news/75).
 - **Google** published HyperLogLog++ in [HyperLogLog in Practice (EDBT 2013)](https://research.google/pubs/hyperloglog-in-practice-algorithmic-engineering-of-a-state-of-the-art-cardinality-estimation-algorithm/).
 - **Cuckoo filters**: [Cuckoo Filter: Practically Better Than Bloom (CoNEXT 2014)](https://www.cs.cmu.edu/~dga/papers/cuckoo-conext2014.pdf).

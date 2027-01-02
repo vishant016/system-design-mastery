@@ -218,13 +218,28 @@ dangerous pair; its `REPEATABLE READ` is plain SI. Some databases label SI as "s
 the documentation and the [Hermitage](https://github.com/ept/hermitage) test results rather than the
 level's name.
 
+**What you get if you set nothing** (as of January 2027). Most teams run on the default, so this table
+decides which anomalies reach production:
+
+| Database | Default level | What that means |
+|---|---|---|
+| PostgreSQL, Oracle, SQL Server | Read committed | Lost updates and write skew are possible; lock rows or raise the level. SQL Server uses locks for reads unless `READ_COMMITTED_SNAPSHOT` is on |
+| MySQL InnoDB | Repeatable read | Plain reads use a snapshot, but updates act on the latest row, so a read-then-write can still lose an update |
+| CockroachDB | [Serializable](https://www.cockroachlabs.com/docs/stable/transactions) | Clients must retry serialization errors; read committed is available |
+| Google Spanner | [Serializable](https://docs.cloud.google.com/spanner/docs/isolation-levels) with external consistency | Strict serializable; repeatable read (snapshot isolation) is an option for fewer aborts |
+| Amazon Aurora DSQL | [Snapshot isolation](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-concurrency-control.html) | Write skew is possible; `SELECT ... FOR UPDATE` turns the reads you depend on into conflicts at commit |
+| YugabyteDB | [Read committed](https://docs.yugabyte.com/stable/explore/transactions/isolation-levels/) on new v2025.2+ deployments | Earlier versions ran it as snapshot isolation unless a flag was set, so check after an upgrade |
+
+The anomalies each level allows are worked through in
+[Relational Databases](../building-blocks/databases-relational.md#isolation-levels-and-anomalies).
+
 ## How it works under the hood
 
 | Model | Mechanism | Per-operation cost |
 |---|---|---|
 | Linearizable write | Leader appends to a replicated log and waits for a majority | 1 quorum round trip + fsync |
 | Linearizable read | Leader confirms it is still leader (ReadIndex heartbeat round) or holds a time-based lease; or, leaderless, a quorum read that synchronously writes the latest value back to a quorum before returning (ABD) | 0 extra round trips (lease) to 1 quorum round trip (2 for the ABD read with write-back) |
-| Strict serializable (global) | Timestamps with real-time meaning: TrueTime commit wait, or one timestamp oracle | Commit wait ~ clock uncertainty (a few ms in Spanner) or an extra RTT to the oracle |
+| Strict serializable (global) | Timestamps with real-time meaning: TrueTime commit wait, or one timestamp oracle | Commit wait ~ clock uncertainty (a few ms in the 2012 Spanner paper) or an extra RTT to the oracle |
 | Serializable | Two-phase locking, optimistic validation, or SSI | Lock waits and aborts under contention |
 | Snapshot isolation | Multi-version storage with start and commit timestamps | Version storage and garbage collection; aborts on write-write conflicts |
 | Causal | Dependency metadata on every write; delay visibility until dependencies arrive | Metadata bytes per write; visibility lag |
@@ -275,6 +290,11 @@ level's name.
 - **Cross-service consistency.** Each service is serializable, yet the user sees order state from
   service A that is newer than payment state from service B. Models do not compose across separately
   coordinated systems.
+- **Replicas weaken a level you trust.** Jepsen found in 2025 that
+  [Amazon RDS for PostgreSQL Multi-AZ clusters](https://jepsen.io/analyses/amazon-rds-for-postgresql-17.4)
+  do not give snapshot isolation when reads go to replicas: two readers can see two commits in
+  opposite orders. AWS explained that community PostgreSQL replicas behave the same way. Send
+  transactions that rely on SI to the primary.
 - **Leases and clock pauses.** Lease-based linearizable reads assume bounded clock drift; a VM pause
   or a clock jump can let a deposed leader serve a stale read. See [Time, Clocks & Ordering](time-clocks.md).
 
@@ -285,12 +305,12 @@ level's name.
   [strict serializable](https://jepsen.io/consistency/models/strict-serializable), and
   [tests real databases](https://jepsen.io/analyses) against their claims.
 - **Google Spanner** provides external consistency (strict serializability) using TrueTime; see
-  [TrueTime and external consistency](https://cloud.google.com/spanner/docs/true-time-external-consistency)
+  [TrueTime and external consistency](https://docs.cloud.google.com/spanner/docs/true-time-external-consistency)
   and [our Spanner page](../papers/spanner.md).
 - **CockroachDB** explains why it is serializable with no stale reads but not strictly serializable
   in [CockroachDB's consistency model](https://www.cockroachlabs.com/blog/consistency-model/).
 - **etcd** documents linearizable and serializable read modes in its
-  [API guarantees](https://etcd.io/docs/v3.5/learning/api_guarantees/).
+  [API guarantees](https://etcd.io/docs/v3.7/learning/api_guarantees/).
 - **PostgreSQL** documents SI and SSI in [Transaction Isolation](https://www.postgresql.org/docs/current/transaction-iso.html).
 - **Azure Cosmos DB** exposes five [consistency levels](https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels),
   a useful real menu between strong and eventual.

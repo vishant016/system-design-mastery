@@ -63,7 +63,11 @@ time-ordered versions, most importantly **UUIDv7**.
 | Standard | RFC 9562 | RFC 9562 | Community spec |
 | Leaks | Nothing | Creation time | Creation time |
 | B-tree locality | Poor (random inserts) | Good (append-mostly) | Good |
-| DB support | Native `uuid` type everywhere | Fits any `uuid` column | Usually stored as `uuid`/binary or text |
+| DB support | Native `uuid` type, or `BINARY(16)` in MySQL | Fits any `uuid` column; generated natively by PostgreSQL 18+ (`uuidv7()`) and MariaDB (`UUID_v7()`) | Usually stored as `uuid`/binary or text |
+
+Standard libraries now generate UUIDv7 too, including Python 3.14 (`uuid.uuid7()`) and .NET 9
+(`Guid.CreateVersion7()`). MySQL's `UUID()` is still version 1, so generate UUIDv7 in the application
+there.
 
 Collision math for random bits uses the **birthday bound**: with \( n \) IDs drawn from \( N = 2^b \)
 values,

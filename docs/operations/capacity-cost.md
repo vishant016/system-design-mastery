@@ -271,8 +271,8 @@ wave doesn't take everything. See AWS's [Savings Plans](https://aws.amazon.com/s
 
 #### Storage tiering
 
-Object storage prices differ by an order of magnitude or more between classes. Illustrative US-region
-list prices for one major provider at the time of writing (check the provider's
+Object storage prices differ by an order of magnitude or more between classes. Illustrative list prices
+for Amazon S3 in US East as of December 2026 (check the provider's
 [pricing page](https://aws.amazon.com/s3/pricing/); they change):
 
 | Class | Illustrative price per GB-month | Retrieval | Use for |
@@ -343,7 +343,7 @@ requests from observed percentiles, and run batch work in the slack.
 ## A worked example: costing a photo-sharing service
 
 The point of this example is the method and the proportions, not the exact prices. All prices are
-illustrative round numbers in the range of public list prices at the time of writing; real
+illustrative round numbers in the range of public US list prices as of December 2026; real
 contracts differ.
 
 **Assumptions**
@@ -387,7 +387,9 @@ commitment saves about 21% on that line.
 | Last 30 days Standard, older in infrequent access | 75,000 × $0.023 + 825,000 × $0.0125 | ~$12,040 |
 | Request charges (PUTs for 4 objects per upload, CDN-miss GETs) | ~120M PUTs × $0.005/1K + ~750M GETs × $0.0004/1K | ~$900 |
 
-Tiering saves about $8,700/month, and the gap widens every month because storage accumulates.
+Tiering saves about $8,700/month, and the gap widens every month because storage accumulates. Two
+charges reduce it: moving 120M objects a month at about $0.01 per 1,000 costs about $1,200, and reading
+from infrequent access costs about $0.01/GB. Storing fewer, larger objects cuts the first one.
 Unlike compute, **storage cost compounds**: without a retention policy, next year's bill includes
 everything ever uploaded.
 
@@ -481,7 +483,7 @@ everything ever uploaded.
   SRE book chapter [Handling Overload](https://sre.google/sre-book/handling-overload/), and
   explains tail-latency amplification in [The Tail at Scale](https://research.google/pubs/the-tail-at-scale/).
 - **Dropbox** moved most of its storage from a public cloud to its own exabyte-scale system, Magic
-  Pocket, a case where owning infrastructure for a very large, stable workload paid off:
+  Pocket, in the mid-2010s, a case where owning infrastructure for a very large, stable workload paid off:
   [Scaling to exabytes and beyond](https://dropbox.tech/infrastructure/magic-pocket-infrastructure).
 - **AWS predictive scaling** forecasts load from history and scales ahead of the curve:
   [EC2 Auto Scaling predictive scaling](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-predictive-scaling.html).

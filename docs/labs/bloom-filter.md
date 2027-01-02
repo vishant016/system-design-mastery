@@ -50,7 +50,7 @@ strings that were never inserted.
    Most come back "definitely not" with at least one red outline (a zero bit). Keep going: roughly 1 in 60 should
    come back "probably present" with every probe landing on a set bit.
 2. **Theory matches measurement.** Compare *FPR theory* and *FPR measured* while you move \( n \). They agree within
-   noise. The measured value tends to sit slightly above the formula: the classic approximation is a little
+   noise. Averaged over many runs, the measured value sits slightly above the formula: the classic approximation is a little
    optimistic for small \( m \), and double hashing adds a small amount of correlation between probes.
 3. **The U-shaped curve.** Set \( m = 1024 \), \( n = 100 \) and move \( k \) from 1 to 16 while watching the chart.
    Too few hashes waste the bits; too many fill the array. The minimum is near \( k^* = 7.1 \). Click *Use optimal k*.

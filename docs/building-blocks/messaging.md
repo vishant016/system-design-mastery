@@ -60,7 +60,7 @@ flowchart LR
 | Consumer state | Broker tracks per-message state (in flight, acked) | Broker tracks per-subscription state | Consumer tracks a single **offset** per partition |
 | Ordering | Weak (best effort) unless FIFO/group feature | Per-subscription, often unordered | Strict **within a partition** |
 | Replay | No (once acked it is gone) | Limited (seek/snapshot on some systems) | Yes: rewind the offset |
-| Parallelism | Add workers freely | Add workers per subscription | Capped at partition count per group |
+| Parallelism | Add workers freely | Add workers per subscription | Capped at partition count per group (Kafka share groups lift the cap) |
 | Typical systems | SQS, RabbitMQ queues, Celery | SNS, Google Pub/Sub, RabbitMQ fanout exchange | Kafka, Pulsar, Kinesis, Redpanda |
 | Best for | Jobs, tasks, work distribution | Notifications, decoupled fan-out | Event streams, CDC, analytics, event sourcing |
 
@@ -134,11 +134,26 @@ crash is re-delivered, which is exactly why processing must be idempotent.
 **Rebalancing** reassigns partitions when members join, leave or are deemed dead (missed
 heartbeats, or exceeded `max.poll.interval.ms` because processing a batch took too long). The
 classic "eager" protocol revoked *all* partitions from *all* members first, pausing the whole
-group. Modern Kafka offers cooperative incremental rebalancing (only moved partitions pause),
-static membership (a restarting pod keeps its assignment for a session timeout instead of
-triggering a rebalance), and a newer broker-driven group protocol (KIP-848). If you run consumers
-on Kubernetes with rolling deploys, these features are the difference between a deploy that
-causes a few seconds of lag and one that causes a rebalance storm.
+group. Modern Kafka offers three improvements:
+
+- **Cooperative incremental rebalancing**: only moved partitions pause.
+- **Static membership**: a restarting pod keeps its assignment for a session timeout instead of
+  triggering a rebalance.
+- **The broker-driven group protocol** (KIP-848): the broker computes assignments and hands each
+  member its changes, so there is no group-wide pause. It has been
+  [generally available since Kafka 4.0](https://kafka.apache.org/44/operations/consumer-rebalance-protocol/),
+  but clients still default to the classic protocol; set `group.protocol=consumer` to opt in.
+
+If you run consumers on Kubernetes with rolling deploys, these features are the difference between
+a deploy that causes a few seconds of lag and one that causes a rebalance storm.
+
+**Share groups: queue semantics on a Kafka topic.** A **share group** (KIP-932, production-ready
+[since Kafka 4.2](https://kafka.apache.org/blog/2026/02/17/apache-kafka-4.2.0-release-announcement/),
+February 2026) lets several consumers read the *same* partition. The broker locks each record to one
+consumer for a limited time, tracks a delivery count, and takes acknowledgments per record, much like
+SQS. You can therefore run more consumers than partitions, and one slow record does not hold up the
+rest. The price is per-partition ordering, which share groups do not keep. Use a consumer group when
+order matters, and a share group for independent jobs that already flow through Kafka.
 
 ### Acknowledgments, visibility timeouts and redelivery
 
@@ -174,9 +189,11 @@ a bug triggered by an edge case. Without protection it is redelivered forever, b
 an ordered log, blocking the whole partition.
 
 The standard defense is a **dead-letter queue (DLQ)**: after N failed attempts (SQS
-`maxReceiveCount`, Pub/Sub `maxDeliveryAttempts`), move the message aside. In Kafka there is no
-built-in DLQ; consumers publish failures to a `topic.DLQ` themselves, often via a chain of retry
-topics with increasing delays (`retry-1m`, `retry-10m`, `dlq`).
+`maxReceiveCount`, Pub/Sub `maxDeliveryAttempts`), move the message aside. Kafka consumer
+groups have no built-in DLQ; consumers publish failures to a `topic.DLQ` themselves, often via a
+chain of retry topics with increasing delays (`retry-1m`, `retry-10m`, `dlq`). Share groups can have
+the broker do it,
+[since Kafka 4.4](https://kafka.apache.org/blog/2026/10/22/apache-kafka-4.4.0-release-announcement/).
 
 Good DLQ hygiene:
 
@@ -338,7 +355,8 @@ Logs delete data by **retention** (time or size, per topic) or keep it by **comp
   Streams state stores and Kafka's own consumer-offset topic work.
 - **Tiered storage**: keep recent segments on broker disks and older segments in object storage,
   so retention of months costs object-storage prices. Pulsar has done this for years; Kafka added
-  it via KIP-405.
+  it via KIP-405. In Kafka it works only for time/size retention,
+  [not for compacted topics](https://kafka.apache.org/44/operations/tiered-storage/).
 
 ## How it works under the hood
 
@@ -437,9 +455,9 @@ preserves commit order.
 | | Apache Kafka | RabbitMQ | Amazon SQS / SNS | Google Cloud Pub/Sub | Apache Pulsar |
 |---|---|---|---|---|---|
 | Model | Partitioned log | Smart broker, exchanges route to queues; also streams | SQS: queue. SNS: pub/sub fan-out to SQS/HTTP/Lambda | Topic + subscriptions (pub/sub with per-message ack) | Log with queue semantics; brokers stateless over BookKeeper |
-| Ordering | Per partition | Per queue (single consumer) | Standard: none. FIFO: per message group | Per ordering key (opt-in) | Per partition, or per key (Key_Shared) |
+| Ordering | Per partition (none in share groups) | Per queue (single consumer) | Standard: none. FIFO: per message group | Per ordering key (opt-in) | Per partition, or per key (Key_Shared) |
 | Retention / replay | Days to forever; compaction; tiered storage | Until acked (streams retain) | Up to 14 days, no replay after delete | Configurable retention, seek to timestamp/snapshot | Retention + tiered storage, replay by cursor reset |
-| Per-message ack | No (offset); share groups add queue semantics | Yes | Yes | Yes | Yes (individual and cumulative) |
+| Per-message ack | No (offset); yes in share groups (4.2+) | Yes | Yes | Yes | Yes (individual and cumulative) |
 | Exactly-once story | Idempotent producer + transactions (Kafka-to-Kafka) | No; dedupe in consumer | FIFO: 5-minute dedup window on send | Exactly-once delivery option on pull subscriptions | Idempotent producer + transactions |
 | Throughput sweet spot | Very high (GB/s per cluster) | Moderate (tens of thousands msg/s per node is typical) | Effectively unlimited for standard; FIFO has per-group/API limits | Very high, managed autoscaling | Very high |
 | Operations | You run brokers, or use a managed service | You run it; quorum queues (Raft) for HA | Fully managed, zero ops | Fully managed, global | More moving parts (brokers + bookies + metadata store) |
@@ -512,6 +530,7 @@ re-replication traffic after a failure lands on the survivors at the worst possi
 | Kafka segment size default | 1 GB |
 | SQS visibility timeout | 30 s default, up to 12 h |
 | SQS retention | 4 days default, up to 14 days |
+| SQS maximum message size | 1 MiB (256 KB before August 2025) |
 | SQS FIFO deduplication window | 5 minutes |
 | Pub/Sub ack deadline | 10 s default, up to 600 s |
 | SQS `DelaySeconds` / message timer | Up to 15 minutes |
@@ -528,11 +547,16 @@ re-replication traffic after a failure lands on the survivors at the worst possi
   Fix with smaller batches, longer poll interval, or async processing with pause/resume.
 - **Hot partitions.** A celebrity key (one huge tenant) sends 30% of traffic to one partition.
   Mitigate with key salting (`tenant-7#3`) for that key, at the cost of its ordering.
+- **Noisy neighbours in a shared queue.** One tenant enqueues a million jobs and everyone else waits
+  behind them. Use per-tenant queues or, on standard SQS queues, set `MessageGroupId` to the tenant
+  so [fair queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fair-queues.html)
+  keep the quiet tenants' wait times low.
 - **Silent lag.** Lag grows slowly for days, then retention deletes unread data. Alert on lag in
   seconds and on "lag approaching retention".
 - **Duplicate side effects** after redelivery. Every consumer must be idempotent; test it by
   replaying a topic into staging.
-- **Message too large.** Brokers have size limits (Kafka's default max message is about 1 MB).
+- **Message too large.** Brokers have size limits (Kafka's default max message is about 1 MB, and
+  [SQS allows 1 MiB](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html)).
   Store large payloads in [object storage](object-storage.md) and send a pointer (the "claim
   check" pattern).
 - **Schema drift.** A producer adds a required field and breaks every consumer. Use a schema
@@ -608,7 +632,8 @@ Sample questions:
     In a consumer group, each partition is owned by at most one consumer. The 13th consumer gets no
     partitions. You must increase the partition count (which reshuffles keys across partitions and
     breaks per-key ordering during the transition), make each consumer faster, or parallelize by
-    key within a consumer.
+    key within a consumer. If the work needs no ordering, a share group (Kafka 4.2+) lets extra
+    consumers share the same partitions.
 
 ??? question "Your SQS jobs take 20 s on average but 90 s at p99. The visibility timeout is 60 s. What happens?"
     Roughly the slowest few percent of jobs become visible again while still being processed, so a

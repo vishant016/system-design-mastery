@@ -244,6 +244,13 @@ See [Data Pipelines](../patterns/data-pipelines.md).
 
 ## What they got wrong or what changed later
 
+- **SmartStack gave way to a service mesh.** In 2019 Airbnb began moving to **AirMesh**, built on Istio, after
+  SmartStack hit scaling limits; by early 2023 over 90% of production traffic had moved
+  ([Zhu, 2023](https://airbnb.tech/?p=284)). In 2025 the mesh covered tens of thousands of pods plus
+  thousands of VMs and tens of millions of requests per second at peak. Upgrades run old and new control
+  planes side by side and shift workloads by percentage
+  ([Panchal, 2025](https://airbnb.tech/uncategorized/seamless-istio-upgrades-at-scale/)). The sidecar idea
+  survived; the homegrown control plane did not.
 - **The first discovery approach.** In-app ZooKeeper registration was language-specific, hard to debug, and
   caused outages when ZooKeeper failed ([Serebryany and Rhoads, 2013](https://medium.com/airbnb-engineering/smartstack-service-discovery-in-the-cloud-4b8a080de619)).
 - **Services were initially too expensive to build.** Untyped JSON APIs, hand-written clients and missing
@@ -338,3 +345,5 @@ See [Data Pipelines](../patterns/data-pipelines.md).
 - Chang et al. (2021). [How Airbnb Achieved Metric Consistency at Scale](https://medium.com/airbnb-engineering/how-airbnb-achieved-metric-consistency-at-scale-f23cc53dea70).
 - Ross et al. (2022). [Rebuilding Payment Orchestration at Airbnb](https://medium.com/airbnb-engineering/rebuilding-payment-orchestration-at-airbnb-341d194a781b).
 - Vanderhaeghe and Maheshwari (2022). [Continuous Delivery at Airbnb](https://medium.com/airbnb-engineering/continuous-delivery-at-airbnb-6ac042bc7876).
+- Zhu (2023). [Improving Istio Propagation Delay](https://airbnb.tech/?p=284).
+- Panchal (2025). [Seamless Istio Upgrades at Scale](https://airbnb.tech/uncategorized/seamless-istio-upgrades-at-scale/).

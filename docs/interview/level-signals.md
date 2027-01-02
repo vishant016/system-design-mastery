@@ -146,6 +146,17 @@ rules for marketing messages, data residency for message content); the migration
 three ad-hoc notification paths that already exist; and a phased roadmap with explicit decision
 points. The design is often similar; the framing and the risk inventory are wider.
 
+### The same ladder on an AI prompt
+
+For "design an assistant that answers customer questions from our documentation":
+
+| Level | Typical answer |
+|---|---|
+| L4 | Embeds the documents, retrieves the top matches, calls a model. Discusses evaluation and permissions when asked |
+| L5 | Adds hybrid retrieval and reranking, citations, permission filtering at retrieval, token cost per request, TTFT target, and a golden set that gates changes |
+| L6 | Starts from the cost of a wrong answer: when to refuse, when to hand off to a person. Designs for injected content, provider failure and model upgrades, and routes easy requests to a cheaper model |
+| L7+ | Asks whether an assistant is the right fix for poor documentation or product gaps; decides what is shared across teams (gateway, evaluation, data access) and who owns answer quality |
+
 ## How to show the next level up
 
 The fastest way to raise your level signal is to add the habits of the level above.

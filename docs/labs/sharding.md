@@ -87,8 +87,9 @@ The mitigations act on the hottest keys before placement:
    to 1 key: the cache absorbs 23.5% of all traffic and the busiest node drops to about 16,200 requests/s.
    With 10 keys cached it is about 11,000 requests/s. Now turn the cache off and salt the hot key into 8
    sub-keys instead: every read now touches 8 shards, shard operations grow by 165%, and the busiest node
-   gets *worse* (about 83,000 requests/s). The max/mean ratio barely changes with caching because the
-   mean drops too; watch the busiest node's absolute rate.
+   gets *worse* (about 83,000 requests/s). Do not judge by the max/mean ratio: caching 10 keys
+   instead of 1 makes it slightly *worse* (2.38× against 2.12×) although the busiest node is less loaded,
+   because the mean drops too. Watch the busiest node's absolute rate.
 5. **Write-hot key: salt it.** Keep the celebrity preset and set *Reads* to 0% (a counter or a "likes"
    key that is only ever incremented). Salting into 8 sub-keys drops the busiest node from about 39,700 to
    about 21,300 requests/s with no extra operations, and 32 sub-keys to about 19,000. The red slice on

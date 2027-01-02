@@ -485,6 +485,15 @@ the customer's keys. Generate signed **provenance** for artifacts (which source,
 which builder), as described by the SLSA framework, so deploy targets can verify that an image was
 built by the trusted platform from a reviewed commit.
 
+The other direction matters as much: **third-party pipeline steps** run with the job's secrets. In March 2025
+an attacker repointed most version tags of the popular `tj-actions/changed-files` action to a malicious
+commit that printed secrets into build logs
+([CISA alert](https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-github-action-cve-2025-30066)).
+A tag is mutable, so resolve every step to a full commit SHA, or better, record all of them in a lockfile
+that the platform enforces, which is GitHub's
+[current advice](https://docs.github.com/en/actions/reference/security/secure-use). Let an org allowlist
+which publishers its pipelines may use.
+
 ### 7.4 Caches and artifacts: content addressing and poisoning
 
 **Dependency caches** are keyed by a hash of the inputs that determine their contents, for example
@@ -502,7 +511,10 @@ cold install.
 - **Scopes prevent poisoning.** A pull request job may **read** caches from its own branch and the
   base branch but **write** only to its own branch scope. Otherwise a malicious pull request could
   save a trojaned `node_modules` under the main branch's key and every later main build, including
-  release builds with secrets, would restore it.
+  release builds with secrets, would restore it. The same applies to privileged jobs that outsiders can
+  trigger: GitHub gives `pull_request_target`, `issue_comment` and `workflow_run` runs
+  [read-only access](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching)
+  to the default branch's cache by default.
 - **Eviction.** LRU by last access with a per-repo size cap (for example 10 GB) and a 7-day idle TTL.
   At ~10% of jobs saving 300 MB, new cache data is about \(5 \times 10^5 \times 0.3\ \text{GB} = 150\)
   TB/day, so the 7-day window bounds the store at roughly 1 PB before deduplication and per-repo caps.
@@ -682,5 +694,6 @@ cell's orgs, not every customer. See [Multi-Region & Cell-Based Architecture](..
 - Agache et al., [Firecracker: Lightweight Virtualization for Serverless Applications](https://www.usenix.org/conference/nsdi20/presentation/agache), NSDI 2020.
 - [gVisor](https://gvisor.dev/) (user-space application kernel for container sandboxing).
 - Bazel, [Remote Caching](https://bazel.build/remote/caching).
-- [SLSA: Supply-chain Levels for Software Artifacts](https://slsa.dev/).
+- [SLSA: Supply-chain Levels for Software Artifacts](https://slsa.dev/spec/v1.2/) (v1.2, November 2025, added a Source Track next to the Build Track).
+- GitHub Docs, [Secure use reference](https://docs.github.com/en/actions/reference/security/secure-use) and [Dependency caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching).
 - Related on this site: [Distributed Job Scheduler](job-scheduler.md), [Deployment & Release Engineering](../operations/deployment.md), [Security Architecture](../operations/security.md), [Object & Blob Storage](../building-blocks/object-storage.md), [Queues, Pub/Sub & Logs](../building-blocks/messaging.md), [Multi-Region & Cell-Based Architecture](../patterns/multi-region-cells.md), [Feature Flags & Config Service](feature-flags.md).

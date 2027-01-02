@@ -68,7 +68,10 @@ reprocessing and audit (see [Object & Blob Storage](../building-blocks/object-st
 
 **Dedup state.** Remember every `click_id` for 24 hours: \(10^9 \times \sim 50\) B (16-byte id + state
 backend overhead) ≈ 50 GB. Spread across 64 parallel subtasks, that is under 1 GB each in RocksDB-backed
-state. Feasible and exact. A Bloom filter would take ~1.2 GB at 1% false positives (~9.6 bits per
+state. Feasible and exact. (Flink 2.x adds ForSt, a disaggregated backend that keeps state on object
+storage for faster rescaling and recovery. Its documentation still marks it
+[experimental](https://nightlies.apache.org/flink/flink-docs-stable/docs/ops/state/state_backends/) as
+of Flink 2.4, December 2026, and state this small does not need it.) A Bloom filter would take ~1.2 GB at 1% false positives (~9.6 bits per
 item), but **a false positive here silently drops a real click**, which is an undercount. Use Bloom
 filters only as a fast "definitely new" pre-check in front of exact state, never as the final answer.
 See [Probabilistic Data Structures](../building-blocks/probabilistic.md).
@@ -199,7 +202,7 @@ sequenceDiagram
     Note over F: dedup click_id, classify, add to window 05:57
     F->>C: checkpoint n (offsets + window state + dedup state)
     C-->>F: checkpoint n complete
-    Note over F: watermark passes 05:58:30, window 05:57 closes
+    Note over F: event at 05:58:30 seen, watermark reaches 05:58:00, window 05:57 closes
     F->>P: upsert (05:57, a_5521, US) clicks=1834
     alt Flink task crashes
         F->>C: restore checkpoint n
@@ -274,8 +277,8 @@ one breaks the guarantee:
     commits it when the checkpoint completes. Downstream consumers read with `read_committed`, so they
     never see uncommitted output from a failed attempt. It works for append-only outputs, such as a topic
     of aggregate records feeding several systems. **Cost:** output is visible only after the checkpoint
-    commits, so end-to-end latency is at least the checkpoint interval. Uber's ad-event pipeline reports
-    exactly this trade-off and lowered its checkpoint interval to 2 minutes.
+    commits, so end-to-end latency is at least the checkpoint interval. Uber's ad-event pipeline (2021)
+    reports exactly this trade-off and ran with a 2-minute checkpoint interval instead of 10 minutes.
 
 **Dedup is a separate problem from exactly-once processing.** Flink's guarantee covers duplicates
 *created by failure recovery*. It does nothing about the same click arriving twice from the source
@@ -289,7 +292,9 @@ is the same idea applied at the next hop.
     A dedup TTL of 24 hours means a click replayed 3 days later (for example, from a restored spool)
     is counted again. Choose the TTL from the maximum plausible redelivery delay, *and* reject events
     whose event time is older than the TTL at the stream layer. Send them to the late side output for
-    the batch job, which deduplicates across the whole day.
+    the batch job. The batch job has its own edge: two copies received at 23:59:59 and 00:00:02 land
+    in different days, so deduplicate each day against the previous days' click ids as well (the
+    redelivery horizon), and let the earliest receipt win.
 
 ### 7.3 Fraud and invalid traffic
 
@@ -338,8 +343,8 @@ means double-charging. It used a Paxos-replicated registry of processed event id
 number must be reproducible from immutable inputs; fraud classification improves with hindsight; and
 an independent computation is your best detector of stream bugs. Concretely:
 
-1. The hourly and daily batch job recomputes from raw Parquet: exact dedup over the whole day, fraud
-   v2, aggregation.
+1. The hourly and daily batch job recomputes from raw Parquet: exact dedup over the whole day plus a
+   lookback across midnight, fraud v2, aggregation.
 2. A reconciliation job compares stream and batch per `(advertiser, ad, hour)`. Differences above a
    threshold (for example 0.1% or 10 clicks) open an alert with a breakdown: late events, dedup
    differences, fraud reclassification, or a bug.
@@ -352,6 +357,26 @@ an independent computation is your best detector of stream bugs. Concretely:
 Jay Kreps' "Questioning the Lambda Architecture" is the canonical argument for kappa. Read it and be
 ready to explain why billing often keeps a batch step anyway. See also
 [Data Pipelines](../patterns/data-pipelines.md) and [Event-Driven, CQRS & Event Sourcing](../patterns/event-driven.md).
+
+### 7.6 Privacy: what the click log is allowed to hold
+
+Click logs are personal data in most jurisdictions: an IP address, even hashed, plus a user agent and a
+timestamp can single out a person. Three design consequences:
+
+- **Retention per field, not per table.** Billing needs `click_id`, ad, time and price for a year or
+  more. Fraud models need IP and user agent for weeks. Keep the identifying fields in a separate
+  column group or table with a shorter TTL, and use a keyed, rotated hash, because a plain hash of an
+  IPv4 address is reversible by brute force.
+- **Erasure must not break invoices.** Delete or null the identifying fields and keep the billing fact.
+  In an immutable archive that means rewriting files or crypto-shredding; see
+  [the lakehouse deletion path](data-lakehouse.md#73-row-level-changes-merge-deletes-and-cdc).
+- **Click counting is first-party, conversion attribution is not.** This design needs no third-party
+  cookies: the signed `click_id` travels in the URL. Attribution (out of scope here) is where browsers
+  matter. Chrome kept third-party cookies as a user choice, and Google retired most of the Privacy
+  Sandbox: its [status page](https://privacysandbox.google.com/overview/status) (December 2026) lists
+  Attribution Reporting, Topics and Protected Audience as removed from Chrome. Safari and Firefox
+  restrict cross-site cookies by default. So attribution systems rely on first-party click ids and
+  server-to-server conversion uploads, with consent, rather than on one browser API.
 
 ## 8. Scaling and evolution
 

@@ -748,6 +748,11 @@ and more than 220 Gbps of egress at 120 million packets per second. On a voice s
 notice the dropped voice connection, ask through the gateway for a new server and reconnect
 ([Vass, 2018](https://discord.com/blog/how-discord-handles-two-and-half-million-concurrent-voice-users-using-webrtc)).
 
+Since March 2026 every Discord voice and video call outside stage channels is
+[end-to-end encrypted](https://discord.com/blog/every-voice-and-video-call-on-discord-is-now-end-to-end-encrypted),
+so the SFU forwards media it cannot decrypt and clients without support cannot join. Text stays
+server-readable.
+
 Design notes beyond that:
 
 - **Region selection** should follow participants, not the guild's home: pick the region with the lowest

@@ -22,7 +22,10 @@ something breaks nobody knows which change did it, rollback discards a month of 
 deploying makes each deploy bigger and scarier. The research summarized by the DORA program
 (see [dora.dev](https://dora.dev/)) consistently finds that high-performing teams deploy *more*
 often and have *lower* change failure rates and faster recovery. Speed and stability are not
-opposites; small batches give you both.
+opposites; small batches give you both. The link is not automatic, though: DORA's 2025 report found
+that AI adoption went with higher throughput *and*
+[higher instability](https://dora.dev/insights/balancing-ai-tensions/). Generating code faster raises the
+load on tests, review and rollback, so strengthen those first.
 
 ## Core ideas
 
@@ -225,7 +228,8 @@ Example: rename `users.fullname` to `users.display_name`.
    limiting so you do not saturate the primary or the replication stream.
 4. **Switch reads.** Deploy code that reads `display_name` (falling back to `fullname` if null), and
    still writes both. Verify with a consistency check that the columns match.
-5. **Stop writing the old column.** Deploy code that writes only `display_name`. From here,
+5. **Stop using the old column.** Deploy code that reads and writes only `display_name` (the fallback to
+   `fullname` must go too, or the drop in step 6 breaks it). From here,
    rolling back to step 2's code would read a stale `fullname`, so only proceed after the new
    version has baked.
 6. **Contract the schema.** Drop `fullname` after a waiting period (and a backup). This is the
@@ -245,8 +249,8 @@ table.
 During any rollout, versions N and N-1 run simultaneously, and after a rollback, data written by N
 is read by N-1. So every change must satisfy:
 
-- **N can read anything N-1 writes** (forward compatibility of readers).
-- **N-1 can read anything N writes** (so rollback is safe). Concretely: add fields, never remove or
+- **N can read anything N-1 writes** (backward compatibility).
+- **N-1 can read anything N writes** (forward compatibility, so rollback is safe). Concretely: add fields, never remove or
   repurpose them in the same release; unknown fields are ignored, not rejected. Protobuf and Avro
   make this natural if you follow their evolution rules.
 - **APIs**: add optional fields and new endpoints; never change the meaning of an existing field.
@@ -278,6 +282,12 @@ received:
 - Google Cloud's June 2025 incident was triggered by a policy data change replicated globally
   within seconds, which hit a new code path that was not protected by a feature flag
   ([Google Cloud incident report](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)).
+- Cloudflare was hit twice more in late 2025. On 18 November a database permissions change doubled the
+  size of a generated bot-management file, which was pushed to every machine and exceeded a hard limit in
+  the proxy ([post-mortem](https://blog.cloudflare.com/18-november-2025-outage/)). On 5 December a change
+  sent through a global configuration system with no gradual rollout affected about 28% of its HTTP
+  traffic for 25 minutes ([post-mortem](https://blog.cloudflare.com/5-december-2025-outage/)).
+  Generated data files need size checks and staged rollout as much as hand-written config.
 
 Treat config like code:
 
@@ -339,7 +349,9 @@ Canary and blue/green need fine-grained traffic control. The options, from coars
   balancing. Simple but imprecise, and the percentage changes as the fleet autoscales.
 - **Weighted routing at the load balancer or service mesh:** route 1% of requests by weight,
   independent of instance counts (see [Load Balancing](../building-blocks/load-balancing.md) and
-  [API Gateway, Service Discovery & Mesh](../building-blocks/gateway-discovery.md)).
+  [API Gateway, Service Discovery & Mesh](../building-blocks/gateway-discovery.md)). On Kubernetes, use
+  [Gateway API route weights](https://gateway-api.sigs.k8s.io/guides/traffic-splitting/); the widely used
+  Ingress NGINX controller was [retired in March 2026](https://kubernetes.io/blog/2026/01/29/ingress-nginx-statement/).
 - **Sticky cohorts:** hash user ID so the same 1% of users consistently see the new version.
   Necessary when the change is user-visible (UI) or stateful, so a user does not flip between
   versions on every request.
@@ -419,9 +431,9 @@ the pipeline never proceeds blind.
     metadata, infrastructure-as-code, DNS) and make sure each goes through progressive rollout,
     because the outage will come through the path that didn't. They push safety into the platform
     so individual teams don't have to be heroic: default canary analysis, enforced bake times,
-    deploy freezes tied to SLO burn, compatibility checks on schemas. And they measure the system:
-    deployment frequency, lead time, change failure rate and time to restore are the DORA metrics
-    for a reason; if deploys are getting rarer and larger, the organization is getting less safe,
+    deploy freezes tied to SLO burn, compatibility checks on schemas. And they measure the system
+    with the five [DORA metrics](https://dora.dev/guides/dora-metrics/): change lead time, deployment
+    frequency, failed deployment recovery time, change fail rate and deployment rework rate. If deploys are getting rarer and larger, the organization is getting less safe,
     not more.
 
 ## Interview angle

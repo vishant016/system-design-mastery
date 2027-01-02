@@ -68,7 +68,9 @@ $$
 2 \times 10^{10} \times 250 \text{ B} = 5 \times 10^{12} \text{ B} = 5 \text{ TB/day} \approx 1.8 \text{ PB/year}
 $$
 
-Times 3 for replication: ~5.5 PB/year. Media is far larger and lives in object storage: if 5% of
+Times 3 for replication: ~5.5 PB/year. This counts one archived copy per message, encrypted once under a
+history key (section 7.6). The per-device envelopes for live delivery are extra but short-lived: ~5 per
+message is ~25 TB/day written, and each is deleted once its device acknowledges it. Media is far larger and lives in object storage: if 5% of
 messages carry ~200 KB of media, that is \( 10^9 \times 200 \text{ KB} = 200 \text{ TB/day} \).
 Retention policy for media is a major cost decision.
 
@@ -118,7 +120,7 @@ GET  /v1/sync?cursor=u_42:d2:88123          -> conversation updates since cursor
 GET  /v1/conversations/cv_91/messages?before_seq=1800&limit=50   -> history page
 POST /v1/media/uploads                      -> pre-signed upload URL for an encrypted blob
 GET  /v1/keys/u_42                          -> prekey bundles for each of u_42's devices
-PUT  /v1/keys/me                            -> upload signed prekey and one-time prekeys
+PUT  /v1/keys/me                            -> upload signed prekey, one-time prekeys, ML-KEM prekeys
 POST /v1/conversations                      { "type": "group", "members": [...] }
 ```
 
@@ -380,10 +382,11 @@ heartbeat and timeout trade-offs.
 With E2EE, only the participants' devices hold the keys; the server stores and forwards ciphertext. The
 widely used design is the Signal Protocol:
 
-- **Key agreement (X3DH).** Each device publishes an identity key, a signed prekey and a pool of one-time
+- **Key agreement (X3DH, now PQXDH).** Each device publishes an identity key, a signed prekey and a pool of one-time
   prekeys to the server. To start a session with a device that may be offline, the sender fetches its
   prekey bundle and derives a shared secret without a round trip to the recipient.
-  See the [X3DH specification](https://signal.org/docs/specifications/x3dh/).
+  See the [X3DH specification](https://signal.org/docs/specifications/x3dh/). Signal replaced X3DH in 2023
+  with [PQXDH](https://signal.org/docs/specifications/pqxdh/), which adds a post-quantum key encapsulation.
 - **Double Ratchet.** Every message advances a key chain; a Diffie-Hellman ratchet step occurs whenever the
   conversation direction changes. This gives forward secrecy (compromising today's keys does not reveal
   past messages) and recovery after compromise. See the
@@ -392,9 +395,33 @@ widely used design is the Signal Protocol:
   **sender keys** approach, described in the [WhatsApp security whitepaper](https://www.whatsapp.com/security/WhatsApp-Security-Whitepaper.pdf),
   has each sender distribute a symmetric sender key to every member device once (over the pairwise
   sessions); subsequent group messages are encrypted once with that sender key. Membership changes require
-  distributing fresh sender keys.
+  distributing fresh sender keys: removing one member means every remaining sender must send a new key to
+  every remaining device.
+- **Groups, the standard way: MLS.** Messaging Layer Security
+  ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420), 2023) keeps group keys in a tree, so adding, removing
+  or refreshing a member costs about \( O(\log n) \) instead of \( O(n) \), and the group recovers from a
+  compromised device. It needs the server to put membership commits in one order, which the
+  per-conversation owner (section 7.1) already provides. It is the basis of encrypted RCS between iPhone and
+  Android, [in beta since May 2026](https://blog.google/products-and-platforms/platforms/android/android-ios-end-to-end-encrypted-rcs-messaging/).
+  For a new product, evaluate MLS before building sender keys.
 - **Multi-device.** Each device is a separate cryptographic endpoint. A message to Bob (3 devices) from
   Alice (2 devices) is encrypted for Bob's 3 devices and Alice's 1 other device.
+- **Post-quantum.** An attacker can record ciphertext today and decrypt it when a large quantum computer
+  exists, so messengers are moving to hybrid schemes that combine classical and post-quantum keys. Apple's
+  [PQ3](https://security.apple.com/blog/imessage-pq3/) (2024) and Signal's
+  [Triple Ratchet](https://signal.org/blog/spqr/) (2025) also protect the ongoing ratchet; WhatsApp
+  [began rolling out](https://engineering.fb.com/2026/12/21/security/accelerating-metas-migration-to-post-quantum-cryptography/) hybrid
+  protection for 1:1 chats in December 2026. Design consequences: post-quantum keys are about a kilobyte
+  instead of 32 bytes, so budget for larger prekey bundles, and version the protocol so clients can migrate.
+
+!!! warning "Ratcheted ciphertext cannot be your history store"
+    The Double Ratchet deletes each message key after use, so an envelope kept on the server cannot be
+    decrypted a second time or by a device linked later. "Encrypted history on the server" therefore needs a
+    second layer: after decrypting, or at send time, the client re-encrypts the message under a history key
+    that only the user's devices hold, and uploads that copy. Meta's
+    [Labyrinth protocol](https://engineering.fb.com/2026/05/11/security/labyrinth-1-1-end-to-end-encrypted-e2ee-backups-more-reliable/)
+    for Messenger is a published example. The price is that whoever obtains the history key can read the
+    archive, so forward secrecy covers transport, not the archive; rotate the key when a device is removed.
 
 What E2EE does to the system design (this is what interviewers want to hear):
 
@@ -475,7 +502,10 @@ storm that looks exactly like a DDoS, including on the TLS handshake capacity of
   multi-device sync and new-device restore at a large storage cost.
 - **E2EE vs server-readable:** E2EE protects users and reduces your liability, at the cost of search,
   moderation, server-side features and operational simplicity. Collaboration products often choose
-  server-readable for enterprise features; consumer messengers increasingly choose E2EE.
+  server-readable for enterprise features; WhatsApp, Messenger, iMessage and Signal encrypt by default.
+  The choice can also be reversed: Instagram [dropped](https://www.macrumors.com/2026/05/08/instagram-end-to-end-encryption/)
+  its opt-in encrypted chats in May 2026, citing low use. An opt-in mode that few people find is the
+  worst of both: you pay for two message paths and protect almost nobody.
 
 !!! tip "Principal's lens"
     - **The connection layer is its own product.** Gateways, session registry, deploy draining and
@@ -519,6 +549,14 @@ storm that looks exactly like a DDoS, including on the TLS handshake capacity of
     connection returns, it sends; the server deduplicates if an earlier attempt actually arrived. The
     message gets its seq when the server accepts it, so its position reflects server arrival order.
 
+??? question "A regulator requires you to interoperate with other messengers. What changes?"
+    This is real in the EU: under the Digital Markets Act, WhatsApp opened opt-in
+    [third-party chats](https://about.fb.com/news/2025/11/messaging-interoperability-whatsapp-enables-third-party-chats-for-users-in-europe/)
+    in November 2025 and added groups a year later. Add a federation gateway that maps external identities and
+    conversations to yours, require the partner to run the same E2EE protocol so the gateway relays only
+    ciphertext, and rate-limit and abuse-score each partner separately. Your protocol becomes a public
+    contract, so version it, and show users that a chat is external because features and guarantees differ.
+
 ??? question "How do typing indicators work without overwhelming the system?"
     They are ephemeral, unstored, best-effort frames routed only to currently connected participants of
     the conversation, throttled on the client (for example, at most one every few seconds) and dropped
@@ -537,7 +575,11 @@ storm that looks exactly like a DDoS, including on the TLS handshake capacity of
 - Discord Engineering, [How Discord Scaled Elixir to 5,000,000 Concurrent Users](https://discord.com/blog/how-discord-scaled-elixir-to-5-000-000-concurrent-users).
 - Slack Engineering, [Real-time Messaging](https://slack.engineering/real-time-messaging/).
 - Signal, [The X3DH Key Agreement Protocol](https://signal.org/docs/specifications/x3dh/) and
-  [The Double Ratchet Algorithm](https://signal.org/docs/specifications/doubleratchet/).
+  [The Double Ratchet Algorithm](https://signal.org/docs/specifications/doubleratchet/); the post-quantum
+  updates [PQXDH](https://signal.org/docs/specifications/pqxdh/) and
+  [SPQR / Triple Ratchet](https://signal.org/blog/spqr/).
+- [RFC 9420: The Messaging Layer Security (MLS) Protocol](https://www.rfc-editor.org/rfc/rfc9420).
+- Meta, [The Labyrinth Encrypted Message Storage Protocol](https://engineering.fb.com/wp-content/uploads/2023/12/theLabyrintHencryptedMessagestorageProtocol_12-6-2023.pdf) (2023).
 - [WhatsApp Encryption Overview (security whitepaper)](https://www.whatsapp.com/security/WhatsApp-Security-Whitepaper.pdf).
 - [RFC 6455: The WebSocket Protocol](https://datatracker.ietf.org/doc/html/rfc6455).
 - Related pages: [Discord](../real-world/discord.md), [WhatsApp](../real-world/whatsapp.md),

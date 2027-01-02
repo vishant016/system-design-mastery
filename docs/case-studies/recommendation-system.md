@@ -11,7 +11,8 @@
     store** that gives training and serving the same feature values, streaming features that react in
     seconds, a training pipeline that keeps models fresh, an **experimentation platform** that tells
     you whether a change helped, and deliberate handling of **cold start** and **feedback loops**.
-    YouTube's 2016 paper made the two-stage funnel the standard reference design.
+    YouTube's 2016 paper made the two-stage funnel the standard reference design. Since 2025, generative
+    models that emit item tokens have started to replace parts of it (§7.5).
 
 ## 1. Clarify the problem
 
@@ -425,6 +426,35 @@ an exploration budget: show them to a small, matched audience, measure early eng
 the item's real signals take over as they accumulate. Measure "time to first 1,000 impressions" for
 new items as a freshness SLO.
 
+### 7.5 Generative recommenders: semantic IDs and what they replace
+
+The newest production systems treat recommendation as sequence generation. Two ideas matter:
+
+- **Semantic IDs.** Quantize each item's content embedding into a short tuple of codes (for example
+  three or four tokens from small codebooks), so similar items share a prefix. The model then learns
+  over a vocabulary of thousands of tokens instead of an embedding row for each of 100M items, and a new
+  item inherits what the model knows about its prefix. That directly helps cold start.
+- **Generative retrieval.** A transformer reads the user's history as tokens and generates the next
+  items' semantic IDs with beam search, constrained to IDs that exist. There is no ANN index to keep in sync
+  ([TIGER](https://arxiv.org/abs/2305.05065), 2023).
+
+| System | What it replaced | Reported result |
+|---|---|---|
+| [OneRec](https://arxiv.org/abs/2506.13695), Kuaishou, 2025 | The whole cascade, end to end | Served 25% of QPS at 10.6% of the traditional pipeline's operating cost; app stay time +0.54% and +1.24% in its two apps |
+| [PLUM](https://arxiv.org/abs/2510.07784), YouTube, 2025 | Retrieval, as a language model adapted to semantic IDs | Better retrieval than a heavily optimized production model with large embedding tables |
+| [GenRecs Tokenization](https://engineering.fb.com/2026/10/19/ml-applications/genrecs-tokenization-transforming-ads-recommendation-at-meta-with-stable-model-vocabulary/), Meta ads, 2026 | Item IDs, in both retrieval and ranking models | +0.35% conversions, together with other model changes |
+
+These are each company's own numbers on its own traffic. What does not change: policy filters, diversity
+rules, served-feature logging, exploration and A/B tests. What does: serving looks like
+[LLM inference](llm-serving.md) (GPU batches, KV cache, beam search inside a 200 ms budget), the
+tokenizer becomes a versioned artifact like the item index (changing it invalidates the model), and
+generated IDs must be checked against the live catalog.
+
+**Decision:** keep the funnel, add generative retrieval as **one more candidate source** with its own quota
+and `rec_token` label, and let an A/B test decide whether it earns a larger share. Use semantic IDs as
+features in the existing ranker first; that is the cheapest way to get the cold-start benefit. Collapse the cascade
+only if ranking compute, not feature fetching or organization, is what limits you.
+
 ## 8. Scaling and evolution
 
 | Stage | Scale | Design | What breaks first |
@@ -432,7 +462,7 @@ new items as a freshness SLO.
 | **v1** | 100K DAU, 100K items | Batch item-to-item co-visitation and popularity computed nightly, served from a KV store; simple heuristics | No personalization for new users; nightly staleness |
 | **v2** | 10M DAU, 10M items | Two-tower retrieval + ANN, GBDT or small DNN ranker, feature pipelines in batch + a few streaming counters, A/B framework | Training-serving skew; ranker latency; index rebuild time |
 | **v3** | 200M DAU, 100M items | Multi-source retrieval with quotas, multi-task DNN ranker, feature store + served-feature logging, incremental training, re-ranking service, layered experiments, exploration budget | Feature fetch bandwidth (solved by in-process item caches), embedding table size, experiment interference |
-| **v4** | 1B+ users, multiple surfaces | Shared retrieval and feature platform across surfaces; near-real-time training for sparse embeddings; GPU ranking with larger sequence models over user history; per-region serving cells | Cost of sequence models; organizational ownership of shared features |
+| **v4** | 1B+ users, multiple surfaces | Shared retrieval and feature platform across surfaces; near-real-time training for sparse embeddings; GPU ranking with larger sequence models over user history; generative retrieval on semantic IDs (§7.5); per-region serving cells | Cost of sequence models; organizational ownership of shared features |
 
 ## 9. Failure modes and mitigations
 
@@ -454,6 +484,7 @@ new items as a freshness SLO.
 | Decision | Option A | Option B | Guidance |
 |---|---|---|---|
 | Retrieval | Single two-tower source | Multiple sources with quotas | Multiple sources; measure each one's marginal contribution |
+| Architecture | Retrieve-rank-rerank funnel | End-to-end generative model | Funnel by default; trial generative retrieval as one source (§7.5) |
 | Ranking objective | Clicks | Watch time + satisfaction, multi-task | Click-only optimizes for clickbait; use richer objectives with guardrails |
 | Feature consistency | Recompute offline | Log served features | Log served features for production training; backfills for exploration |
 | Model updates | Daily batch | Continuous / online training | Daily + intraday warm starts; online training only where sparse ID freshness pays |
@@ -499,6 +530,13 @@ new items as a freshness SLO.
     candidate source with an exploration budget. Real-time counters then pick up its early engagement
     within seconds, and the ranker uses them.
 
+??? question "Should we replace the funnel with one generative model?"
+    Not as a first step. Add generative retrieval over semantic IDs as another candidate source and
+    measure its marginal contribution. Kuaishou reports an end-to-end model serving a quarter of its
+    traffic at much lower operating cost, so the direction is real, but you take on LLM-style serving,
+    a tokenizer that must be versioned with the model, and you still need policy filters, diversity
+    rules and exploration around it.
+
 ??? question "How do you prevent training-serving skew?"
     Single feature definitions that compile to both batch and streaming jobs, point-in-time correct
     joins, and logging the exact features used at serving time so the production training set is built
@@ -529,6 +567,8 @@ new items as a freshness SLO.
 - Cheng et al., [Wide & Deep Learning for Recommender Systems](https://arxiv.org/abs/1606.07792), 2016.
 - Naumov et al., [Deep Learning Recommendation Model for Personalization and Recommendation Systems (DLRM)](https://arxiv.org/abs/1906.00091), 2019.
 - Liu et al., [Monolith: Real Time Recommendation System With Collisionless Embedding Table](https://arxiv.org/abs/2209.07663), 2022.
+- Rajput et al., [Recommender Systems with Generative Retrieval (TIGER)](https://arxiv.org/abs/2305.05065), NeurIPS 2023.
+- Kuaishou, [OneRec Technical Report](https://arxiv.org/abs/2506.13695), 2025; Google, [PLUM: Adapting Pre-trained Language Models for Industrial-scale Generative Recommendations](https://arxiv.org/abs/2510.07784), 2025.
 - Gomez-Uribe and Hunt, [The Netflix Recommender System: Algorithms, Business Value, and Innovation](https://doi.org/10.1145/2843948), ACM TMIS 2015.
 - Malkov and Yashunin, [Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs](https://arxiv.org/abs/1603.09320).
 - Uber Engineering, [Meet Michelangelo: Uber's Machine Learning Platform](https://www.uber.com/blog/michelangelo-machine-learning-platform/) (feature store and ML platform).

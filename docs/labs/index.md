@@ -6,7 +6,8 @@
     the mechanisms that come up again and again in system design: placement, capacity, availability,
     queueing, routing, admission control, caching, replication, consensus, probabilistic membership,
     overload recovery, geospatial indexing, causal ordering, tail latency, hot keys, autoscaling,
-    storage-engine compaction, failure detection and conflict-free merging.
+    storage-engine compaction, failure detection, conflict-free merging, replication lag, atomic commit,
+    message retries and vector search.
     Each one runs entirely in your browser, needs no setup, and comes with guided experiments that
     show you what to notice and why it matters in production.
 
@@ -34,9 +35,9 @@ The labs share a few principles:
 
 1. Read the short explanation at the top of the lab page and write down what you **predict** will
    happen before you touch anything.
-2. Work through "Experiments to try" in order. Each one names the setting to change, what you should
+2. Work through the numbered experiments ("Experiments to try" or "Things to try") in order. Each one names the setting to change, what you should
    observe and the reason.
-3. Finish with "What this teaches about real systems" and follow the links to the concept page and
+3. Finish with "What this teaches" (or "What to notice") and follow the links to the concept page and
    the case studies that depend on the mechanism.
 4. In an interview, use the numbers you saw here as anchors: "at 90% utilization M/M/1 latency is 10×
    service time", "two choices instead of one collapses the queue tail", "10 dependencies at three
@@ -281,6 +282,10 @@ The labs share a few principles:
 
 ## Suggested order
 
+If you follow the [12-week plan](../practice/index.md#the-12-week-plan) or the
+[course track](../start/course-track.md), do each lab in the week or module that lists it. Use the order
+below if you want to work through the labs on their own.
+
 If you are new to the labs, start with the three that change how you size systems: the
 [Estimation Calculator](estimation-calculator.md), then [Queueing & Latency](queueing.md) (why you
 never run at 100%), then [Availability](availability.md) (why dependencies are expensive). Next, do
@@ -294,7 +299,7 @@ saturation by its own clients), [Logical Clocks](logical-clocks.md) before Quoru
 [Geohash Explorer](geohash.md) alongside the [Proximity Service](../case-studies/proximity-service.md)
 case study.
 
-The six newest labs extend those tracks. Do [Tail Latency & Hedging](tail-latency.md) right after
+A second group extends those tracks. Do [Tail Latency & Hedging](tail-latency.md) right after
 Queueing & Latency (queues create the tail; fan-out multiplies it) and [Autoscaling](autoscaling.md)
 after both, since it is the same queue with capacity arriving late. Pair
 [Sharding & Hot Keys](sharding.md) with Consistent Hashing, and [LSM-Tree & Compaction](lsm-tree.md)
@@ -303,7 +308,7 @@ with the Bloom Filter lab, whose filters are what make LSM reads affordable. Do
 the [CRDT Playground](crdt.md) right after Logical Clocks, which shows the last-writer-wins loss that
 CRDTs are designed to avoid.
 
-The four newest labs follow the data. Do [Replication Lag & Read-Your-Writes](replication-lag.md) with
+The remaining labs follow the data. Do [Replication Lag & Read-Your-Writes](replication-lag.md) with
 the Quorum Explorer (both are about which copy a read sees), then
 [Two-Phase Commit vs Sagas](two-phase-commit.md) once Raft makes sense, since a replicated coordinator
 is the standard fix for 2PC's blocking. Do [Message Retries & Dead Letters](message-retries.md) right

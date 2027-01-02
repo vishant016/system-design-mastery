@@ -277,8 +277,10 @@ partitioned away may not know it has been deposed, and could serve stale data.
 | Stale follower read | Follower serves whatever it has | Local | Not linearizable; often bounded-staleness |
 
 etcd uses ReadIndex for its default linearizable reads and offers `serializable` reads that a single
-member serves locally. Spanner and CockroachDB use time-based leader leases (Spanner's default is
-10 seconds) so leaders can serve strong reads locally.
+member serves locally. Spanner uses time-based leader leases (10 seconds by default in the 2012
+paper) so leaders can serve strong reads locally. CockroachDB gets the same effect with
+[leader leases](https://www.cockroachlabs.com/docs/stable/architecture/replication-layer), which tie
+the read lease to Raft leadership so the two cannot drift apart in a partial partition.
 
 ### ZAB and ZooKeeper
 
@@ -386,7 +388,7 @@ presented; Raft's advantage is its completeness and understandability.
 - One consensus group: thousands to tens of thousands of small writes/s; write latency ≈ quorum RTT +
   fsync.
 - etcd: ~1.5 MiB max request by default, 2 GB default storage quota.
-- Spanner leader lease: 10 s default.
+- Spanner leader lease: 10 s default (2012 paper).
 
 ## Failure modes and gotchas
 
@@ -410,13 +412,13 @@ presented; Raft's advantage is its completeness and understandability.
   [raft.github.io](https://raft.github.io/). The extensions (pre-vote, single-server membership
   change, ReadIndex, lease reads) are in [Ongaro's dissertation](https://github.com/ongardie/dissertation).
 - **Google** described the engineering behind its Paxos-based Chubby replacement in
-  [Paxos Made Live](https://research.google/pubs/pub33002/), and the lock service itself in
+  [Paxos Made Live](https://research.google/pubs/paxos-made-live-an-engineering-perspective-2006-invited-talk/), and the lock service itself in
   [The Chubby lock service](https://research.google/pubs/the-chubby-lock-service-for-loosely-coupled-distributed-systems/).
 - **ZooKeeper's** design is in the [USENIX ATC 2010 paper](https://www.usenix.org/conference/usenix-atc-10/zookeeper-wait-free-coordination-internet-scale-systems).
 - **Kafka** documents the move to a Raft-based metadata quorum in
   [KIP-500](https://cwiki.apache.org/confluence/display/KAFKA/KIP-500%3A+Replace+ZooKeeper+with+a+Self-Managed+Metadata+Quorum).
 - **Consul** documents its Raft usage and deployment sizing in
-  [Consensus protocol](https://developer.hashicorp.com/consul/docs/architecture/consensus).
+  [Consensus protocol](https://developer.hashicorp.com/consul/docs/concept/consensus).
 - **Jepsen** tested etcd's guarantees in [etcd 3.4.3](https://jepsen.io/analyses/etcd-3.4.3).
 
 !!! tip "Principal's lens"
@@ -479,7 +481,7 @@ and commit rule, and quantify failover and write latency for the proposed topolo
 - [In Search of an Understandable Consensus Algorithm (Raft paper)](https://raft.github.io/raft.pdf) and [raft.github.io](https://raft.github.io/)
 - [Consensus: Bridging Theory and Practice (Ongaro's dissertation)](https://github.com/ongardie/dissertation)
 - [Impossibility of Distributed Consensus with One Faulty Process (FLP, 1985)](https://dl.acm.org/doi/10.1145/3149.214121)
-- [Paxos Made Live: An Engineering Perspective (Google)](https://research.google/pubs/pub33002/)
+- [Paxos Made Live: An Engineering Perspective (Google)](https://research.google/pubs/paxos-made-live-an-engineering-perspective-2006-invited-talk/)
 - [Flexible Paxos: Quorum intersection revisited](https://arxiv.org/abs/1608.06696)
 - [Paxos vs Raft: Have we reached consensus on distributed consensus?](https://arxiv.org/abs/2004.05074)
 - [Leader election in distributed systems (Amazon Builders' Library)](https://aws.amazon.com/builders-library/leader-election-in-distributed-systems/)

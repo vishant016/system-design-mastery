@@ -302,6 +302,9 @@ Fixes, from cheapest to strongest:
    Lua or Memcached `cas`. Uber's CacheFront does this: it deduplicates cache writes by row
    timestamp in an atomic Lua script
    ([Uber, 2024](https://www.uber.com/blog/how-uber-serves-over-40-million-reads-per-second-using-an-integrated-cache/)).
+   It later added synchronous invalidation: the storage engine returns the keys each write
+   touched, and the write path can invalidate them before it replies, with CDC and TTL kept as
+   backstops ([Uber, 2025](https://www.uber.com/blog/how-uber-serves-over-150-million-reads/)).
 5. **CDC-driven invalidation.** Stop trusting application code to invalidate. Tail the database's
    commit log (MySQL binlog, Postgres logical decoding) and delete or update cache keys from it.
    Only committed changes produce events, every write path is covered (including ad hoc SQL),
@@ -665,7 +668,8 @@ read-modify-write race, because each command is atomic on the single command thr
 policy is `noeviction`, which returns errors on commands that add data once memory is full. That
 is right for a primary data store and wrong for a cache. For a pure cache, use `allkeys-lru` (the
 docs' suggested default when a subset of keys is much hotter than the rest) or `allkeys-lfu` for
-stable popularity. The `volatile-*` policies evict only keys with a TTL and are meant for an
+stable popularity. Redis 8.6 added `allkeys-lrm` (least recently *modified*), which ignores reads, so
+entries that are read but never refreshed can still age out. The `volatile-*` policies evict only keys with a TTL and are meant for an
 instance that mixes cache keys with keys that must not be evicted; with no TTL keys they behave
 like `noeviction`. Managed services differ: ElastiCache's default parameter group uses
 `volatile-lru`, so check the setting rather than assuming. Running two instances is usually
@@ -688,6 +692,9 @@ Multi-key commands and Lua scripts work only when all keys are in the same slot.
 a **hash tag**: only the part inside braces is hashed, so `{user42}:profile` and `{user42}:feed`
 land together. Resharding moves slots between nodes while the cluster stays online
 ([Redis Cluster specification](https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/)).
+Older versions moved a slot key by key, which is where `ASK` redirects and failed multi-key commands
+came from. [Redis 8.4](https://redis.io/docs/latest/develop/whats-new/8-4/) and
+[Valkey 9.0](https://valkey.io/blog/atomic-slot-migration/) can move whole slots atomically.
 The alternative is client-side or proxy-based sharding of independent primaries, which is how
 many Memcached and older Redis fleets run. The [Distributed Cache](../case-studies/distributed-cache.md)
 case study designs both.
@@ -708,9 +715,15 @@ case study designs both.
 
 Default to Redis when you need anything beyond get and set, or built-in replication. Memcached
 still wins for very large, simple look-aside caches where multithreaded efficiency per node and
-operational simplicity matter. Note the licensing shift: Redis moved away from the BSD license
-in 2024, and the Linux Foundation's Valkey fork continued under BSD. Check what your cloud
-provider actually runs.
+operational simplicity matter.
+
+**Redis or Valkey?** Redis left the BSD license in March 2024 (version 7.4), and the Linux
+Foundation's **Valkey** fork continued from 7.2 under BSD. Since Redis 8 (May 2025), Redis is also
+available under AGPLv3, an OSI-approved open-source license, next to its two source-available ones
+([Redis licenses](https://redis.io/legal/licenses/)). Both speak the same protocol, and the core
+commands on this page work on either. They are diverging at the edges, though: Redis 8 bundles JSON,
+search, probabilistic and vector types into the core, while Valkey works mainly on throughput and
+memory per node. Check which one, and which version, your cloud provider actually runs.
 
 ### Consistency across regions
 
@@ -773,8 +786,11 @@ is the most useful caching document ever published. Its summary page here is
 
 - In-process cache read: ~100 ns. Redis/Memcached in the same datacenter: ~0.2–1 ms round trip.
   SSD-backed DB read: ~1–10 ms.
-- One Redis shard: roughly 100K–200K simple ops/s. Pipelining or batching can push it much
-  higher. One Memcached node scales with cores.
+- One Redis shard: roughly 100K–200K simple ops/s without pipelining. Pipelining and I/O threads
+  push it much higher: upstream benchmarks of Valkey 9.1 reached 2.1M requests/s on one server with
+  9 I/O threads and pipelines of 10
+  ([AWS, 2026](https://aws.amazon.com/blogs/database/announcing-valkey-9-1-for-amazon-elasticache/)).
+  One Memcached node scales with cores.
 - Redis per-key overhead: roughly 50–100 bytes beyond the value.
 - Hit ratio 90% → 99% = **10× less database load**.
 - TTL jitter: ±10% at least. A 1-hour TTL spreads over a 12-minute window.
@@ -813,10 +829,12 @@ is the most useful caching document ever published. Its summary page here is
   [Scaling Memcache at Facebook (NSDI '13)](https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala).
   TAO later put a graph-aware, write-through cache in front of MySQL:
   [TAO (USENIX ATC '13)](https://www.usenix.org/conference/atc13/technical-sessions/presentation/bronson).
-- **Uber**'s CacheFront serves over 40M reads/s with Redis in front of Docstore. It uses CDC-based
-  invalidation and timestamp-deduplicated writes, and reports a 99%+ hit rate on its largest use
-  case:
-  [Uber engineering blog](https://www.uber.com/blog/how-uber-serves-over-40-million-reads-per-second-using-an-integrated-cache/).
+- **Uber**'s CacheFront puts Redis in front of Docstore. In 2024 it served over 40M reads/s with
+  CDC-based invalidation and timestamp-deduplicated writes, and reported a 99%+ hit rate on its
+  largest use case
+  ([Uber, 2024](https://www.uber.com/blog/how-uber-serves-over-40-million-reads-per-second-using-an-integrated-cache/)).
+  By 2025 it served over 150M reads/s and had added synchronous invalidation on the write path
+  ([Uber, 2025](https://www.uber.com/blog/how-uber-serves-over-150-million-reads/)).
 - **Twitter** published traces and analysis of 153 cache clusters. It found that TTLs often
   define the working set and that FIFO is competitive with LRU:
   [OSDI '20](https://www.usenix.org/conference/osdi20/presentation/yang).

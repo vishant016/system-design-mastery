@@ -229,6 +229,11 @@ systems on or alongside Bigtable to add them:
 The lesson is not that Bigtable's decision was wrong, since it shipped and scaled, but that "most
 applications don't need X" is a statement about **today's** applications.
 
+**SQL came back too, without the transactions.** Google Cloud's Bigtable now accepts GoogleSQL queries and
+has continuous materialized views (generally available April 2026), which can also serve as asynchronous
+secondary indexes ([release notes](https://docs.cloud.google.com/bigtable/docs/release-notes)). The write
+model is still atomic per row only, so the row key remains the main design decision.
+
 **Single-cluster scope.** The 2006 Bigtable replicated through GFS within one cluster;
 cross-cluster replication was eventually added (asynchronous, eventually consistent), and Cloud
 Bigtable later offered it to customers. Applications needing strongly consistent multi-region

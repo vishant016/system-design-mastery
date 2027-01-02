@@ -248,6 +248,18 @@ flowchart TB
 
 *Simplified, based on public posts (2019 outage post; "Code Orange: Fail Small", 2025 and 2026).*
 
+### February 20, 2026: a clean-up job that deleted live routes
+
+The safety program caused an outage of its own. To replace a manual process, a new scheduled task looked for
+customer IP prefixes waiting to be deleted. It called an internal API with the `pending_delete` parameter
+present but empty, and the server read that as "return all prefixes". The task then began deleting them.
+About 1,100 prefixes, a quarter of those customers bring to Cloudflare (BYOIP), were withdrawn from BGP, and
+full recovery took just over six hours because some prefixes had also lost their service configuration
+([Cloudflare, 2026](https://blog.cloudflare.com/cloudflare-outage-february-20-2026/)). The fixes are general
+rules for destructive automation: validate parameters strictly instead of guessing, keep the **desired**
+state customers edit separate from the **operational** state pushed to the network and roll the second out
+with health checks, and add a circuit breaker that stops when deletions are unusually fast or broad.
+
 ## Lessons you can reuse
 
 1. **Treat configuration and data files as code.** Anything that changes runtime behavior (rules, feature
@@ -326,3 +338,4 @@ flowchart TB
 - Knecht (2025a). [Cloudflare outage on December 5, 2025](https://blog.cloudflare.com/5-december-2025-outage/).
 - Knecht (2025b). [Code Orange: Fail Small — our resilience plan following recent incidents](https://blog.cloudflare.com/fail-small-resilience-plan/).
 - Hartman (2026). [Code Orange: Fail Small is complete. The result is a stronger Cloudflare network](https://blog.cloudflare.com/code-orange-fail-small-complete/).
+- Cloudflare (2026). [Cloudflare outage on February 20, 2026](https://blog.cloudflare.com/cloudflare-outage-february-20-2026/).

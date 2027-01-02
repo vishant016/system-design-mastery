@@ -82,7 +82,9 @@ Each key is replicated to N nodes. The paper names three placement policies, "Ra
 `NetworkTopologyStrategy`. Interestingly, the 2009 design used **ZooKeeper** to elect a leader that
 assigned replica ranges and stored range metadata. The authors noted that even a fully decentralized
 system benefits from some coordination. The open-source project removed that dependency and stores
-cluster metadata through gossip and system tables.
+cluster metadata through gossip and system tables. The wheel is turning back: Cassandra 6.0, still in
+alpha when last checked in late 2026, replaces gossiped metadata with an ordered, replicated log
+(Transactional Cluster Metadata).
 
 ### Membership and failure detection
 
@@ -242,10 +244,18 @@ not yet marked as repaired, took several releases to become reliable.
 - **Compaction debt.** If compaction falls behind, the SSTable count grows, reads slow down, and a
   struggling node degrades its neighbors.
 - **Secondary indexes and `ALLOW FILTERING`** turn a partition-local read into a cluster-wide scan.
-  Model a table per query instead.
+  Model a table per query instead. Storage-Attached Indexes (SAI, Cassandra 5.0) make the index itself
+  much cheaper, but a query without the partition key still fans out across the cluster.
 - **Facebook itself moved on.** When Facebook rebuilt Messages in 2010 it chose HBase rather than
   Cassandra, citing a preference for a simpler strong-consistency model. Cassandra's future lay in
   the open-source community, at companies such as Netflix, Apple and Discord.
+
+### Transactions: from Paxos to Accord
+
+The paper offered atomicity per row only. Lightweight transactions added compare-and-set within one
+partition using Paxos. The next step is **Accord** (CEP-15), a leaderless consensus protocol that gives
+general transactions across partitions. It is planned for Cassandra 6.0; the newest stable line is 5.0,
+so do not design around Accord yet.
 
 ### Discord: from Cassandra to ScyllaDB
 
@@ -353,6 +363,9 @@ up; the runtime and the hot-key protection around it changed. Read more in
   [Dynamo](https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html) ·
   [Compaction](https://cassandra.apache.org/doc/latest/cassandra/managing/operating/compaction/index.html) ·
   [Repair](https://cassandra.apache.org/doc/latest/cassandra/managing/operating/repair.html)
+- Apache Cassandra [downloads](https://cassandra.apache.org/_/download.html) (release status), and
+  Instaclustr, "Apache Cassandra 6: Accord transactions." 2026.
+  [instaclustr.com](https://www.instaclustr.com/blog/apache-cassandra-6-accord-transactions-what-you-need-to-know/)
 - Discord Engineering. "How Discord Stores Billions of Messages." 2017.
   [discord.com](https://discord.com/blog/how-discord-stores-billions-of-messages)
 - Discord Engineering. "How Discord Stores Trillions of Messages." 2023.

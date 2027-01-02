@@ -28,7 +28,7 @@
 
 **Functional**
 
-- Browse and search the catalog; see price and coarse availability ("in stock", "only 3 left").
+- Browse and search the catalog; see price and coarse availability ("in stock", "low stock").
 - Add, update and remove cart items; carts persist across devices and merge on login.
 - Checkout: shipping address and method, tax, promotions, a final price quote, then place the order.
 - Reserve inventory during checkout; commit on payment; release on cancel or timeout.

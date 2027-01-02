@@ -61,9 +61,12 @@ flag as putting 10 PB of click logs in Postgres.
     **Weaknesses:** queries must follow the key design. Large partitions and tombstones are
     traps. Cross-partition transactions are absent or limited: Cassandra offers lightweight
     transactions (Paxos-based compare-and-set) on a single partition, and Bigtable/HBase offer
-    single-row atomicity.
+    single-row atomicity. Cassandra 6.0 is adding general multi-partition transactions (Accord), but
+    it was still a pre-release in January 2027.
 
-    **Examples:** Apache Cassandra, ScyllaDB, Google Bigtable, Apache HBase.
+    **Examples:** Apache Cassandra, ScyllaDB
+    ([source-available](https://www.scylladb.com/2024/12/18/why-were-moving-to-a-source-available-license/)
+    rather than open source since December 2024), Google Bigtable, Apache HBase.
 
     **Fits:** messages by channel and time, event logs, IoT readings, user activity timelines,
     and wide sparse feature tables for ML.
@@ -99,7 +102,9 @@ flag as putting 10 PB of click logs in Postgres.
     adjacency").
 
     **Weaknesses:** hard to partition. A good graph cut is NP-hard in general, and traversals
-    that cross machines are slow, so many graph databases scale up rather than out. Bulk
+    that cross machines are slow, so many graph databases scale up rather than out. Neo4j's
+    [Infinigraph](https://neo4j.com/blog/graph-database/infinigraph-is-generally-available/) (2026)
+    shards only the properties and keeps the graph structure together for this reason. Bulk
     analytics fit better in a batch graph engine.
 
     **Examples:** Neo4j, Amazon Neptune, JanusGraph. Facebook's TAO serves the social graph from
@@ -139,7 +144,7 @@ flag as putting 10 PB of click logs in Postgres.
     and geo queries.
 
     **Weaknesses:** **near-real-time**, not real-time: new documents become searchable after a
-    refresh, by default about 1 s in Elasticsearch. It is not a system of record, because
+    refresh, by default about 1 s in Elasticsearch on indexes that are being searched. It is not a system of record, because
     durability and consistency are weaker than a database's, and the number of primary shards
     is fixed at index creation (changing it means split, shrink or reindex). Reindexing is
     expensive.
@@ -165,7 +170,10 @@ flag as putting 10 PB of click logs in Postgres.
     some index types.
 
     **Examples:** pgvector (Postgres), Pinecone, Milvus, Weaviate, Qdrant; also vector support in
-    Elasticsearch/OpenSearch and Redis.
+    Elasticsearch/OpenSearch, Redis, MongoDB and Cassandra 5, and
+    [S3 Vectors](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html) for large,
+    rarely queried collections. Most products you already run can now store vectors, so start there
+    and add a dedicated vector store only when scale or recall forces it.
 
     **Fits:** semantic search, RAG for LLM apps, image similarity, dedup. See
     [LLM Inference Platform](../case-studies/llm-serving.md).
@@ -243,6 +251,13 @@ flowchart LR
     S -->|"only while pending"| G2E
 ```
 
+!!! note "Concatenated GSI keys are now optional"
+    Strings such as `CUST#c42` still make sense in the base table, where different item types share one
+    key. For GSIs, DynamoDB now accepts
+    [up to four attributes each](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.DesignPattern.MultiAttributeKeys.html)
+    for the partition key and the sort key. You can index the natural attributes directly, without
+    writing and backfilling a synthetic `GSI1SK`.
+
 What this costs you:
 
 - **GSIs are eventually consistent** and asynchronously maintained. A just-placed order may not
@@ -278,7 +293,7 @@ When data is partitioned by key, an index on another attribute can be built two 
 - **Local (document-partitioned) index:** each partition indexes only its own data. Writes are
   cheap and synchronous, but a query by the indexed attribute must ask **every** partition
   (scatter-gather), so tail latency follows the slowest partition. Examples: Cassandra secondary
-  indexes, DynamoDB **LSIs** (which share the base partition key, must be defined at table
+  indexes (including the faster storage-attached indexes, SAI, added in 5.0), DynamoDB **LSIs** (which share the base partition key, must be defined at table
   creation, and cap each item collection at 10 GB), MongoDB indexes on sharded collections
   queried without the shard key, and Elasticsearch shards.
 - **Global (term-partitioned) index:** the index is itself partitioned by the indexed value. A
@@ -298,7 +313,10 @@ Many NoSQL stores let you choose consistency per request:
   the quorum math.
 - **DynamoDB:** reads are eventually consistent by default. A strongly consistent read costs
   twice the read capacity (1 RCU per 4 KB instead of 0.5) and is not available on GSIs.
-  Transactions (`TransactWriteItems`) cover up to 100 items.
+  Transactions (`TransactWriteItems`) cover up to 100 items. Global tables are last-writer-wins
+  across regions by default; an optional
+  [multi-region strong consistency mode](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/V2globaltables_HowItWorks.html)
+  uses exactly three regions and adds cross-region latency to writes and strong reads.
 - **MongoDB:** write concern (`w: 1` vs `w: "majority"`) controls durability across replicas.
   Read concern (`local`, `majority`, `linearizable`) and read preference (primary vs secondary)
   control what you see.
@@ -335,7 +353,7 @@ differently from Cassandra at `ONE`.
 | | DynamoDB | Cassandra / ScyllaDB | Bigtable / HBase | MongoDB | Neo4j | Prometheus / InfluxDB | Elasticsearch | Postgres (for contrast) |
 |---|---|---|---|---|---|---|---|---|
 | Model | Key-value + sorted item collections | Wide-column | Wide-column, sorted rows | Document | Property graph | Time-series | Inverted index, documents | Relational |
-| Partitioning | Hash on PK, automatic splits | Hash ring, vnodes | Range (row key), auto-split tablets | Hash or range on shard key | Mostly single cluster | Per series / time blocks | Hash into fixed primary shards | None built in (Citus, manual) |
+| Partitioning | Hash on PK, automatic splits | Hash ring, vnodes | Range (row key), auto-split tablets | Hash or range on shard key | Mostly single cluster | Per series / time blocks | Hash into fixed primary shards | No built-in sharding (partitions live on one node; Citus or manual) |
 | Replication | Leader per partition, 3 AZs | Leaderless, tunable | Distributed FS underneath; replicas per cluster | Leader per shard (replica set) | Leader + followers (cluster) | Usually per instance + remote write | Primary + replica shards | Leader + replicas |
 | Consistency | Eventual or strong per read | Tunable per query | Strong per row | Tunable via concerns | Strong on leader | Local | Near-real-time | Strong |
 | Transactions | Multi-item, up to 100 items | Single-partition LWT | Single row | Multi-document (costly) | ACID | None | None | Full ACID |

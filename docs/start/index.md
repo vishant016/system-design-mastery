@@ -4,9 +4,9 @@
     This site is a self-study curriculum that takes a solid mid-level engineer to the way a
     principal architect at a large tech company thinks about systems: quantitatively, in trade-offs,
     failure-first, and with an eye on how designs evolve and what they cost. It also prepares you to
-    perform well in system design interviews at every level. Read this page once, pick a learning path,
-    then follow the [roadmap](roadmap.md) and use [the design framework](framework.md) on every
-    problem you practice.
+    perform well in system design interviews at every level. Read this page once, [pick one learning path](#choose-a-learning-path)
+    (if unsure, the [12-week plan](../practice/index.md#the-12-week-plan)), and use
+    [the design framework](framework.md) on every problem you practice.
 
 ## Who this is for
 
@@ -39,17 +39,17 @@ questions, and this site trains each of them explicitly:
 
 | Section | What it gives you |
 |---|---|
-| [Foundations](../foundations/index.md) | Latency numbers, estimation, availability math, networking, API design, queueing theory — the quantitative toolkit. |
-| [Building Blocks](../building-blocks/index.md) | Load balancers, CDNs, caches, databases, replication, partitioning, messaging, search, object storage, rate limiting, IDs, probabilistic structures, gateways. |
+| [Foundations](../foundations/index.md) | Fundamentals, the 1-to-1M-users scaling journey, latency numbers, estimation, availability math, networking, API design, queueing theory: the quantitative toolkit. |
+| [Building Blocks](../building-blocks/index.md) | Load balancers, CDNs, caches, databases, replication, partitioning, messaging, search, object storage, rate limiting, IDs, probabilistic structures, gateways, geospatial indexing, distributed locks. |
 | [Distributed Systems](../distributed/index.md) | CAP/PACELC, consistency models, clocks, consensus, distributed transactions, failure detection, CRDTs. |
-| [Patterns](../patterns/index.md) | Microservices and DDD, event-driven architecture and CQRS, resilience, multi-region and cells, data pipelines. |
+| [Patterns](../patterns/index.md) | Microservices and DDD, event-driven architecture and CQRS, resilience, multi-region and cells, data pipelines, multi-tenancy, serverless and edge. |
 | [Operations](../operations/index.md) | Observability, SRE practices, deployment, capacity and cost, security architecture. |
-| [Case Studies](../case-studies/index.md) | 25 end-to-end designs, from URL shortener to LLM inference platform, each with estimates, deep dives and failure tables. |
+| [Case Studies](../case-studies/index.md) | 60 end-to-end designs, from URL shortener to LLM inference platform, each with estimates, deep dives and failure tables. |
 | [Papers](../papers/index.md) | The classic systems papers (GFS, Bigtable, Dynamo, Spanner, Kafka, and more) distilled into reusable lessons. |
 | [Real World](../real-world/index.md) | How companies such as Netflix, Uber, Discord and Stripe actually built and evolved their systems, from their own engineering writing. |
 | [Interview](../interview/index.md) | The 45-minute playbook, signals by level, trade-off cheat sheet, common mistakes, question bank, a mock transcript. |
-| [Labs](../labs/index.md) | Interactive simulators: consistent hashing, estimation, availability, queueing, load balancing, rate limiting, caching, quorums, Raft, Bloom filters. |
-| [Practice](../practice/index.md) | Flashcards for spaced repetition and a progress tracker saved in your browser. |
+| [Labs](../labs/index.md) | 23 interactive simulators, from estimation, queueing and caching to Raft, replication lag, two-phase commit, message retries and vector search. |
+| [Practice](../practice/index.md) | The 12-week plan, flashcards for spaced repetition, and a progress tracker saved in your browser. |
 | [Reference](../reference/index.md) | Glossary, curated resources, and a one-page cheat sheet. |
 
 ## How each page is structured
@@ -111,6 +111,46 @@ Track what you have finished in the [progress tracker](../practice/progress.md).
 
 ## Choose a learning path
 
+Follow **one** route at a time. They draw on the same pages at different speeds and depths.
+
+| You are | Follow | Time |
+|---|---|---|
+| New to system design, or unsure which to pick | **[12-week plan](../practice/index.md#the-12-week-plan)** (the default) | 12 weeks, 8–10 h/week |
+| Short on weekly hours, or you like short modules with checkpoint questions | [Course track](course-track.md) | 14 weeks, 6–8 h/week |
+| Interviewing in about a month | [4-week sprint](roadmap.md#the-4-week-interview-sprint) | 4 weeks, 10–12 h/week |
+| A senior engineer who already knows the building blocks | [Staff+ track](roadmap.md#stage-5-staff-and-principal-judgment) | Open-ended |
+
+The [roadmap](roadmap.md) is not a fifth route. It is the map behind all of them: five stages, each with an
+exit test that tells you whether to move on.
+
+=== "12-week plan (default)"
+
+    For building durable, principal-grade understanding at ~8–10 hours per week.
+
+    - **Weeks 1–2:** Foundations, with their labs.
+    - **Weeks 3–5:** Building Blocks: the stateless tier and caching, then storage, then messaging and search.
+    - **Weeks 6–7:** Distributed Systems theory, with the Raft, Spanner, Aurora and Percolator papers.
+    - **Weeks 8–10:** Patterns, data platforms and Operations.
+    - **Weeks 11–12:** Interview execution, geospatial and AI systems, and Staff+ judgment.
+
+    Every week has timed case studies and one written deliverable.
+
+    Full plan: [Practice — the 12-week plan](../practice/index.md#the-12-week-plan).
+
+=== "Course track"
+
+    For ~6–8 hours per week, in 28 modules at two a week (or one a day for four weeks).
+
+    - **Modules 1–9:** foundations, the read path, data.
+    - **Modules 10–19:** distributed systems and failure, async systems, storage and multi-region.
+    - **Modules 20–25:** six product designs, timed.
+    - **Modules 26–28:** the interview.
+
+    Each module links to the exact sections to read, gives you one thing to do, and ends with checkpoint
+    questions.
+
+    Full track: [Course Track: 28 Modules](course-track.md).
+
 === "4-week interview sprint"
 
     For a candidate with an interview in about a month, studying ~10–12 hours per week.
@@ -118,31 +158,19 @@ Track what you have finished in the [progress tracker](../practice/progress.md).
     - **Week 1 — Toolkit:** [framework](framework.md), [latency numbers](../foundations/latency-numbers.md),
       [estimation](../foundations/estimation.md), [availability](../foundations/availability-slos.md),
       [caching](../building-blocks/caching.md), [load balancing](../building-blocks/load-balancing.md),
-      [databases](../building-blocks/databases-relational.md). First mock: [URL shortener](../case-studies/url-shortener.md).
+      [CDN](../building-blocks/cdn.md), [relational](../building-blocks/databases-relational.md) and
+      [NoSQL](../building-blocks/databases-nosql.md) databases. First mock: [URL shortener](../case-studies/url-shortener.md).
     - **Week 2 — Data at scale:** [replication](../building-blocks/replication.md),
       [partitioning](../building-blocks/partitioning.md), [messaging](../building-blocks/messaging.md),
-      [CAP & PACELC](../distributed/cap-pacelc.md). Mocks: [rate limiter](../case-studies/rate-limiter.md),
+      [rate limiting](../building-blocks/rate-limiting.md), [CAP & PACELC](../distributed/cap-pacelc.md). Mocks: [rate limiter](../case-studies/rate-limiter.md),
       [news feed](../case-studies/news-feed.md), [chat](../case-studies/chat-system.md).
-    - **Week 3 — Breadth of case studies:** two to three per session from the
-      [case study index](../case-studies/index.md), always timed first.
+    - **Week 3 — Breadth of case studies:** seven mocks, from video streaming to the web crawler, each
+      timed before you read the page.
     - **Week 4 — Polish:** [45-minute playbook](../interview/playbook.md),
       [common mistakes](../interview/common-mistakes.md), [mock transcript](../interview/mock-interview.md),
       [trade-off cheat sheet](../interview/tradeoffs-cheatsheet.md), daily mocks.
 
     Full plan: [roadmap — 4-week sprint](roadmap.md#the-4-week-interview-sprint).
-
-=== "12-week deep mastery"
-
-    For building durable, principal-grade understanding at ~8–10 hours per week.
-
-    - **Weeks 1–2:** Foundations, every page and every foundation lab.
-    - **Weeks 3–5:** Building Blocks, one or two pages per session, with their labs.
-    - **Weeks 6–7:** Distributed Systems theory plus the matching papers (Dynamo, Spanner, Raft via the
-      [consensus page](../distributed/consensus.md)).
-    - **Weeks 8–10:** Patterns, Operations, and roughly two case studies per week, timed.
-    - **Weeks 11–12:** Real-world architectures, remaining papers, interview section, and mixed mocks.
-
-    Full plan: [roadmap — 12-week plan](roadmap.md#the-12-week-plan).
 
 === "Staff+ track"
 
@@ -170,7 +198,7 @@ Track what you have finished in the [progress tracker](../practice/progress.md).
 
     ---
 
-    Five stages from fundamentals to principal judgment, week-by-week plans and a skills matrix.
+    Five stages from fundamentals to principal judgment, with exit tests, a 4-week sprint and a skills matrix.
 
     [:octicons-arrow-right-24: Read](roadmap.md)
 
@@ -195,7 +223,8 @@ Track what you have finished in the [progress tracker](../practice/progress.md).
 
     ---
 
-    Latency numbers, estimation, availability math, networking, APIs and queueing theory.
+    Fundamentals, the scaling journey, latency numbers, estimation, availability math, networking, APIs
+    and queueing theory.
 
     [:octicons-arrow-right-24: Read](../foundations/index.md)
 
@@ -203,7 +232,7 @@ Track what you have finished in the [progress tracker](../practice/progress.md).
 
     ---
 
-    Load balancers, caches, databases, replication, partitioning, queues, search, storage and more.
+    Load balancers, caches, databases, replication, partitioning, queues, search, storage, locks and more.
 
     [:octicons-arrow-right-24: Read](../building-blocks/index.md)
 
@@ -219,7 +248,8 @@ Track what you have finished in the [progress tracker](../practice/progress.md).
 
     ---
 
-    Microservices and DDD, event-driven and CQRS, resilience, multi-region cells, data pipelines.
+    Microservices and DDD, event-driven and CQRS, resilience, multi-region cells, data pipelines,
+    multi-tenancy, serverless and edge.
 
     [:octicons-arrow-right-24: Read](../patterns/index.md)
 
@@ -235,7 +265,7 @@ Track what you have finished in the [progress tracker](../practice/progress.md).
 
     ---
 
-    25 complete designs with estimates, deep dives, evolution paths and failure tables.
+    60 complete designs with estimates, deep dives, evolution paths and failure tables.
 
     [:octicons-arrow-right-24: Read](../case-studies/index.md)
 
@@ -243,7 +273,8 @@ Track what you have finished in the [progress tracker](../practice/progress.md).
 
     ---
 
-    GFS, MapReduce, Bigtable, Dynamo, Cassandra, Spanner, Kafka, Chubby, Borg, TAO, Aurora.
+    GFS, MapReduce, Bigtable, Dynamo, Cassandra, Spanner, Kafka, Chubby, Borg, TAO, Aurora, Raft,
+    Percolator, Dremel, Zanzibar.
 
     [:octicons-arrow-right-24: Read](../papers/index.md)
 
@@ -251,7 +282,8 @@ Track what you have finished in the [progress tracker](../practice/progress.md).
 
     ---
 
-    How Netflix, Uber, Discord, Stripe, Amazon, Shopify, WhatsApp, Figma and Slack built at scale.
+    How Netflix, Uber, Discord, Stripe, Amazon, Shopify, WhatsApp, Figma, Slack, LinkedIn, Airbnb and
+    Cloudflare built at scale.
 
     [:octicons-arrow-right-24: Read](../real-world/index.md)
 
@@ -267,7 +299,7 @@ Track what you have finished in the [progress tracker](../practice/progress.md).
 
     ---
 
-    Interactive simulators that build intuition for hashing, queueing, quorums, Raft and more.
+    23 interactive simulators that build intuition for hashing, queueing, quorums, Raft and more.
 
     [:octicons-arrow-right-24: Read](../labs/index.md)
 
@@ -275,7 +307,7 @@ Track what you have finished in the [progress tracker](../practice/progress.md).
 
     ---
 
-    Flashcards with spaced repetition and a progress tracker.
+    The 12-week plan, flashcards with spaced repetition and a progress tracker.
 
     [:octicons-arrow-right-24: Read](../practice/index.md)
 

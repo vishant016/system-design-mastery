@@ -119,7 +119,9 @@ anycast), because UDP queries are tiny and stateless.
 - **Health checks happen in one place, failure happens in another.** Your DNS provider may see the
   region as healthy while users' paths to it are broken.
 - **Blast radius**: DNS is a global, shared dependency. Several large outages across the industry
-  have been DNS configuration pushes or DNS provider failures.
+  have been DNS configuration pushes or DNS provider failures. In October 2025 a race in AWS's own
+  DNS automation left the regional DynamoDB endpoint in us-east-1
+  [with an empty record](https://aws.amazon.com/message/101925/), and every service that depended on it failed.
 
 So use DNS for *coarse* steering (region selection, weighted migration). Use anycast or a load
 balancer layer, whose changes take effect in seconds, for *fast* failover. And make clients
@@ -148,7 +150,7 @@ first round trip.
 
 **Congestion control: CUBIC vs BBR.**
 
-- **CUBIC** (the Linux default for years) is *loss-based*. It grows the window along a cubic curve
+- **CUBIC** (the Linux default, standardized in [RFC 9438](https://www.rfc-editor.org/rfc/rfc9438)) is *loss-based*. It grows the window along a cubic curve
   and cuts it on packet loss. On deep-buffered paths it fills buffers before loss occurs, which
   inflates latency (bufferbloat). On lossy paths it backs off for losses that are not congestion
   (for example, Wi-Fi corruption).
@@ -156,6 +158,8 @@ first round trip.
   minimum RTT and paces sending at about that rate, keeping roughly one bandwidth-delay product in flight.
   It holds high throughput on long, lossy paths and keeps queues short. The costs: early versions
   could be unfair to CUBIC flows sharing a bottleneck, and its behavior is harder to reason about.
+  BBRv3 addresses much of that, but it lives in [Google's own tree](https://github.com/google/bbr/blob/v3/README.md);
+  check which version your kernel ships before you enable `bbr`.
   Google reported large throughput and latency gains on YouTube and its WAN when it deployed BBR
   (see Further reading).
 
@@ -211,7 +215,8 @@ ones.
 
 ### TLS 1.3
 
-TLS 1.3 (RFC 8446) cut the full handshake from 2 RTTs to **1 RTT**. The client sends its key share
+TLS 1.3 (RFC 8446 in 2018, reissued as [RFC 9846](https://www.rfc-editor.org/rfc/rfc9846) in 2026 with
+clarifications and the same wire version) cut the full handshake from 2 RTTs to **1 RTT**. The client sends its key share
 in the first message, guessing the group the server will accept. It also removed legacy
 ciphers and makes forward secrecy mandatory.
 
@@ -226,6 +231,22 @@ captures the first flight can resend it, and the server cannot fully distinguish
 TLS costs CPU as well as latency. With AES-NI and ECDHE, a modern core handles thousands of full
 handshakes per second and bulk encryption at gigabytes per second, so handshake rate, not throughput,
 is what you size for. Session resumption makes repeat handshakes cheap.
+
+Three TLS changes affect architecture in 2027:
+
+- **Post-quantum key exchange is mainstream.** The hybrid group X25519MLKEM768
+  ([RFC 10024](https://www.rfc-editor.org/rfc/rfc10024)) protects recorded traffic against a future
+  quantum computer. Cloudflare reported it on
+  [about 73% of human HTTPS connections](https://blog.cloudflare.com/radar-2026-year-in-review/) in
+  2026. It adds no round trip, but its key share is over 1 KB, so the ClientHello no longer fits in
+  one packet. Some old middleboxes that assume it does drop the connection: test them.
+- **Certificates expire faster.** Public certificates are limited to 200 days since March 2026, 100
+  days from March 2027 and 47 days from March 2029
+  ([CA/Browser Forum ballot SC-081v3](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)).
+  Manual renewal becomes an outage schedule; automate issuance (ACME) and alert on days remaining.
+- **The server name can be hidden.** Encrypted Client Hello
+  ([RFC 9849](https://www.rfc-editor.org/rfc/rfc9849)) encrypts the SNI, so network devices that filter
+  or route on it stop working for clients that use ECH.
 
 ### HTTP/1.1 vs HTTP/2 vs HTTP/3
 
@@ -244,6 +265,11 @@ is what you size for. Session resumption makes repeat handshakes cheap.
 On a clean datacenter network, HTTP/2 over TCP is excellent and HTTP/3 brings little. On a
 congested mobile network with 1–2% loss, HTTP/2's single TCP connection can do *worse* than
 HTTP/1.1's six connections, because one loss stalls every stream. HTTP/3 fixes exactly that case.
+
+**How a client finds HTTP/3.** A browser cannot assume UDP works, so the first visit often uses HTTP/2
+and learns about HTTP/3 from the `Alt-Svc` response header. Publishing a DNS HTTPS record
+([RFC 9460](https://www.rfc-editor.org/rfc/rfc9460)) advertises it during the lookup, so even the first
+connection can use QUIC. Always keep HTTP/2 enabled: networks that block UDP need the fallback.
 
 ### Connection pooling and reuse
 
@@ -273,6 +299,11 @@ A connection pool keeps established, TLS-negotiated, slow-start-warmed connectio
 | Reconnect / resume | N/A | Client re-issues | Built in (`Last-Event-ID`, `retry`) | You build it (sequence numbers, resume tokens) |
 | Proxies / CDNs | Trivial | Need long idle timeouts | Works through most HTTP infrastructure, multiplexes on HTTP/2 | Needs Upgrade support. Bypasses HTTP caching |
 | Best for | Infrequent updates, simplicity | Legacy clients, low event rates | Feeds, notifications, LLM token streaming, dashboards | Chat, collaboration, games, anything bidirectional and chatty |
+
+**WebTransport** is the newer option: multiple independent streams plus unreliable datagrams over HTTP/3,
+without TCP head-of-line blocking. All major browsers have supported it
+[since March 2026](https://web.dev/blog/baseline-digest-mar-2026), but older clients and UDP-blocking
+networks still need a WebSocket fallback. Consider it for games and live media, not for chat.
 
 The hard part of WebSockets is not the protocol but the **fleet**: millions of stateful
 connections, deploys that disconnect everyone (drain slowly and spread reconnects with jitter), a
@@ -307,8 +338,9 @@ are commonly as short as 30 seconds. Design rules:
 - Send heartbeats more often than the **smallest** idle timeout on the path (25–30 s is a common
   safe value for WebSockets and QUIC).
 - Treat reconnects as normal. Make them cheap (session resumption, resume tokens) and jittered.
-- Remember that NAT gateways also have **port limits per destination**. Tens of thousands of
-  connections to one external API from behind one NAT IP will exhaust them.
+- Remember that NAT gateways also have **port limits per destination**. AWS's supports
+  [55,000 simultaneous connections](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html)
+  per IP address to each unique destination; add IP addresses or use private endpoints beyond that.
 - On mobile, heartbeats cost battery. Push providers (APNs, FCM) exist partly so each app does not
   keep its own socket alive.
 
@@ -346,7 +378,7 @@ which is why thread-per-connection does not work here.
 
 ### Anycast and BGP basics
 
-The internet is roughly 75,000+ autonomous systems (ASes) exchanging reachability over BGP. An AS
+The internet is roughly 80,000 autonomous systems (ASes, [early 2027](https://bgp.potaroo.net/as6447/)) exchanging reachability over BGP. An AS
 announces "I can reach 203.0.113.0/24". Neighbors pick among routes by policy (business
 relationships first), then AS-path length and other tie-breakers. Latency is not part of the decision.
 
@@ -396,7 +428,7 @@ identifier in it) or migrated connections land on the wrong host.
 | Quantity | Value |
 |---|---|
 | Same-datacenter RTT | ~0.5 ms |
-| Same-region, cross-zone RTT | ~1–2 ms |
+| Same-region, cross-zone RTT | ~0.5–2 ms |
 | US coast-to-coast RTT | ~60–80 ms |
 | Cross-continent / transoceanic RTT | ~70–150 ms (200+ ms for, e.g., India ↔ US East) |
 | Speed of light in fiber | ~200,000 km/s → ~1 ms RTT per 100 km of fiber path |
@@ -525,7 +557,7 @@ Sample questions:
 
 - [High Performance Browser Networking](https://hpbn.co/) by Ilya Grigorik: TCP, TLS, HTTP/2, WebSockets and mobile networks from a latency perspective. Free online.
 - [RFC 9000: QUIC](https://www.rfc-editor.org/rfc/rfc9000) and [RFC 9114: HTTP/3](https://www.rfc-editor.org/rfc/rfc9114)
-- [RFC 8446: TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446): section 8 covers 0-RTT replay.
+- [RFC 9846: TLS 1.3](https://www.rfc-editor.org/rfc/rfc9846) (obsoletes RFC 8446): section 8 covers 0-RTT replay.
 - [RFC 9113: HTTP/2](https://www.rfc-editor.org/rfc/rfc9113)
 - [BBR: Congestion-Based Congestion Control](https://queue.acm.org/detail.cfm?id=3022184) (ACM Queue)
 - [The C10K problem](http://www.kegel.com/c10k.html), Dan Kegel

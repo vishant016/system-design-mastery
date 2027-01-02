@@ -172,6 +172,6 @@ If you are short on time before an interview, read pages 1, 2, 4 and 5, then do 
 ## Further reading
 
 - [Fallacies of distributed computing (overview and history)](https://en.wikipedia.org/wiki/Fallacies_of_distributed_computing)
-- [Designing Data-Intensive Applications, Martin Kleppmann](https://dataintensive.net/) — chapters 5, 7, 8 and 9 cover this section in book form
+- [Designing Data-Intensive Applications, Martin Kleppmann](https://dataintensive.net/) — in the second edition (2026), chapters 6 and 8–10 cover this section in book form (5, 7, 8 and 9 in the first edition)
 - [Jepsen analyses](https://jepsen.io/analyses) — real databases tested against their consistency claims
 - [The Network is Reliable, Bailis and Kingsbury, ACM Queue](https://queue.acm.org/detail.cfm?id=2655736) — field evidence that network partitions happen

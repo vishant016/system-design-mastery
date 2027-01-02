@@ -259,6 +259,44 @@ prohibitive for a large web fleet.
 - **Skepticism of circuit breakers.** The timeouts article prefers token-bucket retry budgets, because
   breakers add modal behavior that is hard to test and slow to recover.
 
+The two incidents below test the library's advice against AWS's own services.
+
+### October 19–20, 2025: one empty DNS record in us-east-1
+
+AWS's [post-event summary](https://aws.amazon.com/message/101925/) describes three failures in a chain:
+
+1. **DynamoDB became unreachable (11:48 PM to 2:25 AM PDT).** Redundant automation workers ("DNS Enactors")
+   apply DNS plans for the regional endpoint. One was delayed, and its check that its plan was newer than
+   the active one had gone stale by the time it wrote. It overwrote a newer plan with an old one, and
+   another worker's clean-up then deleted that old plan, leaving the endpoint with no IP addresses. The
+   automation could not repair that state; people had to.
+2. **EC2 launches stayed broken after DynamoDB recovered.** The system that manages physical hosts holds
+   leases on them and checks in through DynamoDB. The leases had expired, and re-establishing them all at
+   once took longer than the lease timeout, so work was queued again and made no progress: **congestive
+   collapse**. Engineers throttled incoming work and restarted hosts selectively. Launches were fully
+   normal at 1:50 PM.
+3. **Network Load Balancers removed healthy capacity.** New instances came up before their network state
+   had propagated, so health checks flapped and automatic AZ failover took good capacity out of service
+   until engineers disabled it at 9:36 AM.
+
+Instances that were already running were not affected, which is static stability working as described above.
+AWS disabled the DNS automation worldwide until the race was fixed, added a limit on how much capacity one
+load balancer may remove on health-check failure, and planned a test of the EC2 recovery path at scale and
+throttling based on queue size. What to copy: check freshness **at the moment of the write** (a conditional
+write or [fencing token](../building-blocks/distributed-locks.md)), load-test recovery and not just steady
+state, and cap what automation can remove.
+
+### March 2026: a regional failure that multi-AZ did not cover
+
+Drone strikes damaged three AWS data centers in the Middle East, impairing two of the three Availability
+Zones in the UAE region and a facility in Bahrain ([The Register, 2026](https://www.theregister.com/2026/03/02/amazon_outages_middle_east/)).
+In September 2026 AWS told customers it could not restore data held only in one of the UAE zones or only in
+the Bahrain region ([InfoQ, 2026](https://www.infoq.com/news/2026/09/aws-middle-east-data-loss/)).
+Availability Zones protect against **independent** failures such as power, cooling or a bad deploy. They do
+not protect against an event that hits a whole metropolitan area. Data you cannot afford to lose needs a
+copy in another region, even if the service itself stays single-region (see
+[Multi-Region & Cells](../patterns/multi-region-cells.md)).
+
 ## Lessons you can reuse
 
 1. **Set every timeout from a measured percentile** (for example p99.9 of the dependency) plus padding,
@@ -348,4 +386,6 @@ AWS Builder Center.
 - Werner Vogels, [Amazon DynamoDB – a fast and scalable NoSQL database service designed for Internet scale applications](https://www.allthingsdistributed.com/2012/01/amazon-dynamodb.html), All Things Distributed, January 2012.
 - Werner Vogels, [A decade of Dynamo](https://www.allthingsdistributed.com/2017/10/a-decade-of-dynamo.html), All Things Distributed, October 2017.
 - Werner Vogels, [10 lessons from 10 years of Amazon Web Services](https://www.allthingsdistributed.com/2016/03/10-lessons-from-10-years-of-aws.html), All Things Distributed, 2016.
+- AWS, [Summary of the Amazon DynamoDB Service Disruption in the Northern Virginia (US-EAST-1) Region](https://aws.amazon.com/message/101925/), October 2025.
+- The Register, [Amazon outages in the Middle East](https://www.theregister.com/2026/03/02/amazon_outages_middle_east/), March 2026, and InfoQ, [AWS Middle East data loss](https://www.infoq.com/news/2026/09/aws-middle-east-data-loss/), September 2026.
 - AWS Executive Insights, [Amazon's two-pizza teams](https://aws.amazon.com/executive-insights/content/amazon-two-pizza-team/).

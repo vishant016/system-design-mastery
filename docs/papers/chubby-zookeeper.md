@@ -120,7 +120,8 @@ Three features turn these primitives into coordination tools:
   which gives a total order of arrivals.
 - **Watches** are one-time notifications that a znode or its children changed. The client re-reads
   and re-registers. If three changes happen between notification and re-read, the client gets one
-  notification and reads the latest state, which is all it needs.
+  notification and reads the latest state, which is all it needs. (Since 3.6, ZooKeeper also offers
+  persistent and recursive watches that stay registered after they fire.)
 
 **Ordering guarantees** are the heart of the paper:
 
@@ -183,7 +184,7 @@ under a second, as the paper notes.
 
 ### etcd: the modern equivalent
 
-etcd, which originated at CoreOS and backs every Kubernetes cluster, replicates a flat key-value store
+etcd, which originated at CoreOS and is the standard store behind Kubernetes, replicates a flat key-value store
 with **Raft** (see [consensus](../distributed/consensus.md) and the [Raft lab](../labs/raft.md)) and
 gives every change a cluster-wide **MVCC revision**. Three differences matter:
 
@@ -202,9 +203,9 @@ answering), with opt-in serializable reads from a local replica: the reverse of 
 | Consensus | Paxos | Zab | Raft |
 | Data model | Files and directories, locks on nodes | Tree of znodes | Flat keys with MVCC revisions |
 | Liveness primitive | Session plus KeepAlive lease | Session plus ephemeral znodes | Lease with TTL attached to keys |
-| Change notification | Events, consistent cache invalidation | One-time watches | Resumable watch streams from a revision |
+| Change notification | Events, consistent cache invalidation | One-time watches (persistent ones since 3.6) | Resumable watch streams from a revision |
 | Default read consistency | Served by master (consistent) | Local replica, possibly stale; `sync` for fresh | Linearizable; serializable optional |
-| Fencing | Sequencer with lock generation | Znode version or sequence number | Key revision |
+| Fencing | Sequencer with lock generation | Transaction ID (zxid) or sequence number | Key revision |
 | Open source | No | Yes (Apache) | Yes (CNCF) |
 
 ## What was clever
@@ -248,7 +249,7 @@ separate name service earlier had it foreseen this use.
 feed; follower reads are stale without `sync`; a long garbage-collection pause can expire a session
 and silently drop ephemeral nodes, and with them leadership; and larger ensembles slow writes. Systems
 that used ZooKeeper as a data store moved data out (Kafka's consumer offsets), and
-[Kafka](kafka.md) eventually replaced ZooKeeper with an internal Raft log. Apache Curator exists
+[Kafka](kafka.md) replaced ZooKeeper with an internal Raft log and removed it in 4.0 (2025). Apache Curator exists
 because the recipes are hard to implement correctly by hand.
 
 **Locks still need fencing, and many skip it.** Martin Kleppmann's 2016 analysis of Redis-based
@@ -308,7 +309,7 @@ optimization, never a correctness guarantee.
 
 ??? question "A leader holding a lease pauses for 40 seconds in garbage collection, its lease expires, a new leader is elected, then the old one wakes up and writes to storage. How do you prevent corruption?"
     Fencing. Each time leadership is granted, the coordination service hands out a monotonically
-    increasing token (Chubby's sequencer generation, a ZooKeeper znode version, an etcd revision). The
+    increasing token (Chubby's sequencer generation, the zxid that created a ZooKeeper lock node, an etcd revision). The
     leader sends the token with every write, and the storage layer rejects any write with a token
     lower than the highest it has seen. Timeouts and lease checks on the client alone cannot fix this,
     because the pause can happen between the check and the write.
@@ -337,7 +338,7 @@ optimization, never a correctness guarantee.
 
 - Mike Burrows. [The Chubby lock service for loosely-coupled distributed systems](https://research.google/pubs/the-chubby-lock-service-for-loosely-coupled-distributed-systems/), OSDI 2006 ([PDF](https://static.googleusercontent.com/media/research.google.com/en//archive/chubby-osdi06.pdf)).
 - Hunt, Konar, Junqueira, Reed. [ZooKeeper: Wait-free coordination for Internet-scale systems](https://www.usenix.org/conference/usenix-atc-10/zookeeper-wait-free-coordination-internet-scale-systems), USENIX ATC 2010 ([PDF](https://www.usenix.org/legacy/event/atc10/tech/full_papers/Hunt.pdf)).
-- [Apache ZooKeeper recipes and solutions](https://zookeeper.apache.org/doc/r3.9.3/recipes.html).
-- [etcd: why etcd](https://etcd.io/docs/v3.5/learning/why/) and [etcd API guarantees and model](https://etcd.io/docs/v3.5/learning/api/).
+- [Apache ZooKeeper recipes and solutions](https://zookeeper.apache.org/doc/r3.10.0/developer/recipes/).
+- [etcd: why etcd](https://etcd.io/docs/latest/learning/why/) and [etcd API guarantees and model](https://etcd.io/docs/latest/learning/api/).
 - Diego Ongaro, John Ousterhout. [In Search of an Understandable Consensus Algorithm (Raft)](https://raft.github.io/raft.pdf), USENIX ATC 2014.
 - Martin Kleppmann. [How to do distributed locking](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html), 2016.

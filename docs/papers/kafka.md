@@ -203,7 +203,7 @@ consumers only see messages below the **high watermark** (the highest committed 
 choose durability with `acks` (0, 1, or all), and `min.insync.replicas` makes `acks=all` refuse
 writes when too few replicas are healthy. This is a pragmatic alternative to majority quorums: with
 `f + 1` replicas you can tolerate `f` failures for committed data, at the cost of an external
-controller deciding ISR membership and leader election. Choosing `unclean.leader.election` trades
+controller deciding ISR membership and leader election. Setting `unclean.leader.election.enable` trades
 availability against the risk of losing committed writes, which is a textbook
 [CAP decision](../distributed/cap-pacelc.md).
 
@@ -240,13 +240,18 @@ and made broker replacement slow, because a new replica had to copy every byte o
 hosted. Tiered storage keeps recent segments on local disk and moves older, closed segments to an
 object store such as S3, while the broker still serves reads for them. It was declared
 production-ready in Kafka 3.9. This separation of compute and storage parallels what
-[Aurora](aurora.md) did for databases.
+[Aurora](aurora.md) did for databases. The next step is **diskless topics** (KIP-1150), where brokers
+write even new data straight to object storage, trading latency for the cost of copying data between
+availability zones. The community accepted the proposal in March 2026, but it had not shipped as of
+Kafka 4.4 (October 2026), so treat it as a direction, not a feature.
 
 **Queue semantics, eventually.** The paper's rule that one partition maps to one consumer in a group
 means parallelism is capped by partition count and a slow message blocks everything behind it in
-that partition. Kafka 4.0 introduced share groups (KIP-932, early access), which let multiple
-consumers cooperatively consume one partition with per-message acknowledgement — the very feature
-the paper argued against, now offered as an option on top of the log.
+that partition. **Share groups** (KIP-932) let multiple consumers cooperatively consume one partition
+with per-message acknowledgement, the very feature the paper argued against, now offered as an option
+on top of the log. They appeared as early access in Kafka 4.0, became production-ready in 4.2 (February
+2026), and gained built-in dead-letter topics in 4.4 (October 2026). You give up per-partition
+ordering, so use them for independent work items, not for event streams that must be replayed in order.
 
 ## Lessons you can reuse
 
@@ -336,5 +341,6 @@ the paper argued against, now offered as an option on top of the log.
 - [KIP-98: Exactly Once Delivery and Transactional Messaging](https://cwiki.apache.org/confluence/display/KAFKA/KIP-98+-+Exactly+Once+Delivery+and+Transactional+Messaging).
 - [KIP-500: Replace ZooKeeper with a Self-Managed Metadata Quorum](https://cwiki.apache.org/confluence/display/KAFKA/KIP-500%3A+Replace+ZooKeeper+with+a+Self-Managed+Metadata+Quorum).
 - [KIP-405: Kafka Tiered Storage](https://cwiki.apache.org/confluence/display/KAFKA/KIP-405%3A+Kafka+Tiered+Storage).
-- [Apache Kafka 4.0.0 release announcement](https://kafka.apache.org/blog/2025/03/18/apache-kafka-4.0.0-release-announcement/) (ZooKeeper removed, KIP-848 GA, KIP-932 early access).
+- [Apache Kafka 4.0.0 release announcement](https://kafka.apache.org/blog/2025/03/18/apache-kafka-4.0.0-release-announcement/) (ZooKeeper removed, KIP-848 GA, KIP-932 early access), [4.2.0](https://kafka.apache.org/blog/2026/02/17/apache-kafka-4.2.0-release-announcement/) (share groups production-ready) and [4.4.0](https://kafka.apache.org/blog/2026/10/22/apache-kafka-4.4.0-release-announcement/) (dead-letter queues for share groups).
+- Aiven. [KIP-1150 accepted, and the road ahead](https://aiven.io/blog/kip-1150-accepted-and-the-road-ahead), 2026 (diskless topics).
 - Confluent. [Exactly-once semantics are possible: here's how Apache Kafka does it](https://www.confluent.io/blog/exactly-once-semantics-are-possible-heres-how-apache-kafka-does-it/).

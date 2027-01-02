@@ -40,6 +40,8 @@ replicas have converged and explains surprising outcomes. *Scenario* loads a pre
 type; after it loads, follow the steps in the experiments below. *Random burst* applies 12 random operations,
 partition changes and syncs.
 
+## The lab
+
 <div class="sd-lab" id="lab-crdt"></div>
 
 ## Experiments

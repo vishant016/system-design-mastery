@@ -723,6 +723,7 @@ again, so they must be idempotent. (Temporal labels this feature experimental.) 
 | Decision | Chosen | Alternative | When to switch |
 | --- | --- | --- | --- |
 | Programming model | Code-first SDK with deterministic replay | Declarative state machine (Step Functions ASL) | Simple, short flows mostly calling managed cloud services; teams that want no determinism rules |
+| Where it runs | Separate engine plus worker fleet | Checkpoint and replay inside a serverless platform, such as [AWS Lambda durable functions](https://docs.aws.amazon.com/lambda/latest/dg/durable-functions.html) (December 2025; runs up to one year) | Single-cloud teams with moderate volume; the determinism rules still apply, because the handler is replayed |
 | Durable state | Event history + mutable state cache | Checkpoint the state after each step | When history replay costs more than it buys (tiny, fixed-shape flows) |
 | Dispatch | Long-poll task queues | Push to registered workers | Very low-latency, trusted, homogeneous fleets |
 | Activity guarantee | At-least-once + idempotency keys | At-most-once (no retries) | Side effects that cannot be deduplicated, with a manual "unknown outcome" path |
@@ -734,9 +735,9 @@ again, so they must be idempotent. (Temporal labels this feature experimental.) 
 
 | | Durable execution (Temporal, Cadence) | DAG scheduler (Airflow) | Job scheduler ([case study](job-scheduler.md)) |
 | --- | --- | --- | --- |
-| Unit | A workflow execution of arbitrary code | A DAG run per data interval | One job occurrence |
-| Triggered by | API start, signal, schedule | Schedule or data interval, plus manual backfill | Cron expression or delay |
-| Waits on external events for days | Yes, durably | Sensors that poll; awkward | No |
+| Unit | A workflow execution of arbitrary code | A DAG run per schedule tick or data interval | One job occurrence |
+| Triggered by | API start, signal, schedule | Schedule, data interval or an upstream data asset, plus manual backfill | Cron expression or delay |
+| Waits on external events for days | Yes, durably | Sensors that poll, or [deferrable operators](https://airflow.apache.org/docs/apache-airflow/stable/authoring-and-scheduling/deferring.html) that free the worker slot; awkward | No |
 | Passing data between steps | Values in history (bounded size) | XComs are "only designed for small amounts of data" ([Airflow XComs](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/xcoms.html)); real data goes in storage | Not applicable |
 | Compensation and sagas | Native in code | Manual | No |
 | Backfill of past dates | Possible but not the model | First-class | Catch-up policies |

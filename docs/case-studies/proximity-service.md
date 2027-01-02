@@ -219,7 +219,7 @@ or two leaves regardless of density.
 **Decision**: geohash (or S2) cells in memory for the initial design, because they map cleanly onto caching,
 DB indexes and sharding keys; adopt variable precision by density (precision 6 in dense cities, 4–5 in rural
 areas) to get most of the quadtree's adaptivity. Use [Redis GEOSEARCH](https://redis.io/docs/latest/commands/geosearch/),
-[PostGIS](https://postgis.net/) or [Elasticsearch geo queries](https://www.elastic.co/guide/en/elasticsearch/reference/current/geo-queries.html)
+[PostGIS](https://postgis.net/) or [Elasticsearch geo queries](https://www.elastic.co/docs/reference/query-languages/query-dsl/geo-queries)
 in v1 rather than writing your own.
 
 ### 7.2 Radius expansion and "nearest K"
@@ -379,5 +379,5 @@ generator for those queries.
 - Google, [S2 Geometry](https://s2geometry.io/); Uber, [H3](https://h3geo.org/).
 - Redis, [Geospatial indexes](https://redis.io/docs/latest/develop/data-types/geospatial/) and [GEOSEARCH](https://redis.io/docs/latest/commands/geosearch/).
 - [PostGIS](https://postgis.net/) — spatial extension for PostgreSQL.
-- Elastic, [Geo queries](https://www.elastic.co/guide/en/elasticsearch/reference/current/geo-queries.html).
+- Elastic, [Geo queries](https://www.elastic.co/docs/reference/query-languages/query-dsl/geo-queries).
 - Related on this site: [Ride hailing](ride-hailing.md), [Caching](../building-blocks/caching.md), [Replication](../building-blocks/replication.md), [Search & inverted indexes](../building-blocks/search.md), [Relational databases](../building-blocks/databases-relational.md), [Estimation](../foundations/estimation.md).

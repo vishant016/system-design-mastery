@@ -50,14 +50,14 @@ wrong choice for you. If you cannot fill in (c), the post has not told you enoug
 | [Uber](uber.md) | Microservices to DOMA, Schemaless and Docstore on MySQL, H3, Ringpop, Cadence, the move to Spanner | Put stable gateways in front of domains, and choose strong consistency for core state machines that move money |
 | [Discord](discord.md) | MongoDB to Cassandra to ScyllaDB, Rust data services, Elixir guild processes | Design the partition key from the dominant query, and coalesce hot reads before they reach the database |
 | [Stripe](stripe.md) | Idempotency keys, date-based API versioning, four rate limiters, online migrations | Make retries safe and changes reversible: idempotent writes, pinned versions, dual-write migrations |
-| [Amazon Builders' Library](amazon.md) | Timeouts, retries with backoff and jitter, static stability, shuffle sharding, load shedding | Assume your dependencies will fail and design so failure does not multiply load or spread |
+| [Amazon Builders' Library](amazon.md) | Timeouts, retries with backoff and jitter, static stability, shuffle sharding, load shedding, the 2025 us-east-1 outage | Assume your dependencies will fail and design so failure does not multiply load or spread |
 | [Shopify](shopify.md) | Modular monolith, pods, preparing for Black Friday / Cyber Monday | You can scale a monolith a long way if you enforce internal boundaries and isolate tenants in the data tier |
 | [WhatsApp](whatsapp.md) | Erlang, connection-heavy servers, a very small team | Choosing a runtime that fits the workload (millions of lightweight connections) can substitute for headcount |
 | [Figma](figma.md) | Real-time multiplayer editing, scaling Postgres | Pick the simplest consistency model your product semantics allow, and scale the database you know before replacing it |
 | [Slack](slack.md) | Sharded MySQL with Vitess, cellular architecture, real-time messaging | Contain failures by cell or zone so an incident affects a slice of customers, not all of them |
 | [LinkedIn](linkedin.md) | "The Log", Kafka at scale, Espresso, Samza, Venice, Northguard | Make an ordered change log the integration point, and serve derived data from stores built for it |
-| [Airbnb](airbnb.md) | Monolith to SOA, SmartStack, Orpheus idempotency, payments redesign, Airflow, Minerva | Migrate by shadowing and comparing, and make every money-moving step idempotent |
-| [Cloudflare](cloudflare.md) | Anycast edge, Unimog, Quicksilver, Workers isolates, the 2019 and 2025 outages | Treat configuration as code: stage every change that alters runtime behavior and decide failure modes in advance |
+| [Airbnb](airbnb.md) | Monolith to SOA, SmartStack to Istio, Orpheus idempotency, payments redesign, Airflow, Minerva | Migrate by shadowing and comparing, and make every money-moving step idempotent |
+| [Cloudflare](cloudflare.md) | Anycast edge, Unimog, Quicksilver, Workers isolates, the 2019, 2025 and 2026 outages | Treat configuration as code: stage every change that alters runtime behavior and decide failure modes in advance |
 
 <div class="grid cards" markdown>
 

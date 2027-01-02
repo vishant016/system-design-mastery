@@ -48,9 +48,11 @@
   an IdP outage.
 - **Latency:** token endpoint p99 under ~100 ms; interactive login server time under ~300 ms excluding the
   user and deliberate password-hashing cost.
-- **Security:** OAuth 2.0 Security BCP compliance ([RFC 9700](https://datatracker.ietf.org/doc/html/rfc9700)),
-  OWASP password storage, phishing-resistant MFA available to everyone, no long-lived bearer secrets in
-  browsers.
+- **Security:** OAuth 2.0 Security BCP compliance ([RFC 9700](https://datatracker.ietf.org/doc/html/rfc9700)).
+  [OAuth 2.1](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/), which folds the same rules into the
+  core spec, was still an Internet-Draft in December 2026, so cite the RFC as the requirement.
+  Also: OWASP password storage, phishing-resistant MFA available to everyone, and no long-lived bearer secrets
+  in browsers.
 - **Revocation:** a disabled account or revoked session loses access within one access-token lifetime
   (minutes), and immediately on high-risk APIs.
 - **Abuse resistance:** survive credential-stuffing at 100x normal login volume without degrading real users.
@@ -500,7 +502,8 @@ signing for low-volume, long-lived trust anchors such as SAML signing certificat
 relying party** (your domain); you store only the credential ID, the public key and a signature counter. At
 login you send a random challenge; the authenticator signs it after local user verification, and the browser
 includes the origin in the signed data, so a look-alike domain gets a signature that is useless for your site
-([WebAuthn Level 3](https://www.w3.org/TR/webauthn-3/)). A server breach leaks no reusable secret.
+([WebAuthn Level 3](https://www.w3.org/TR/webauthn-3/), a W3C Recommendation since August 2026). A server
+breach leaks no reusable secret.
 
 ```mermaid
 sequenceDiagram
@@ -756,7 +759,7 @@ recovery machinery to exist.
 | Decision | Chosen | Alternative | When to switch |
 | --- | --- | --- | --- |
 | Access token format | Short-lived signed JWT | Opaque token + introspection | Low-volume, high-risk APIs, or when you must revoke instantly |
-| Browser session | Opaque IdP cookie + server-side session | Tokens in browser storage | Never store refresh tokens in JavaScript-accessible storage for first-party web; use a backend-for-frontend |
+| Browser session | Opaque IdP cookie + server-side session | Tokens in browser storage | Never store refresh tokens in JavaScript-accessible storage for first-party web; use a backend-for-frontend, as [RFC 10017](https://www.rfc-editor.org/rfc/rfc10017) (browser-based apps, 2026) describes |
 | Refresh protection | Rotation with reuse detection | Sender-constrained (DPoP, mTLS) | Add DPoP for high-value clients; it protects access tokens too |
 | Key custody | KMS-wrapped keys in memory, frequent rotation | Per-token HSM signing | Low token volume or regulatory mandate |
 | Password hashing | Argon2id at OWASP minimums, isolated pool | bcrypt or PBKDF2 | Legacy compatibility or FIPS requirements |
@@ -837,7 +840,7 @@ recovery machinery to exist.
 
 ## References
 
-- IETF — [RFC 6749: The OAuth 2.0 Authorization Framework](https://datatracker.ietf.org/doc/html/rfc6749) (2012); [RFC 7636: PKCE](https://datatracker.ietf.org/doc/html/rfc7636) (2015); [RFC 9700: OAuth 2.0 Security Best Current Practice](https://datatracker.ietf.org/doc/html/rfc9700) (2025); [RFC 7517: JSON Web Key](https://datatracker.ietf.org/doc/html/rfc7517); [RFC 9068: JWT Profile for OAuth 2.0 Access Tokens](https://datatracker.ietf.org/doc/html/rfc9068); [RFC 7009: Token Revocation](https://datatracker.ietf.org/doc/html/rfc7009); [RFC 7662: Token Introspection](https://datatracker.ietf.org/doc/html/rfc7662); [RFC 9449: DPoP](https://datatracker.ietf.org/doc/html/rfc9449).
+- IETF — [RFC 6749: The OAuth 2.0 Authorization Framework](https://datatracker.ietf.org/doc/html/rfc6749) (2012); [RFC 7636: PKCE](https://datatracker.ietf.org/doc/html/rfc7636) (2015); [RFC 9700: OAuth 2.0 Security Best Current Practice](https://datatracker.ietf.org/doc/html/rfc9700) (2025); [RFC 10017: OAuth 2.0 for Browser-Based Applications](https://www.rfc-editor.org/rfc/rfc10017) (2026); [RFC 7517: JSON Web Key](https://datatracker.ietf.org/doc/html/rfc7517); [RFC 9068: JWT Profile for OAuth 2.0 Access Tokens](https://datatracker.ietf.org/doc/html/rfc9068); [RFC 7009: Token Revocation](https://datatracker.ietf.org/doc/html/rfc7009); [RFC 7662: Token Introspection](https://datatracker.ietf.org/doc/html/rfc7662); [RFC 9449: DPoP](https://datatracker.ietf.org/doc/html/rfc9449).
 - OpenID Foundation — [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0.html); [Back-Channel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html).
 - OASIS — [SAML 2.0 Assertions and Protocols (core)](https://docs.oasis-open.org/security/saml/v2.0/saml-core-2.0-os.pdf) (2005).
 - W3C — [Web Authentication Level 3](https://www.w3.org/TR/webauthn-3/).

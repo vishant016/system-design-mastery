@@ -47,8 +47,8 @@ flowchart LR
 
     ---
 
-    How to use this site, three learning paths, a 28-module course track, and the design framework
-    used on every page.
+    How to use this site, four learning paths (start with the 12-week plan if unsure), and the design
+    framework used in every case study.
 
     [:octicons-arrow-right-24: Get oriented](start/index.md)
 
@@ -56,8 +56,8 @@ flowchart LR
 
     ---
 
-    Latency numbers, back-of-the-envelope math, availability and SLOs, networking, API design,
-    and queueing theory.
+    Fundamentals, the scaling journey, latency numbers, back-of-the-envelope math, availability and
+    SLOs, networking, API design, and queueing theory.
 
     [:octicons-arrow-right-24: Foundations](foundations/index.md)
 
@@ -102,8 +102,8 @@ flowchart LR
     ---
 
     60 end-to-end designs, from URL shorteners to stock exchanges, video conferencing, Kubernetes-style
-    orchestrators, identity providers and data lakehouses,
-    each with estimates, APIs, data models, deep dives and failure tables.
+    orchestrators, identity providers and data lakehouses, each with estimates, APIs, data models,
+    deep dives and failure tables.
 
     [:octicons-arrow-right-24: Case studies](case-studies/index.md)
 
@@ -121,8 +121,7 @@ flowchart LR
     ---
 
     How Netflix, Uber, Discord, Stripe, Amazon, Shopify, WhatsApp, Figma, Slack, LinkedIn,
-    Airbnb and Cloudflare built
-    their systems, from their own engineering write-ups.
+    Airbnb and Cloudflare built their systems, from their own engineering write-ups.
 
     [:octicons-arrow-right-24: Real world](real-world/index.md)
 
@@ -141,7 +140,8 @@ flowchart LR
 
     Interactive simulations: consistent hashing, queueing, load balancing, rate limiters,
     cache eviction, quorums, Raft, Bloom filters, retry storms, geohashes, logical clocks, tail latency,
-    sharding, autoscaling, LSM compaction, gossip and CRDTs.
+    sharding, autoscaling, LSM compaction, gossip, CRDTs, replication lag, two-phase commit, message
+    retries and vector search.
 
     [:octicons-arrow-right-24: Play with the labs](labs/index.md)
 

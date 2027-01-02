@@ -290,6 +290,9 @@ The costs, which a strong answer names:
 - **Hints accumulate.** If B is down for hours, E's hint store grows and replay causes a load spike.
   Cap hint retention (for example, three hours) and fall back to anti-entropy repair for longer outages.
 - **Hints are best effort.** If E dies before replaying, only Merkle repair saves you.
+- **Not every descendant does this.** Cassandra also stores hints, but a hint does not count toward ONE,
+  QUORUM or ALL (only toward the special level ANY), so its quorums stay strict and a QUORUM write fails
+  when two of three replicas are down. Say which behavior you are choosing.
 
 ### 7.4 Conflicting versions: vector clocks vs last-write-wins
 
@@ -378,9 +381,13 @@ number of files a read must consult.
 | Size-tiered | Low | Higher (many overlapping files) | Up to 2x during big compactions | Write-heavy, append-mostly |
 | Leveled | Higher (data rewritten ~10x per level) | Low (one file per level) | ~10% | Read-heavy, update-heavy |
 | Time-window | Low | Low for time-ordered reads | Low | TTL'd time-series data |
+| Unified (Cassandra 5.0+) | Tunable between size-tiered and leveled | Tunable | Tunable | Mixed or changing workloads; sharded, so big compactions run in parallel |
 
 **Decision:** leveled compaction by default (our reads outnumber writes 3:1 and keys are updated in
-place), time-window compaction for TTL-heavy tables. The [RocksDB wiki](https://github.com/facebook/rocksdb/wiki)
+place), time-window compaction for TTL-heavy tables. If you run Cassandra 5.0 or later rather than
+building your own engine, its docs recommend the
+[unified compaction strategy](https://cassandra.apache.org/doc/latest/cassandra/managing/operating/compaction/ucs.html)
+for most workloads; you set the same trade-off with a scaling parameter instead of switching strategy. The [RocksDB wiki](https://github.com/facebook/rocksdb/wiki)
 and [LevelDB implementation notes](https://github.com/google/leveldb/blob/main/doc/impl.md) document these
 engines well.
 
@@ -402,7 +409,9 @@ size.
 
 Costs: building trees requires reading the data (schedule it, throttle it); trees must be rebuilt as data
 changes; with many vnodes there are many trees. Run repair incrementally and continuously, range by range,
-with a scheduler that guarantees each range is repaired within the tombstone grace period.
+with a scheduler that guarantees each range is repaired within the tombstone grace period. Cassandra left
+this to external tools for years; release 5.0.8 (2026) added a built-in
+[auto-repair scheduler](https://cassandra.apache.org/doc/latest/cassandra/managing/operating/auto_repair.html).
 
 ### 7.7 Membership and failure detection with gossip
 
@@ -518,7 +527,7 @@ lost.
     partition (Cassandra's partition key plus clustering columns).
 
 ??? question "What dominates p99 latency and how do you cut it?"
-    The R-th slowest replica, which is affected by compaction, GC pauses and noisy disks. Use speculative
+    The R-th fastest replica (the slowest one you wait for), which is affected by compaction, GC pauses and noisy disks. Use speculative
     retries, route reads to the fastest replicas based on observed latency, keep compaction throttled, and
     keep partitions small.
 

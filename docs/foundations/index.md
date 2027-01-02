@@ -52,7 +52,7 @@ without being prompted.
 8. [API design](api-design.md).
 
 If you are short on time, pages 1–5 are the minimum before any case-study practice. Budget about two
-weeks for the whole section at 8–10 hours a week, including labs (see the [roadmap](../start/roadmap.md)).
+weeks for the whole section at 8–10 hours a week, including labs (see the [12-week plan](../practice/index.md#the-12-week-plan)).
 
 ## Pages in this section
 

@@ -129,10 +129,10 @@ CREATE TABLE analytics.events (
   country    STRING,
   event_type STRING,
   event_time TIMESTAMP,
-  payload    STRING
+  payload    VARIANT                              -- semi-structured; needs Iceberg format v3
 ) USING iceberg
 PARTITIONED BY (days(event_time))                 -- hidden partitioning: no event_date column
-TBLPROPERTIES ('write.target-file-size-bytes' = '536870912');
+TBLPROPERTIES ('format-version' = '3', 'write.target-file-size-bytes' = '536870912');
 
 ALTER TABLE analytics.events WRITE ORDERED BY country, user_id;     -- clustering for data skipping
 ALTER TABLE analytics.events ADD COLUMN app_version STRING;         -- metadata-only change
@@ -215,6 +215,12 @@ The [Iceberg table spec](https://iceberg.apache.org/spec/) defines these layers:
 - **Delete files**: row-level deletes. Format v3 uses **deletion vectors** (a bitmap of deleted positions
   per data file) in place of v2's position delete files. Equality delete files ("delete rows where
   id = 5") may be written in v2 and v3; draft v4 forbids new ones.
+
+**Which format version?** Versions 1 to 3 are complete and adopted. v3 adds deletion vectors, row lineage
+and the `VARIANT` type, and became generally available on major platforms during 2026 (for example
+[Snowflake in May](https://docs.snowflake.com/en/release-notes/2026/other/2026-05-07-iceberg-v3-ga)). A
+table upgrade is one-way, so before you run it confirm that **every** engine that reads the table
+supports v3. The oldest reader sets your version.
 
 **Catalog.** A transactional database mapping `(namespace, table) → current metadata location`, plus
 grants, tags, lineage and audit. It must support **compare-and-swap** on that pointer. It is small (one
@@ -335,11 +341,19 @@ Amazon S3 had neither, so Databricks ran a lightweight coordination service for 
 ([Armbrust et al., VLDB 2020](https://www.vldb.org/pvldb/vol13/p3411-armbrust.pdf)). S3 added
 conditional writes with `If-None-Match` in August 2024
 ([AWS announcement](https://aws.amazon.com/about-aws/whats-new/2024/08/amazon-s3-conditional-writes/)),
-removing that gap.
+removing that gap, and open-source Delta Lake can use them natively since
+[4.5.0](https://github.com/delta-io/delta/releases) (December 2026), so multi-cluster writes no longer
+need a DynamoDB lock table. Delta is also moving toward catalog-managed commits, the same model as
+Iceberg.
 
 **Decision: a catalog service with CAS in a replicated database**, not filesystem tricks. A service can
 enforce grants on every load and commit, vend credentials, record an audit trail, support multi-table
-features, and give every engine the same view.
+features, and give every engine the same view. Don't build it: the Iceberg REST API is the common
+interface, implemented by open-source catalogs such as
+[Apache Polaris](https://polaris.apache.org/blog/2026/02/19/apache-polaris-graduates-to-top-level-project/)
+(a top-level Apache project since February 2026) and by the major vendors' managed catalogs. Managed table
+storage such as [Amazon S3 Tables](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables.html)
+also runs compaction and snapshot expiry for you.
 
 **Commit throughput is per table.** Commits to one table are serialized through one pointer. Each commit
 writes a manifest list and a metadata file (which grows with the snapshot log), and every losing writer
@@ -364,10 +378,17 @@ several pointers at once.
 | | Apache Iceberg | Delta Lake | Apache Hudi |
 |---|---|---|---|
 | Source of truth | Metadata tree (metadata file → manifest list → manifests) | Ordered JSON log with periodic Parquet checkpoints | Timeline of instants plus file groups |
-| Commit | Atomic pointer swap in a catalog | Create next log entry atomically (put-if-absent or a coordinator) | Timeline action with concurrency control |
+| Commit | Atomic pointer swap in a catalog | Create next log entry atomically (put-if-absent), or commit through the catalog | Timeline action with concurrency control |
 | Row-level changes | Copy-on-write, deletion vectors (v3) or position deletes (v2), and equality deletes (v2, v3) | Copy-on-write or deletion vectors | Copy-on-write or merge-on-read table types |
-| Partitioning | Hidden partitioning with transforms; partition evolution | Explicit partition columns; clustering options | Explicit partition paths |
+| Partitioning | Hidden partitioning with transforms; partition evolution | Explicit partition columns, or liquid clustering instead of partitions | Explicit partition paths |
 | Typical strength | Engine-neutral spec, huge tables, schema and partition evolution | Deep Spark and Databricks integration | Upsert-heavy, incremental pipelines |
+
+**A different bet: metadata in a database.** [DuckLake](https://ducklake.select/2026/04/13/ducklake-10/)
+(1.0 in April 2026) keeps Parquet in object storage but puts *all* table metadata in a SQL database instead
+of a tree of files. Commits become ordinary database transactions and tiny writes can sit in the
+database until they are worth a Parquet file, which attacks the small-files problem at its source. The
+price is that the database must hold and serve all file metadata, and far fewer engines can read it. It
+suits small and mid-size lakehouses; for 20 PB and many engines, Iceberg's reach wins.
 
 ### 7.2 Physical layout: partitioning, clustering, file size and data skipping
 
@@ -622,7 +643,7 @@ right one.
 | Decision | Chosen | Alternative | Why / when to switch |
 |---|---|---|---|
 | Storage | Open table format on object storage | Proprietary managed warehouse storage | Managed storage is simpler and well optimized; choose it when one engine is enough and lock-in is acceptable |
-| Table format | Iceberg (engine-neutral) | Delta Lake, Hudi | Delta if the platform is Databricks-centered; Hudi for upsert-heavy incremental pipelines |
+| Table format | Iceberg (engine-neutral) | Delta Lake, Hudi, DuckLake | Delta if the platform is Databricks-centered; Hudi for upsert-heavy incremental pipelines; DuckLake for smaller, DuckDB-centered stacks |
 | Commit mechanism | Catalog service with CAS | File-system rename or put-if-absent on storage | A service adds governance, credential vending and audit at the commit point |
 | Row-level updates | Merge-on-read with deletion vectors, compaction | Copy-on-write | COW for rarely updated, read-heavy tables |
 | CDC ingestion | Append bronze + periodic MERGE | Direct streaming upserts | Direct upserts when seconds of freshness matter more than read cost |
@@ -701,6 +722,7 @@ right one.
 
 - Apache Iceberg, [Table specification](https://iceberg.apache.org/spec/), [Reliability](https://iceberg.apache.org/docs/latest/reliability/), [Partitioning](https://iceberg.apache.org/docs/latest/partitioning/), [Evolution](https://iceberg.apache.org/docs/latest/evolution/), [Maintenance](https://iceberg.apache.org/docs/latest/maintenance/), and the [REST catalog spec](https://iceberg.apache.org/rest-catalog-spec/).
 - M. Armbrust et al., [Delta Lake: High-Performance ACID Table Storage over Cloud Object Stores](https://www.vldb.org/pvldb/vol13/p3411-armbrust.pdf), VLDB 2020; [Delta transaction log protocol](https://github.com/delta-io/delta/blob/master/PROTOCOL.md).
+- DuckLake, [DuckLake 1.0](https://ducklake.select/2026/04/13/ducklake-10/), 2026.
 - Apache Hudi, [Table and query types](https://hudi.apache.org/docs/table_types).
 - M. Armbrust, A. Ghodsi, R. Xin, M. Zaharia, [Lakehouse: A New Generation of Open Platforms](https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf), CIDR 2021.
 - B. Dageville et al., [The Snowflake Elastic Data Warehouse](https://doi.org/10.1145/2882903.2903741), SIGMOD 2016.

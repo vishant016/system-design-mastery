@@ -64,11 +64,13 @@ hot keys entirely three times (four phases).
    refuse to let one-time keys displace popular ones. This is why databases use scan-resistant buffer pools (for
    example LRU with a midpoint insertion or a separate scan buffer).
 5. **Stale frequency hurts LFU.** Choose *Shifting hot set*, cache 5%. After each dashed line, LFU's hit ratio
-   collapses and recovers slowly because keys that were popular in the previous phase still have huge counts.
+   collapses to about 5% and barely recovers before the next shift, because keys that were popular in the
+   previous phases still have huge counts. Over the whole run LFU gets about 17%, against 36% for LRU and 45%
+   for W-TinyLFU-lite.
    LRU recovers within a few hundred accesses. W-TinyLFU-lite recovers too, because its sketch is halved
    periodically (aging) and its window admits new keys quickly.
 6. **Diminishing returns.** On Zipf, move the cache size from 1% to 50% and note the hit ratio at 1, 5, 10, 20 and
-   50%. Each doubling buys less. This curve (the miss ratio curve) is how you justify cache memory spend.
+   50%. Each extra percentage point of cache buys less than the one before. This curve (the miss ratio curve) is how you justify cache memory spend.
 7. **Step through LRU vs LFU.** In the step-by-step section, use the default sequence and capacity 3. Watch key
    `A`: LFU keeps it no matter what because its count keeps growing, while LRU evicts it whenever three other keys
    are touched in between. Try `A A A B C D B C D B C D` and see LFU hold on to `A` long after it stopped being used.
@@ -85,7 +87,8 @@ hot keys entirely three times (four phases).
   interactive traffic. Without admission control, one nightly job can evict your hot set and cause a morning
   latency incident.
 - **LRU is the safe default; W-TinyLFU is the better one.** Caffeine (Java) uses W-TinyLFU; Redis offers approximate
-  LRU and LFU with decay (`allkeys-lru`, `allkeys-lfu`); memcached uses a segmented LRU. Plain LFU without aging is
+  LRU and LFU with decay (`allkeys-lru`, `allkeys-lfu`) and, since 8.6, *least recently modified*
+  (`allkeys-lrm`), which ignores reads ([Redis docs](https://redis.io/docs/latest/develop/reference/eviction/)); memcached uses a segmented LRU. Plain LFU without aging is
   rarely right.
 - **Implementation cost is part of the policy.** True LRU needs a linked list update on every hit, which needs a lock
   in a concurrent cache; that is why Redis samples keys to approximate LRU and why FIFO-like policies such as CLOCK

@@ -47,8 +47,10 @@ still have one coupling point. Splitting data without splitting code is impossib
 A **modular monolith** deserves special attention because it is the most underrated option. You keep
 one process but enforce boundaries in the build: module A may only call module B's public interface,
 and may never read B's tables. Shopify runs one of the largest Rails codebases in this style and
-built [Packwerk](https://github.com/Shopify/packwerk) to enforce package boundaries statically. If
-you later need to extract a module into a service, the seams already exist.
+built [Packwerk](https://github.com/Shopify/packwerk) to check dependencies between packages statically. Its
+[2024 retrospective](https://shopify.engineering/a-packwerk-retrospective) is a useful warning: checks for
+"public" and "private" code were removed in version 3 because teams polished APIs instead of untangling
+the dependency graph. Fix the graph first. If you later need to extract a module into a service, the seams already exist.
 
 ### Domain-Driven Design essentials
 
@@ -245,7 +247,7 @@ Before your tenth service, you need these, or each team reinvents them badly:
 - **Deployment**: independent CI/CD per service, progressive delivery (canary, automated rollback).
   See [deployment](../operations/deployment.md).
 - **Service discovery and traffic management**: a registry plus client-side load balancing or a
-  service mesh for mTLS, retries and timeouts. See
+  service mesh (sidecar or sidecarless) for mTLS, retries and timeouts. See
   [gateway, discovery & mesh](../building-blocks/gateway-discovery.md).
 - **Observability**: distributed tracing is non-negotiable. Without a trace ID propagated through
   every hop, a slow request across 12 services is undebuggable. See

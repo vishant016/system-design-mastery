@@ -85,7 +85,9 @@ reachable again.
   anti-entropy (Merkle trees) fixes everything else. Operating a leaderless store means scheduling and monitoring all
   three; skipping repairs for longer than the tombstone grace period can resurrect deleted data.
 - **If you need linearizable reads or compare-and-set**, quorums alone are not enough: use a consensus-based store
-  (Raft or Paxos per key range), as Cassandra does for lightweight transactions.
+  (Raft or Paxos per key range), or the store's own consensus path: Cassandra runs Paxos per partition for
+  lightweight transactions, and its Accord protocol for multi-partition transactions is planned for 6.0
+  (5.0 was the latest stable release at the start of 2027).
 
 ## Related pages
 

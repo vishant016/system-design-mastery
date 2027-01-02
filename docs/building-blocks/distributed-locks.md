@@ -140,7 +140,7 @@ all once the write path uses conditional updates.
 
 ### ZooKeeper: ephemeral sequential znodes
 
-The [ZooKeeper lock recipe](https://zookeeper.apache.org/doc/r3.8.2/recipes.html) is the canonical
+The [ZooKeeper lock recipe](https://zookeeper.apache.org/doc/r3.9.5/recipes.html) is the canonical
 correct design:
 
 ```mermaid
@@ -175,7 +175,7 @@ the design history.
 
 etcd builds the same thing from two primitives. A **lease** has a TTL and is kept alive by the client;
 keys attached to it are deleted when it expires. Every write gets a cluster-wide **revision** number.
-The [concurrency API](https://etcd.io/docs/v3.5/dev-guide/api_concurrency_reference_v3/) lock:
+The [concurrency API](https://etcd.io/docs/v3.7/dev-guide/api_concurrency_reference_v3/) lock:
 
 1. Grant a lease (say a 10 s TTL) and start a keep-alive stream.
 2. In one transaction, create key `/lock/res/<lease-id>` attached to the lease.
@@ -244,6 +244,9 @@ SET lock:res <random-token> NX PX 30000     # acquire if absent, auto-expire in 
 # release only if still ours (atomic compare-and-delete via a Lua script):
 if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end
 ```
+
+Newer versions replace the script with one command: `DELEX lock:res IFEQ <random-token>` from Redis
+8.4, and [`DELIFEQ lock:res <random-token>`](https://valkey.io/commands/delifeq/) from Valkey 9.0.
 
 The random value prevents a client from deleting a lock that has since passed to someone else.
 This is a fine **efficiency lock**. It is not a correctness lock, for two reasons. First, Redis
@@ -399,9 +402,9 @@ in [Event-Driven Architecture](../patterns/event-driven.md).
   Bigtable to elect masters: [OSDI 2006](https://research.google/pubs/pub27897/); see
   [Chubby & ZooKeeper](../papers/chubby-zookeeper.md).
 - **Apache ZooKeeper** documents the lock, leader election and barrier recipes:
-  [ZooKeeper recipes](https://zookeeper.apache.org/doc/r3.8.2/recipes.html).
+  [ZooKeeper recipes](https://zookeeper.apache.org/doc/r3.9.5/recipes.html).
 - **etcd** provides lock and election APIs on top of leases, used heavily by Kubernetes
-  controllers: [etcd concurrency API](https://etcd.io/docs/v3.5/dev-guide/api_concurrency_reference_v3/).
+  controllers: [etcd concurrency API](https://etcd.io/docs/v3.7/dev-guide/api_concurrency_reference_v3/).
 - **Jepsen** found that etcd 3.4.3 locks allowed concurrent holders and that lock services in
   general need fencing for safety: [Jepsen etcd 3.4.3](https://jepsen.io/analyses/etcd-3.4.3).
 - **AWS** published a DynamoDB-based lock client that uses conditional writes and lease durations:
@@ -494,7 +497,7 @@ Sample questions:
 - [Is Redlock safe? — antirez](http://antirez.com/news/101)
 - [Distributed Locks with Redis (Redlock) — Redis docs](https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/)
 - [The Chubby lock service for loosely-coupled distributed systems — Burrows, OSDI 2006](https://research.google/pubs/pub27897/)
-- [ZooKeeper recipes and solutions](https://zookeeper.apache.org/doc/r3.8.2/recipes.html)
-- [etcd concurrency API reference](https://etcd.io/docs/v3.5/dev-guide/api_concurrency_reference_v3/)
+- [ZooKeeper recipes and solutions](https://zookeeper.apache.org/doc/r3.9.5/recipes.html)
+- [etcd concurrency API reference](https://etcd.io/docs/v3.7/dev-guide/api_concurrency_reference_v3/)
 - [Jepsen: etcd 3.4.3](https://jepsen.io/analyses/etcd-3.4.3)
 - [Leases: An efficient fault-tolerant mechanism for distributed file cache consistency — Gray and Cheriton, SOSP 1989](https://dl.acm.org/doi/10.1145/74850.74870)

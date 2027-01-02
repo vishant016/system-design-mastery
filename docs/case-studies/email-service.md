@@ -298,8 +298,13 @@ end of DATA transfers responsibility for the message to you. Two consequences sh
 |---|---|---|---|
 | SPF ([RFC 7208](https://datatracker.ietf.org/doc/html/rfc7208)) | Is this IP allowed to send for the envelope sender's domain? | DNS TXT record listing permitted senders | Checks the envelope domain, not the visible From; breaks on forwarding |
 | DKIM ([RFC 6376](https://datatracker.ietf.org/doc/html/rfc6376)) | Was this message signed by domain d=, and is it unmodified? | Signature over selected headers and body; public key in DNS | Says nothing about the visible From unless aligned; mailing lists that modify messages break it |
-| DMARC ([RFC 9989](https://datatracker.ietf.org/doc/html/rfc9989), which obsoletes [RFC 7489](https://datatracker.ietf.org/doc/html/rfc7489)) | Does the visible From domain pass SPF or DKIM **in alignment**, and what does its owner want done on failure? | DNS policy (none, quarantine, reject) plus aggregate reporting | Needs SPF or DKIM alignment; forwarders and lists need ARC |
+| DMARC ([RFC 9989](https://datatracker.ietf.org/doc/html/rfc9989), which obsoletes [RFC 7489](https://datatracker.ietf.org/doc/html/rfc7489)) | Does the visible From domain pass SPF or DKIM **in alignment**, and what does its owner want done on failure? | DNS policy (none, quarantine, reject) plus aggregate reporting | Needs SPF or DKIM alignment, so forwarding and mailing lists can break it |
 | ARC ([RFC 8617](https://datatracker.ietf.org/doc/html/rfc8617), experimental) | What did authentication look like before an intermediary modified the message? | Intermediaries add signed authentication results | Only as trustworthy as the intermediary |
+
+Treat ARC as a local hint, not a foundation. It never left experimental status, and an IETF working-group
+[draft](https://datatracker.ietf.org/doc/draft-ietf-dmarc-arc-to-historic/) in 2026 proposed retiring it; the group
+judged that premature and expects the DKIM2 work to take it up. [DKIM2](https://datatracker.ietf.org/doc/draft-ietf-dkim-dkim2-spec/),
+which lets each hop sign and describe its changes, was still a draft as of January 2027.
 
 For transport security, receivers and senders use STARTTLS, with MTA-STS
 ([RFC 8461](https://datatracker.ietf.org/doc/html/rfc8461)) to publish "require TLS for my domain" and
@@ -501,9 +506,14 @@ with no history that suddenly sends at full volume looks exactly like a spammer.
   and stay under throttles, 50K external deliveries/s needs ~1,000 IPs on average and ~3,000 at peak,
   plus warmed spares.
 - **Feedback.** Process complaint feedback loops and DMARC aggregate reports; watch receiver dashboards.
-  Gmail's [email sender guidelines](https://support.google.com/mail/answer/81126) are a good example of
-  what large receivers now require of bulk senders: SPF, DKIM and DMARC, one-click unsubscribe
-  ([RFC 8058](https://datatracker.ietf.org/doc/html/rfc8058)), and low user-reported spam rates.
+- **Bulk-sender rules.** Gmail's [sender guidelines](https://support.google.com/mail/answer/81126) have applied
+  since February 2024 to anyone sending more than 5,000 messages a day to Gmail accounts: SPF, DKIM and an
+  aligned DMARC record (`p=none` is enough), TLS, one-click unsubscribe for marketing mail
+  ([RFC 8058](https://datatracker.ietf.org/doc/html/rfc8058)), and a user-reported spam rate below 0.3%.
+  Microsoft's consumer domains require SPF, DKIM and DMARC from high-volume senders too, and refuse failing mail with
+  [`550 5.7.515`](https://support.microsoft.com/en-us/outlook/fix-ndr-error-550-5-7-515-in-outlook-com).
+  Enforce these at submission, per sending domain, so that a misconfigured tenant fails in your UI and not
+  at the receiver.
 
 **Outbound abuse.** Your users' accounts will be compromised. Signals: sudden volume, new recipients,
 login from unusual locations, content that matches phishing campaigns. Responses escalate: route to the

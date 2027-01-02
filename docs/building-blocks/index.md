@@ -203,7 +203,7 @@ Replication, Partitioning and Messaging. Those seven come up in nearly every cas
 | Spiky writes or slow downstream work | [Queues & logs](messaging.md) | Ordering, duplicates, unbounded backlog |
 | Fan-out to many consumers or systems | [Pub/sub and logs](messaging.md), change data capture | Schema evolution, consumer lag |
 | Full-text, fuzzy or faceted queries | [Search](search.md) | Index lag, reindexing cost |
-| Large files, images, video, backups | [Object Storage](object-storage.md) + [CDN](cdn.md) | Egress cost, consistency of listings |
+| Large files, images, video, backups | [Object Storage](object-storage.md) + [CDN](cdn.md) | Egress cost, no atomic rename or in-place update |
 | Abuse, noisy tenants, overload protection | [Rate Limiting](rate-limiting.md), gateway quotas | Distributed counter accuracy, fairness |
 | Need globally unique, sortable IDs | [Unique ID Generation](id-generation.md) | Clock skew, hot partitions from sequential keys |
 | "Have we seen this?" or counting at huge scale | [Probabilistic Data Structures](probabilistic.md) | False positives, error bounds |

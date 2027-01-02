@@ -166,6 +166,9 @@ erDiagram
 - **SEAT** rows are the inventory for reserved seating: one row per (event, seat) with status
   `AVAILABLE | HELD | SOLD`, the owning hold and expiry, and a version for optimistic concurrency.
 - **GA_INVENTORY** is a counter per price tier for general admission.
+- **Price** shown anywhere, including the seat map, is the total with mandatory fees. In the US the FTC's rule on
+  unfair or deceptive fees ([16 CFR Part 464](https://www.ecfr.gov/current/title-16/chapter-I/subchapter-D/part-464),
+  in force since May 2025) covers live-event tickets, so store the fee breakdown but return the total first.
 - **TICKET** has a **unique constraint on (event_id, seat_id) among active tickets** — a partial unique index
   `WHERE status = 'ACTIVE'`, so a refunded seat (old ticket voided) can be resold — the last line of defense
   against double selling even if application logic is wrong.
@@ -181,7 +184,7 @@ stateDiagram-v2
     [*] --> Available
     Available --> Held: hold placed, conditional write
     Held --> Available: hold expired or released
-    Held --> Sold: payment captured, hold still valid
+    Held --> Sold: payment authorized, hold still valid
     Held --> Held: hold extended while payment in flight
     Sold --> Available: order refunded or cancelled
     Sold --> [*]
@@ -425,6 +428,12 @@ Bots exist because underpriced tickets resell at a profit. Layers:
 - **Limits**: per-account, per-payment-card and per-address ticket limits; one active hold per account.
 - **Post-hoc enforcement**: cancel orders that violate limits; delayed ticket delivery (mobile tickets that
   appear close to the event and are tied to the app) reduces resale value of bot purchases.
+
+Keep an audit trail of every limit decision. In the US, the FTC sued Ticketmaster under the BOTS Act, alleging
+that it let brokers get around its purchase limits, and in 2026 the court
+[refused to dismiss the case](https://www.ticketnews.com/2026/09/ticketmaster-ftc-bots-act-lawsuit-dismissal-denied/)
+(a ruling that the claim can proceed, not a finding of violation). A limit that is displayed but not enforced
+across linked accounts is therefore a legal risk as well as a product one.
 
 There is no single fix; the goal is to raise bot cost above resale margin. See
 [security architecture](../operations/security.md).

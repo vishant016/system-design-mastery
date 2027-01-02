@@ -288,6 +288,12 @@ job ([Netflix, 2018](https://netflixtechblog.com/keystone-real-time-stream-proce
   ([Netflix, 2020](https://netflixtechblog.com/how-netflix-scales-its-api-with-graphql-federation-part-1-ae3557c187e2)).
   The same post notes that materialized copies of other teams' data caused inconsistency that was the top
   studio support issue in 2018.
+- **Live streaming broke the "fill it in advance" assumption.** A live segment cannot be pushed overnight;
+  it exists for seconds before millions of devices want it. Netflix built a **Live Origin** between its
+  cloud encoding pipelines and Open Connect. Redundant pipelines each produce every segment and the origin
+  serves a valid copy, so a defect in one pipeline is hidden. Its storage moved from S3 to a replicated
+  key-value store with a cache in front, because a late write is as bad as a lost one
+  ([Netflix, 2025](https://netflixtechblog.com/netflix-live-origin-41f1b0ad5371)).
 
 ## Lessons you can reuse
 
@@ -374,3 +380,4 @@ job ([Netflix, 2018](https://netflixtechblog.com/keystone-real-time-stream-proce
 - Costello, Livengood (2016). [Netflix and Fill](https://netflixtechblog.com/netflix-and-fill-c43a32b490c0).
 - Netflix (2018). [Keystone Real-time Stream Processing Platform](https://netflixtechblog.com/keystone-real-time-stream-processing-platform-a3ee651812a).
 - Netflix (2020). [How Netflix Scales its API with GraphQL Federation (Part 1)](https://netflixtechblog.com/how-netflix-scales-its-api-with-graphql-federation-part-1-ae3557c187e2).
+- Netflix (2025). [Netflix Live Origin](https://netflixtechblog.com/netflix-live-origin-41f1b0ad5371).

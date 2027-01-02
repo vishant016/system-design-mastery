@@ -82,6 +82,8 @@ writes and routing choices come from separate seeded streams, so every policy se
 timeline. The comparison table at the bottom reruns all six policies for 60 simulated seconds on your
 current settings.
 
+## The lab
+
 <div class="sd-lab" id="lab-replication-lag"></div>
 
 ## Things to try

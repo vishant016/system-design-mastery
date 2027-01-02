@@ -17,7 +17,7 @@ This question is huge; scope it aggressively and say so.
 | Question | Why it matters | Assumed answer |
 |---|---|---|
 | Whole-web search or site search? | Site search is one Elasticsearch cluster; web search is a planet-scale system | Whole web, but at "high level" depth |
-| Index size? | Shards, storage, build time | ~50B pages in the serving index (an assumption for estimation) |
+| Index size? | Shards, storage, build time | ~50B pages in the serving index (an assumption for estimation; Google's head of search ranking [testified](https://searchengineland.com/how-google-search-ranking-works-pandu-nayak-435395) in 2023 to roughly 400B documents as of 2020) |
 | Query volume? | Replicas, caching | ~100K QPS average, 300K peak |
 | Latency target? | Fan-out and tail strategy | p50 ~200 ms, p99 < 1 s server-side |
 | Freshness expectation? | Tiered index, incremental updates | News within minutes, popular pages within hours–days, long tail within weeks |
@@ -41,7 +41,7 @@ This question is huge; scope it aggressively and say so.
 - **Relevance**: measured offline (human raters, NDCG) and online (click and abandonment metrics, A/B tests).
 - **Cost efficiency**: index storage and per-query CPU dominate; caches and tiering matter.
 
-**Out of scope**: ads, knowledge panels, image/video search, query autocomplete (see [typeahead](typeahead.md)),
+**Out of scope**: ads, knowledge panels, AI-generated answers (see the follow-up in section 11), image/video search, query autocomplete (see [typeahead](typeahead.md)),
 anti-spam internals.
 
 ## 3. Back-of-the-envelope estimates
@@ -445,7 +445,16 @@ See [caching](../building-blocks/caching.md) and the [cache eviction lab](../lab
     As an additional retrieval source: an approximate nearest-neighbor index over document embeddings returns
     candidates that lexical matching misses (paraphrases), merged with lexical candidates before re-ranking. It
     is also document-partitioned and has the same fan-out and tail issues, plus a much higher memory cost per
-    document.
+    document. See the [vector database](vector-database.md) case study.
+
+??? question "How would you add an AI-generated answer above the results?"
+    Treat it as a consumer of this system, not a replacement: retrieve and re-rank as usual, pass the top
+    passages to a language model, and require each claim to cite one of them. Three things change. Latency:
+    generation takes seconds, so return the links first and stream the answer in. Cost: a generated answer
+    costs far more than a result page, so trigger it only for queries where it helps and cache by normalized
+    query. Quality: one wrong answer does more harm than one bad link in ten, so check that claims are
+    grounded in the sources, suppress it on sensitive topics, and defend against instructions hidden in
+    crawled pages. See [RAG platform](rag-platform.md) and [LLM serving](llm-serving.md).
 
 ## References
 

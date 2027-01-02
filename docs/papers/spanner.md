@@ -186,8 +186,11 @@ Because every committed write has a globally meaningful timestamp, reads do not 
 Each replica tracks a **safe time** \( t_{safe} \): the highest timestamp at which it knows it has
 seen every write. It is the minimum of what its Paxos log has applied and the earliest prepare
 timestamp of any in-flight transaction. A replica can serve a read at \( t \) if \( t \leq t_{safe} \),
-otherwise it waits. This is how a read in Sydney can be strictly consistent without talking to a
-leader in Iowa, as long as the local replica is caught up.
+otherwise it waits. This is how a snapshot read in Sydney can be served without talking to a leader in
+Iowa, as long as the local replica is caught up. A **strong read** (the latest data) is different: in
+today's Spanner a non-leader replica first asks the leader which timestamp to read at, a small message,
+and then serves the data locally
+([replication docs](https://docs.cloud.google.com/spanner/docs/replication)).
 
 ### Schema changes and F1
 
@@ -199,7 +202,7 @@ timestamps are global, every server agrees on the switch-over point.
 **F1**, the ads database (VLDB 2013), is a SQL layer built on Spanner that replaced the sharded
 MySQL. F1 added a full SQL engine, secondary indexes, and an asynchronous schema-change protocol.
 Its experience pushed Spanner itself toward SQL, described in "Spanner: Becoming a SQL System"
-(SIGMOD 2017), and Cloud Spanner became a public service in 2017.
+(SIGMOD 2017), and it became a public Google Cloud service in 2017.
 
 ## What was clever
 
@@ -221,7 +224,7 @@ Its experience pushed Spanner itself toward SQL, described in "Spanner: Becoming
 **Write latency is high by design.** A write commits only after a Paxos majority acknowledges; with
 replicas spread across regions that is tens of milliseconds, plus commit wait, plus two-phase
 commit for multi-group transactions. Applications must design schemas (interleaving, key choice)
-so that common transactions touch one group and leaders sit near writers. Cloud Spanner's regional
+so that common transactions touch one group and leaders sit near writers. Spanner's regional
 configurations exist partly because many applications do not need cross-region synchronous writes.
 
 **CAP did not go away.** Eric Brewer's 2017 note "Spanner, TrueTime and the CAP Theorem" explains
@@ -234,8 +237,15 @@ rare enough that availability in practice exceeds five nines. See
 later Spanner became a full SQL database with a SQL query processor, and directories were
 generalized into splits that can be divided by load.
 
-**Most people cannot buy TrueTime.** Open-source systems inspired by Spanner had to find another
-path, which is the most instructive part of the story.
+**TrueTime was Google-only for a decade.** Open-source systems inspired by Spanner had to find another
+path, which is the most instructive part of the story. Bounded clocks have since become easier to get:
+
+- **Aurora DSQL** (2025) builds coordination-free snapshot reads on the precise clocks AWS offers in
+  its data centers (see [Aurora](aurora.md)).
+- **Spanner Omni** (generally available September 2026) is Spanner you run yourself, without GPS or atomic
+  clocks. A daemon on each host syncs with a primary time server and derives its uncertainty interval
+  from the round-trip time and a drift bound. The algorithm is unchanged; only the size of
+  \( \epsilon \), and so the commit wait, depends on your network.
 
 ### The alternative: CockroachDB and hybrid logical clocks
 
@@ -248,7 +258,7 @@ physical clocks lag.
 |---|---|---|
 | Clock source | TrueTime (GPS + atomic, \( \epsilon \) of a few ms) | NTP plus HLC, max offset ~500 ms |
 | How uncertainty is handled | Writer waits \( \approx 2\epsilon \) before acknowledging (commit wait) | Reader treats values within its uncertainty window as ambiguous and **restarts** at a higher timestamp |
-| Guarantee | Strict serializability (external consistency) | Serializable, with linearizable reads and writes per key; not strict serializability across unrelated keys |
+| Guarantee | Strict serializability (external consistency) | Serializable by default, with linearizable reads and writes per key; not strict serializability across unrelated keys |
 | Cost profile | Small, fixed write latency tax | Occasional read restarts and retries under contention; no hardware dependency |
 | Clock failure handling | Evict machines with bad clocks | Nodes shut themselves down if their offset from peers approaches the maximum |
 
@@ -352,6 +362,9 @@ precise time services) shrink the uncertainty window for both approaches.
   [research.google](https://research.google/pubs/spanner-truetime-and-the-cap-theorem/)
 - Google Cloud documentation. "Spanner: TrueTime and external consistency."
   [cloud.google.com](https://cloud.google.com/spanner/docs/true-time-external-consistency)
+- Google Cloud. "Spanner Omni" general availability (2026) and its time documentation.
+  [Announcement](https://cloud.google.com/blog/products/databases/spanner-omni-deploy-anywhere-version-of-spanner-is-now-ga) ·
+  [TrueTime in Spanner Omni](https://docs.cloud.google.com/spanner-omni/true-time-external-consistency)
 - Kulkarni et al. "Logical Physical Clocks and Consistent Snapshots in Globally Distributed
   Databases" (hybrid logical clocks). 2014.
   [PDF](https://cse.buffalo.edu/tech-reports/2014-04.pdf)

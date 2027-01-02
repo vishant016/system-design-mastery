@@ -305,7 +305,7 @@ Most of the latency budget is on the client and network, so the client is part o
   overwrite newer results. Tag requests with the prefix and render only if it still matches the input.
 - **Local cache** keyed by (prefix, index_version). Backspacing is free. Prefetch: when "new" returns, the
   client can filter its results locally for "new " while waiting.
-- **HTTP caching**: `Cache-Control: max-age` of minutes for non-personalized prefixes ([MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control)).
+- **HTTP caching**: `Cache-Control: max-age` of minutes for non-personalized prefixes ([MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control)).
 - **Connection reuse** (HTTP/2 or HTTP/3) to avoid a TLS handshake per keystroke; warm the connection when the
   search box gains focus.
 - **IME composition**: for languages typed through input methods (Chinese, Japanese), do not query on
@@ -415,6 +415,13 @@ suggestions with a transliteration model as a separate candidate source.
     global prefix index for everyone else, merged by a frontend. Facebook described this layered approach in
     [The Life of a Typeahead Query](https://engineering.fb.com/2010/05/17/web/the-life-of-a-typeahead-query/).
 
+??? question "Would you use a language model to generate suggestions?"
+    Not on the keystroke path by default: a 20 ms p99 and hundreds of thousands of QPS make a model call per
+    request slow and expensive, and generated text needs the same policy review as logged queries. Use models
+    offline instead: to generate and score candidates for rare prefixes, classify policy risk and cluster
+    near-duplicates, then ship the results in the same immutable index. A small model at request time can
+    pay off for long, unseen prefixes, behind a timeout and the serve-time filter.
+
 ??? question "What is the effect of halving the debounce interval?"
     Roughly up to double the request rate for fast typists, with diminishing latency benefit because typing
     gaps are already 200–300 ms. Measure: user-perceived latency (time from keystroke to render) vs QPS cost.
@@ -428,7 +435,7 @@ suggestions with a transliteration model as a separate candidate source.
 ## References
 
 - Facebook Engineering, [The Life of a Typeahead Query](https://engineering.fb.com/2010/05/17/web/the-life-of-a-typeahead-query/).
-- Google, [How Google autocomplete works in Search](https://blog.google/products/search/how-google-autocomplete-works-search/) and [autocomplete policies](https://support.google.com/websearch/answer/7368877).
+- Google, [How Google autocomplete works in Search](https://blog.google/products-and-platforms/products/search/how-google-autocomplete-works-search/) and [autocomplete policies](https://support.google.com/websearch/answer/7368877).
 - Unicode, [UAX #15: Unicode Normalization Forms](https://www.unicode.org/reports/tr15/).
-- MDN, [Cache-Control](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control) and [compositionend event](https://developer.mozilla.org/en-US/docs/Web/API/Element/compositionend_event).
+- MDN, [Cache-Control](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control) and [compositionend event](https://developer.mozilla.org/en-US/docs/Web/API/Element/compositionend_event).
 - Related on this site: [Caching](../building-blocks/caching.md), [CDN & Edge](../building-blocks/cdn.md), [Probabilistic data structures](../building-blocks/probabilistic.md), [Search & inverted indexes](../building-blocks/search.md), [Leaderboard & top-K](leaderboard-top-k.md), [Cache eviction lab](../labs/cache-eviction.md).

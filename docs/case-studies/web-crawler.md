@@ -178,7 +178,7 @@ sequenceDiagram
     participant U as URL-seen
     F->>W: next URL for host example.org (allowed now)
     W->>D: resolve example.org
-    D-->>W: 93.184.215.14 (cached, TTL ok)
+    D-->>W: 192.0.2.10 (cached, TTL ok)
     W->>R: is /news/today allowed for our agent
     R-->>W: allowed
     W->>H: GET /news/today (If-Modified-Since, gzip)
@@ -294,11 +294,33 @@ Key behaviors to implement:
   unreachable.
 - Match the most specific user-agent group; apply the longest matching `Allow`/`Disallow` rule.
 - If robots.txt returns a 4xx status (such as 404), the crawler may access any path. If it is unreachable
-  because of server or network errors (5xx), assume complete disallow until it can be fetched.
+  because of server or network errors (5xx), assume complete disallow until it can be fetched. Treat `429`
+  like a 5xx, as [Google does](https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec): a
+  host telling you to slow down has not granted access.
+- Parse at least the first 500 KiB (the RFC's minimum) and cap what you read beyond that.
 - `Crawl-delay` is not part of the RFC. Some crawlers honor it anyway; treat it as a hint that only ever
   slows you down.
 - Respect `<meta name="robots" content="noindex, nofollow">` and the `X-Robots-Tag` header during
   parsing.
+
+**Purpose matters now, not just paths.** Since AI training crawlers arrived, site owners want to allow
+search and refuse training, which path rules for one user agent cannot express. What to support in 2027:
+
+- **One product token per purpose** (for example `ExampleBot-Search` and `ExampleBot-Training`), so
+  a site can block one without the other. Carry the allowed purposes with each stored page, or a downstream
+  team will train on content fetched for search.
+- **Usage preferences.** The IETF AIPREF group is adding a `Content-Usage` rule to robots.txt and an HTTP
+  header ([draft-ietf-aipref-attach](https://datatracker.ietf.org/doc/draft-ietf-aipref-attach/), still a
+  draft at the end of 2026). Parse and store it, and expect the vocabulary to change.
+- **Signed requests.** Web Bot Auth
+  ([IETF draft](https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/)) uses HTTP Message
+  Signatures so a site can verify a bot without IP lists. Google's own support is
+  [experimental](https://developers.google.com/crawling/docs/crawlers-fetchers/web-bot-auth), so keep
+  published IP ranges and reverse DNS too.
+- **Being blocked by default.** CDNs enforce these choices at the edge: Cloudflare lets sites treat
+  search, agent and training bots separately, and a crawler that mixes purposes gets the
+  [most restrictive rule](https://blog.cloudflare.com/content-independence-day-ai-options/). Track `403`s and
+  challenges per CDN as a coverage metric; the fix is identification or an agreement, never evasion.
 
 Also read site-provided signals: [sitemaps](https://www.sitemaps.org/protocol.html) give URL lists and
 `lastmod` hints that make discovery and recrawl cheaper for both sides.
@@ -391,7 +413,7 @@ When a host trips several of these, lower its priority and budget automatically 
 A crawler at this scale can cause real harm to small sites. Principles a principal engineer enforces:
 
 - Obey robots.txt, meta robots and `X-Robots-Tag`, and back off on `429` and `503` (see Google's guidance
-  on [reducing crawl rate](https://developers.google.com/search/docs/crawling-indexing/reduce-crawl-rate)
+  on [reducing crawl rate](https://developers.google.com/crawling/docs/crawlers-fetchers/reduce-crawl-rate)
   for how site owners expect crawlers to behave).
 - Identify yourself: a stable `User-Agent` with a URL explaining the crawler and how to contact you or opt
   out, and publish your crawler IP ranges so sites can verify you.
@@ -490,7 +512,9 @@ A crawler at this scale can cause real harm to small sites. Principles a princip
 - Heydon and Najork, [Mercator: A Scalable, Extensible Web Crawler](https://www.cs.cornell.edu/courses/cs685/2002fa/mercator.pdf) (1999) — front and back queues, politeness, URL-seen test.
 - Manku, Jain and Das Sarma, [Detecting Near-Duplicates for Web Crawling](https://research.google/pubs/detecting-near-duplicates-for-web-crawling/) (WWW 2007) — SimHash at web scale.
 - [RFC 9309: Robots Exclusion Protocol](https://www.rfc-editor.org/rfc/rfc9309).
-- [Google Search Central: robots.txt introduction](https://developers.google.com/search/docs/crawling-indexing/robots/robots_txt).
+- [How Google interprets the robots.txt specification](https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec).
+- IETF drafts: [AI preferences in robots.txt](https://datatracker.ietf.org/doc/draft-ietf-aipref-attach/) and
+  [Web Bot Auth](https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/).
 - [Sitemaps protocol](https://www.sitemaps.org/protocol.html).
 - [Common Crawl](https://commoncrawl.org/) — open web crawl data in WARC format.
 - [SimHash](https://en.wikipedia.org/wiki/SimHash) — overview of the technique.

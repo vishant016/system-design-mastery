@@ -64,8 +64,8 @@ $$
 5 \times 10^7 \times 100\ \text{B} = 5\ \text{GB}
 $$
 
-- CPU: `ZADD` and `ZREVRANK` are O(log N), and \(\log_2(5 \times 10^7) \approx 26\) skip-list levels,
-  a few microseconds each. One Redis primary handles on the order of 100K such operations per second.
+- CPU: `ZADD` and `ZREVRANK` are O(log N), and \(\log_2(5 \times 10^7) \approx 26\), so a few
+  dozen comparisons and a few microseconds each. One Redis primary handles on the order of 100K such operations per second.
 
 **Conclusion:** a single global board for 50M players fits on **one** Redis primary with replicas.
 Don't shard it on day one. You shard because there are many boards (natural sharding by board id), or
@@ -168,7 +168,9 @@ flowchart LR
    Redis 6.2+) or the composite-score update from section 7.1. Because the dedupe check and the
    mutation are a single atomic script, a retry after a crash at any step neither loses nor
    double-counts points. (Setting the dedupe key in a separate command *before* the mutation would
-   lose the points if the API crashed in between, since the retry would be treated as a duplicate.)
+   lose the points if the API crashed in between, since the retry would be treated as a duplicate.) On a
+   Redis Cluster a script may only touch keys in one hash slot, so put the board in a hash tag:
+   `dedupe:{season12}:m_77120` and `lb:{season12}`.
 3. It returns the new score and `ZREVRANK`, so the player sees their rank immediately.
 4. A consumer writes durable season scores asynchronously. If Redis is lost, rebuild the sorted set
    from the durable table, or replay Kafka.
@@ -179,8 +181,8 @@ The core read operations and their complexity (from the Redis sorted set documen
 |---|---|---|
 | Update score | `ZINCRBY lb k player` or `ZADD lb GT score player` | O(log N) |
 | Rank of a player | `ZREVRANK lb player` | O(log N) |
-| Top 100 | `ZREVRANGE lb 0 99 WITHSCORES` (or `ZRANGE ... REV`) | O(log N + M) |
-| Around me | `ZREVRANK`, then `ZREVRANGE lb r-5 r+5` | O(log N + M) |
+| Top 100 | `ZRANGE lb 0 99 REV WITHSCORES` (`ZREVRANGE` is deprecated since Redis 6.2) | O(log N + M) |
+| Around me | `ZREVRANK`, then `ZRANGE lb r-5 r+5 REV` | O(log N + M) |
 | Shared rank for ties (1, 2, 2, 4) | `ZCOUNT lb (score +inf` then add 1 | O(log N) |
 | Friends board | `ZMSCORE lb f1 f2 ... f200`, sort in the app | O(F) |
 
@@ -245,10 +247,12 @@ and store only the composite in the sorted set.
 migration. When the period closes:
 
 1. Stop accepting late writes for the old period after a short grace window.
-2. Snapshot final standings to durable storage (`ZREVRANGE` in pages, or rebuild from the durable
+2. Snapshot final standings to durable storage (`ZRANGE ... REV` in pages, or rebuild from the durable
    score table, which is the auditable path) and compute rewards from that snapshot.
 3. Expire the old key, or delete it with `UNLINK`, which frees memory in a background thread. A
-   synchronous `DEL` of a 5 GB key would block the Redis event loop.
+   synchronous `DEL` of a 5 GB key would block the event loop. (Redis still deletes synchronously by
+   default; Valkey 8.0 and later default `lazyfree-lazy-user-del` to `yes`, so `DEL` behaves like
+   `UNLINK`. Write `UNLINK` and you don't have to know which one you run on.)
 
 ### 7.2 Sharding one huge leaderboard: hash vs score range
 
@@ -316,6 +320,8 @@ problem**: 100M distinct videos per hour times windows times countries. Three fa
     guarantees that every item with true frequency above \(N/m\) is in the table, and it often
     identifies the top K exactly on skewed data. Redis's `TOPK` commands implement HeavyKeeper, a
     related "count with exponential decay" design that pairs a sketch with a min-heap of K items.
+    They ship in Redis Open Source since version 8 (a separate module before that). Check that your
+    managed or Redis-compatible service has them before you design around them.
 
 ```python
 # Count-Min Sketch + top-K heap, one window, one partition (illustrative)

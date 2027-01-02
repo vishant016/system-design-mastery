@@ -53,7 +53,7 @@ here); 2⁶⁴ ≈ 1.8 × 10¹⁹ (64-bit IDs effectively never run out). The di
 | 1 million requests/day | ≈ **12 RPS** average (10⁶ / 86,400) |
 | 1 billion requests/day | ≈ **12K RPS** average (use 10K for speed) |
 | DRAM reference | ~100 ns |
-| SSD random read | ~16–100 µs |
+| SSD random read | ~20–100 µs |
 | Same-datacenter round trip | ~0.5 ms |
 | Cross-continent round trip | ~70–150 ms |
 | Disk seek (HDD) | ~2–10 ms |

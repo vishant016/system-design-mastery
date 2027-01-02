@@ -253,23 +253,29 @@ The papers are mostly forthright about limits rather than mistakes, and later de
 the design boundaries were.
 
 - **Single writer.** Everything above relies on one writer allocating LSNs. Write throughput is bounded
-  by one instance. Scaling writes requires sharding at the application layer or different systems.
-  AWS's later database offerings for distributed writes use different architectures rather than
-  stretching this one.
+  by one instance. AWS's two answers leave this design rather than stretch it:
+    - **Aurora PostgreSQL Limitless Database** (generally available October 2024) shards tables inside
+      one managed cluster: routers parse SQL and send it to shards, each of which is a writer.
+    - **Aurora DSQL** (generally available May 2025) splits the engine into independent services.
+      Stateless query processors read at a timestamp without coordination. Transactions run
+      optimistically, and only commit coordinates: *adjudicators* check for conflicts and a replicated
+      *journal* makes the commit durable. It gives snapshot isolation and active-active writes across
+      regions. Clients must retry on conflict, so hot rows are its weak spot.
 - **Write latency includes a cross-AZ round trip.** A commit waits for 4 of 6 acknowledgements, and
   each AZ holds only two copies, so the quorum always spans at least two AZs. That round trip is usually
   around a millisecond, but it is
   a floor a local-disk database does not have, and quorum acknowledgements make p99 depend on the
   fourth-fastest of six nodes rather than the fastest.
 - **Cost model surprises.** Because I/O happens in a shared storage service, Aurora historically billed
-  storage I/O separately, and I/O-heavy workloads could cost far more than expected; AWS later added an
-  I/O-inclusive pricing option. When you disaggregate, the cost of each layer becomes visible and
+  storage I/O separately, and I/O-heavy workloads could cost far more than expected; AWS added an
+  I/O-inclusive configuration, Aurora I/O-Optimized, in May 2023 and suggests it when I/O exceeds about
+  25% of Aurora spend. When you disaggregate, the cost of each layer becomes visible and
   billable.
 - **Customer expectations beyond the engine.** The 2017 lessons section is about operations: SaaS
   customers with a schema per tenant (instances with over 150,000 tables were common), traffic spikes,
   frequent schema migrations, and little tolerance for patch downtime, which led to zero-downtime
   patching (swap the engine at an instant with no active transactions, preserving sessions). The
-  paper's 64 TB volume limit has also since grown; check current AWS documentation.
+  paper's 64 TB volume limit has also grown, to 256 TiB on recent engine versions (July 2025).
 
 **Influence.** The pattern of a stateless (or cache-only) SQL compute tier over a log-structured,
 replicated storage service that understands the database's log is now common. Microsoft's Socrates
@@ -361,3 +367,6 @@ through: replicate the log, not the pages.
 - Verbitski et al. [Amazon Aurora: On Avoiding Distributed Consensus for I/Os, Commits, and Membership Changes](https://www.amazon.science/publications/amazon-aurora-on-avoiding-distributed-consensus-for-i-os-commits-and-membership-changes), SIGMOD 2018 ([ACM DL](https://dl.acm.org/doi/10.1145/3183713.3196937)).
 - Werner Vogels. [Amazon Aurora ascendant: How we designed a cloud-native relational database](https://www.allthingsdistributed.com/2019/03/amazon-aurora-design-cloud-native-relational-database.html), All Things Distributed, 2019.
 - Antonopoulos et al. [Socrates: The New SQL Server in the Cloud](https://www.microsoft.com/en-us/research/publication/socrates-the-new-sql-server-in-the-cloud/), SIGMOD 2019 (a related disaggregated design).
+- Werner Vogels. [Just make it scale: an Aurora DSQL story](https://www.allthingsdistributed.com/2025/05/just-make-it-scale-an-aurora-dsql-story.html), All Things Distributed, 2025.
+- Brooker et al. [Aurora DSQL: Scalable, Multi-Region OLTP](https://arxiv.org/abs/2607.13276), 2026.
+- AWS announcements: [Aurora PostgreSQL Limitless Database](https://aws.amazon.com/about-aws/whats-new/2024/10/amazon-aurora-postgresql-limitless-database-generally-available) (2024), [Aurora I/O-Optimized](https://aws.amazon.com/about-aws/whats-new/2023/05/amazon-aurora-i-o-optimized) (2023), [256 TiB cluster volumes](https://aws.amazon.com/about-aws/whats-new/2025/07/amazon-aurora-mysql-database-clusters-256-tib-storage) (2025).

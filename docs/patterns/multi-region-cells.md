@@ -15,7 +15,10 @@
 A single region is a single failure domain. Cloud providers' regions are built from multiple availability
 zones (AZs), and well-designed services survive an AZ loss; but region-wide incidents (a control-plane bug,
 a bad network configuration, a regional dependency such as an identity or DNS service) do happen, and when
-they do every single-region customer goes down together.
+they do every single-region customer goes down together. On 19–20 October 2025, a race condition in
+DynamoDB's DNS automation left its us-east-1 endpoint with an empty record; the effects spread to EC2
+launches and network load balancers and lasted more than 14 hours
+([AWS summary](https://aws.amazon.com/message/101925/)).
 
 There are three distinct reasons to go multi-region, and they lead to different designs:
 
@@ -82,7 +85,9 @@ out both Virginia and Ohio. Placement is a latency-versus-correlated-failure tra
 | System | Model | Writes | Consistency | Notes |
 |---|---|---|---|---|
 | [Spanner](https://research.google/pubs/spanner-googles-globally-distributed-database-2/) | Paxos groups replicated across regions; TrueTime for external consistency | Leader per split; quorum across regions | Strong (externally consistent) | Writes pay quorum RTT plus commit wait. See [Spanner](../papers/spanner.md) |
-| [DynamoDB global tables](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html) | Multi-active; every region accepts writes | Local, replicated asynchronously | Eventual across regions by default; last writer wins on conflict | Check current docs for newer strong-consistency options. See [Dynamo](../papers/dynamo.md) |
+| [DynamoDB global tables](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GlobalTables.html), default mode (MREC) | Multi-active; every region accepts writes | Local, replicated asynchronously | Eventual across regions; last writer wins on conflict | RPO above zero. See [Dynamo](../papers/dynamo.md) |
+| DynamoDB global tables, [strong mode (MRSC)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/V2globaltables_HowItWorks.html) | Multi-active across exactly three regions (three replicas, or two plus a witness) | Acknowledged after reaching a second region | Strong across regions | RPO zero, higher write latency. The mode cannot be changed after the table is created |
+| [Aurora DSQL](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/what-is-aurora-dsql.html) | Active-active, PostgreSQL-compatible; peered regions plus a witness | Any peered region, replicated synchronously | Strong, with snapshot isolation | Supports a subset of PostgreSQL features; check yours first |
 | [Aurora Global Database](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html) | One writer region; storage-level replication to read-only secondaries | Single region | Strong in primary; secondaries lag (typically under a second) | Managed promotion of a secondary. See [Aurora](../papers/aurora.md) |
 | [CockroachDB multi-region](https://www.cockroachlabs.com/docs/stable/multiregion-overview) | Raft ranges; per-table or per-row home region | Leaseholder per range | Strong | "Regional by row" pins rows near their users |
 
@@ -179,7 +184,7 @@ and the article on [static stability](https://aws.amazon.com/builders-library/st
   configuration.
 - **Recovery actions should use data-plane operations**, not control-plane ones. Example: failover that
   flips a pre-provisioned health-check or routing control (a data-plane operation; Amazon's
-  [Route 53 Application Recovery Controller](https://docs.aws.amazon.com/r53recovery/latest/dg/what-is-route53-recovery.html)
+  [Application Recovery Controller](https://docs.aws.amazon.com/r53recovery/latest/dg/what-is-route53-recovery.html)
   is built around this idea) rather than editing DNS records or launching instances during the event.
 - **Pre-provision instead of reacting.** A standby that must be created during the incident depends on the
   control plane at the worst possible moment.
@@ -373,7 +378,9 @@ A typical mature setup for a large consumer service:
   See [Slack](../real-world/slack.md).
 - **Google Spanner** offers synchronous multi-region replication with external consistency, trading write
   latency for zero RPO ([Spanner](../papers/spanner.md)).
-- **Netflix** described running active-active across AWS regions, with the ability to shift all traffic away from a region, in [Active-Active for Multi-Regional Resiliency](https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b); see
+- **Netflix** described in 2013 how it runs active-active across AWS regions and can shift all traffic away
+  from one of them, in
+  [Active-Active for Multi-Regional Resiliency](https://netflixtechblog.com/active-active-for-multi-regional-resiliency-c47719f6685b); see
   [Netflix](../real-world/netflix.md).
 
 !!! tip "Principal's lens"

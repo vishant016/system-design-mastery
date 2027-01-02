@@ -323,9 +323,27 @@ The first deep dive expands to fill all available time unless you stop it. At ab
 - **If you are at 0:37 with no failure discussion**, compress: name the three most important
   failure modes in one sentence each with their mitigation. Breadth in 90 seconds beats nothing.
 
+## Adapting the playbook to an AI system
+
+Keep the same clock. These are the additions when the prompt contains a language model.
+
+| Phase | Add |
+|---|---|
+| Requirements | What does a wrong answer cost, and who notices? What may the model *do*, not just say? Which data is private to whom? |
+| Estimation | Input and output tokens per request, then cost per day. 1M requests × (3,000 input + 300 output tokens) is 3B input and 300M output tokens a day |
+| API and data model | Streaming responses; conversation and run records; versions of prompt, model and index stored with every answer |
+| High-level design | Start with one model call plus retrieval. Add a fixed workflow, then an agent, only when a requirement forces it |
+| Deep dives | Usually two of: retrieval quality, evaluation, tool safety, serving cost and latency |
+| Failures | Provider down or rate-limited, model version changed under you, injected instructions, a loop that burns budget, quality drifting with no error raised |
+
+> "Before I add an agent, let me check whether one call with good retrieval meets the requirement. It's cheaper,
+> faster and much easier to test."
+
 ## Virtual interview tips
 
-Most system design interviews now happen over video with a shared drawing tool.
+Many system design interviews happen over video with a shared drawing tool, but not all: since 2025 companies
+including Google have [brought back at least one in-person round](https://www.entrepreneur.com/business-news/google-mckinsey-reintroduce-in-person-interviews-due-to-ai/496041),
+partly in response to hidden AI assistance. Practice on a physical whiteboard too.
 
 - **Practice in the tool.** Excalidraw-style whiteboards, collaborative docs and
   diagramming tools all behave differently. Fumbling with arrow connectors for 30 seconds each
@@ -338,6 +356,11 @@ Most system design interviews now happen over video with a shared drawing tool.
   box. Silence while drawing reads as silence while stuck.
 - **Zoom so that the whole design is visible** when you summarize, and zoom into the deep-dive area
   when you are there. Say "I'm zooming into the cache tier" so they follow.
+- **Know the AI rules before you start.** Some companies now run coding rounds with a *provided* assistant
+  ([Meta announced this in 2025](https://www.404media.co/meta-is-going-to-let-job-candidates-use-ai-during-coding-tests/));
+  that says nothing about the design round. Ask the recruiter in writing, and unless told otherwise assume no
+  assistant, notes generator or second screen. Undisclosed use can end the process, and it collapses at the first
+  "why?" anyway.
 - **Camera at eye level, good audio**, close other notifications. Audio quality matters more than
   video quality for how fluent you seem.
 - **Ask before taking long pauses**: "Give me 30 seconds to think about the partitioning key."

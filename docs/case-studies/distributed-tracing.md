@@ -475,8 +475,10 @@ Mitigations, in order of importance:
 2. **Use causality to bound the offset.** Dapper's analysis tools use the fact that a client sends before the
    server receives and the server responds before the client receives, which gives lower and upper bounds for
    the server-side timestamps. Jaeger's query service applies a similar bounded adjustment when assembling a
-   trace, configurable with `--query.max-clock-skew-adjustment` (zero disables it)
-   ([Jaeger deployment docs](https://www.jaegertracing.io/docs/1.76/deployment/)).
+   trace, configurable in Jaeger v2 with `max_clock_skew_adjust` under the `jaeger_query` extension
+   ([example config](https://github.com/jaegertracing/jaeger/blob/main/cmd/jaeger/config.yaml); zero disables it).
+   Jaeger v1, with its `--query.max-clock-skew-adjustment` flag, reached
+   [end of life](https://www.jaegertracing.io/download/) on 31 December 2025.
 3. **Show, do not hide.** Mark adjusted spans in the UI with the delta applied, as Jaeger's UI does, so nobody
    debugs a "negative network latency" that is really a skewed clock.
 
@@ -625,7 +627,7 @@ costs more than storing them.
 - OpenTelemetry — [Traces concepts](https://opentelemetry.io/docs/concepts/signals/traces/), [Sampling](https://opentelemetry.io/docs/concepts/sampling/), [Trace SDK specification](https://opentelemetry.io/docs/specs/otel/trace/sdk/), [TraceState probability sampling](https://opentelemetry.io/docs/specs/otel/trace/tracestate-probability-sampling/), [Gateway deployment](https://opentelemetry.io/docs/collector/deploy/gateway/).
 - OpenTelemetry Collector contrib — [Tail sampling processor](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md), [Load-balancing exporter](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/exporter/loadbalancingexporter/README.md), [Span metrics connector](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/connector/spanmetricsconnector/README.md).
 - Grafana Tempo — [Architecture](https://grafana.com/docs/tempo/latest/introduction/architecture/) and [Block format](https://grafana.com/docs/tempo/latest/reference-tempo-architecture/block-format/).
-- Jaeger — [Architecture](https://www.jaegertracing.io/docs/latest/architecture/) and [Deployment: clock skew adjustment](https://www.jaegertracing.io/docs/1.76/deployment/).
+- Jaeger — [Architecture](https://www.jaegertracing.io/docs/latest/architecture/) and [Deployment](https://www.jaegertracing.io/docs/latest/deployment/).
 - Yuri Shkuro, Uber Engineering — [Evolving Distributed Tracing at Uber Engineering](https://www.uber.com/blog/distributed-tracing/) (2017).
 - Joe Elliott, Grafana Labs — [Announcing Grafana Tempo](https://grafana.com/blog/announcing-grafana-tempo-a-massively-scalable-distributed-tracing-system/) (2020).
 - Prometheus — [Feature flags: exemplar storage](https://prometheus.io/docs/prometheus/latest/feature_flags/).

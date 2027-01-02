@@ -51,6 +51,8 @@ mean time to suspect a crash. The lower chart sweeps timeouts from 150 to 2,000 
 16. **Part C** simulates 20,000 SWIM probe periods for each *k* from 0 to 5. Defaults use seeds 11 (Part A) and
 5 (Part B).
 
+## The lab
+
 <div class="sd-lab" id="lab-gossip"></div>
 
 ## Experiments

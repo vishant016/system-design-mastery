@@ -83,6 +83,8 @@ product page shows 9 in stock, the customer's bank app shows a pending charge. I
 compensated, the earlier read was a **dirty read** of a state that never became final. There are no locks
 across services, so nothing ever blocks.
 
+## The lab
+
 <div class="sd-lab" id="lab-two-phase-commit"></div>
 
 ## Things to try

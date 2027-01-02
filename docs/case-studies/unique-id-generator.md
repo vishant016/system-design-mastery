@@ -218,7 +218,7 @@ Two live processes with the same worker ID will produce duplicate IDs whenever t
 millisecond with the same sequence. Static configuration (worker ID in a config file or derived from the
 host name) works until someone clones a VM, scales a deployment, or reuses a host name. Use a
 coordination service that offers leases and atomic creates, such as etcd (see its
-[API concepts](https://etcd.io/docs/v3.5/learning/api/)) or ZooKeeper ephemeral nodes; background in
+[API concepts](https://etcd.io/docs/v3.7/learning/api/)) or ZooKeeper ephemeral nodes; background in
 [Chubby and ZooKeeper](../papers/chubby-zookeeper.md) and [consensus](../distributed/consensus.md).
 
 ```mermaid
@@ -256,7 +256,9 @@ Rules that make this safe:
    below what the previous holder used. The previous holder may have kept generating for up to the
    self-fence window after its last `last_ts` write, so read `last_ts/42` and wait until the local clock
    is past `last_ts + TTL` (10 s here). That holds even if the new host's clock is behind the old
-   host's.
+   host's. For the bound to be true, the self-fence must run from the last successful `last_ts` write as
+   well as the last keepalive; otherwise a holder whose keepalives succeed while its writes fail can run
+   past it. With a 7 s fence and a logical clock allowed 1 s ahead (section 7.4), 10 s leaves 2 s of margin.
 4. **Random starting offset** when scanning for free IDs avoids a thundering herd of a hundred pods all trying
    worker 0 at deploy time.
 
@@ -414,7 +416,7 @@ the conditions, not just the happy path:
 - [RFC 9562: Universally Unique IDentifiers (UUIDs)](https://www.rfc-editor.org/rfc/rfc9562) — defines
   UUIDv7, the time-ordered 128-bit alternative.
 - [ULID specification](https://github.com/ulid/spec).
-- [etcd API concepts: leases and transactions](https://etcd.io/docs/v3.5/learning/api/).
+- [etcd API concepts: leases and transactions](https://etcd.io/docs/v3.7/learning/api/).
 - Lamport, [Time, Clocks, and the Ordering of Events in a Distributed System](https://lamport.azurewebsites.net/pubs/time-clocks.pdf) (1978).
 - Related pages: [unique ID generation](../building-blocks/id-generation.md),
   [time, clocks and ordering](../distributed/time-clocks.md), [consensus](../distributed/consensus.md),

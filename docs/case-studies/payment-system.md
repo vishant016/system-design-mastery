@@ -20,10 +20,10 @@ The questions that change the design, with the answers we will assume:
 | Who are the parties? | Buyers, sellers, the platform (takes a 10% fee) | Drives ledger accounts and payouts |
 | Payment methods? | Cards (with 3-D Secure), wallets; bank transfers later | Async methods need a robust state machine |
 | Currencies? | 30+ currencies, settlement in seller's currency | Minor units, FX, per-currency balances |
-| Auth and capture separate? | Yes: authorize at checkout, capture at shipment (within 7 days) | Two-phase money movement, holds expire |
+| Auth and capture separate? | Yes: authorize at checkout, capture at shipment (within 7 days; the window varies by network, so read the expiry from the PSP) | Two-phase money movement, holds expire |
 | Volume? | ~20M payment attempts/day, 10x spikes on sale days | Sizing; hot accounts |
 | Payouts? | Daily batch to seller bank accounts, with risk holds | Separate pipeline, different failure modes |
-| Compliance? | PCI DSS, SOX-style auditability, 7–10 year retention | Immutable records, access control |
+| Compliance? | PCI DSS (v4.0.1 is the current version as of 2026), SOX-style auditability, 7–10 year retention | Immutable records, access control |
 | Is an occasional double charge acceptable if refunded? | No. Never | Idempotency end to end is non-negotiable |
 
 ## 2. Requirements
@@ -250,6 +250,9 @@ flowchart LR
 
 1. The buyer's card details go **directly from the browser to the PSP** via hosted fields; your
    servers only ever see an opaque token. This is the single biggest PCI scope reduction you can make.
+   It does not remove your page from scope: a merchant that embeds the PSP's iframe must still
+   [confirm that scripts on its page cannot attack it](https://blog.pcisecuritystandards.org/faq-clarifies-new-saq-a-eligibility-criteria-for-e-commerce-merchants),
+   so control and monitor third-party scripts at checkout.
 2. The client calls `confirm` with an idempotency key. The payment service locks the key, runs a
    synchronous risk check, writes a `PAYMENT_ATTEMPT` row in state `pending` with a freshly minted
    `psp_idempotency_key`, and commits **before** calling the PSP.
@@ -258,7 +261,8 @@ flowchart LR
 4. On a definitive answer, one local transaction updates the attempt and intent, appends an outbox event
    (`payment.authorized`), and stores the API response under the client's idempotency key.
 5. The outbox relay publishes events; the ledger service consumes them and posts journal transactions,
-   deduplicated by `(source_type, source_id)`.
+   deduplicated by `(source_type, source_id)`. An authorization moves no money, so it records only a
+   pending hold; posted balances change on `payment.captured` (section 7.4).
 
 **Read path.** Intent status is read from the payments DB primary (or a replica with a version check for
 the client's own writes). Balances are read from the ledger: `posted_balance` on the account row is a
@@ -288,7 +292,7 @@ sequenceDiagram
         Note over P,S: Resolver later queries PSP by idem key A1
     end
     DB-->>L: outbox relay delivers payment.authorized
-    L->>L: post journal (unique source id), update balances atomically
+    L->>L: record pending hold (unique source id), post on capture
 ```
 
 ## 7. Deep dives
@@ -574,8 +578,13 @@ to the seller's payable (which can go **negative**). Track evidence deadlines; s
 | Hook | Latency budget | Example signals | On error |
 | --- | --- | --- | --- |
 | Pre-authorization scoring | ~50–100 ms | Device, velocity per card/IP, BIN country vs IP | Fail open below an amount threshold, fail closed above |
-| Step-up (3-D Secure) | Seconds (user interaction) | Medium-risk score, regulatory requirements (e.g., SCA in Europe) | Shifts fraud liability to the issuer in many cases |
+| Step-up (3-D Secure) | Seconds (user interaction) | Medium-risk score, regulatory requirements (e.g., SCA in Europe under PSD2) | Shifts fraud liability to the issuer in many cases |
 | Post-authorization / payout | Minutes to days | Refund ratio, dispute rate, new bank account | Hold payout, manual review |
+
+European rules are changing: the European Parliament
+[adopted the PSD2 replacement](https://finreg.aoshearman.com/european-parliament-adopts-payment-services-package)
+(PSD3 and the Payment Services Regulation) in December 2026. Most provisions apply 21 months after entry into
+force, so PSD2 still governs today; keep SCA and exemption rules in configuration per region.
 
 ## 8. Scaling and evolution
 

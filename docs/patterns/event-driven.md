@@ -99,7 +99,8 @@ Orchestration engines worth knowing:
 - **[AWS Step Functions](https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html)**: a
   managed state machine defined in JSON (Amazon States Language). Great for AWS-native glue; you pay
   per state transition, which matters at high volume.
-- Others: Camunda/Zeebe (BPMN), Netflix Conductor, Airflow (for batch data workflows rather than
+- Others: Camunda/Zeebe (BPMN), [Conductor](https://github.com/conductor-oss/conductor) (community-run
+  since Netflix stopped maintaining it in December 2023), Airflow (for batch data workflows rather than
   business transactions; see [data pipelines](data-pipelines.md)).
 
 For the saga pattern's consistency details (compensations, semantic locks, pivot steps) see
@@ -180,7 +181,7 @@ append(stream = "account-123",
 version 17, one appends successfully, the other gets a conflict, reloads and re-checks the balance
 invariant. That is how an event-sourced system enforces invariants without locks. You can build an
 event store on a relational table with a unique index on `(stream_id, version)`, on a purpose-built
-store like EventStoreDB, or on DynamoDB with a conditional write. Kafka alone is a poor event store
+store like [KurrentDB](https://docs.kurrent.io/) (formerly EventStoreDB), or on DynamoDB with a conditional write. Kafka alone is a poor event store
 for aggregates: it has no per-key conditional append, and reading one aggregate's events means
 scanning a partition.
 
@@ -314,7 +315,9 @@ sequenceDiagram
     C->>C: dedup on event_id
 ```
 
-The relay is either a **poller** (simple; adds load and latency proportional to the poll interval) or
+The relay is either a **poller** (simple; adds load and latency proportional to the poll interval, and
+must select unpublished rows rather than "id greater than the last one seen", because transactions can
+commit out of ID order) or
 **log-based CDC** such as Debezium reading the write-ahead log (low latency, no polling load, more
 infrastructure; Debezium ships an
 [outbox event router](https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html)).
@@ -343,7 +346,8 @@ A healthy event-driven backbone has these layers:
 - **Consumer groups** with committed offsets; lag per group is exported and alerted on.
 - **Retry topics and a dead-letter queue (DLQ)**: a message that fails processing goes to
   `orders.retry.1m`, then `orders.retry.10m`, then `orders.dlq`, so one bad message does not block the
-  partition.
+  partition. This gives up per-key ordering for the retried message, so pair it with the version check
+  above, or park every later event for that key as well.
 - **Tracing context in headers** (trace ID, causation ID, correlation ID) so you can reconstruct
   "which event caused which".
 
@@ -362,12 +366,18 @@ Event envelope fields worth standardizing across the company: `event_id` (UUID, 
 | Event sourcing vs state storage | History is the domain; audit and temporal queries matter | Anything else |
 | Kafka vs queue (SQS, RabbitMQ) | Replay, multiple consumer groups, ordering per key, high throughput | Per-message acks, delays, priority, simple work distribution |
 
+The last row is less sharp than it was. **Share groups** ("queues for Kafka"), production-ready since
+[Kafka 4.2](https://kafka.apache.org/blog/2026/02/17/apache-kafka-4.2.0-release-announcement/) in February
+2026, let many consumers read one partition with per-message acknowledgment and delivery counts. You lose
+ordering within the partition, so use them for independent work items and keep consumer groups for
+ordered streams.
+
 ## Numbers to remember
 
 - **End-to-end event latency** in a healthy Kafka pipeline: single-digit to tens of milliseconds;
   projection lag in practice: under a second normally, minutes during incidents.
 - **Consumer parallelism** is capped by partition count: 12 partitions means at most 12 active
-  consumers in a group. Choose partitions for peak throughput: at 5 MB/s per consumer and 60 MB/s
+  consumers in a consumer group (share groups remove this cap along with ordering). Choose partitions for peak throughput: at 5 MB/s per consumer and 60 MB/s
   peak, you need at least 12, so pick 24–48 for headroom.
 - **Retention sizing**: 50,000 events/s × 1 KB × 7 days ≈ \( 5 \times 10^4 \times 10^3 \times 6 \times 10^5 \)
   bytes ≈ 30 TB per replica, 90 TB with replication factor 3.
@@ -491,4 +501,5 @@ Sample questions:
 - Confluent, [Schema Evolution and Compatibility](https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html).
 - Confluent, [Event sourcing, CQRS, stream processing and Apache Kafka: what's the connection?](https://www.confluent.io/blog/event-sourcing-cqrs-stream-processing-apache-kafka-whats-connection/)
 - [Temporal documentation: Workflows](https://docs.temporal.io/workflows).
-- Martin Kleppmann, [Designing Data-Intensive Applications](https://dataintensive.net/), chapters 11–12.
+- Martin Kleppmann, [Designing Data-Intensive Applications](https://dataintensive.net/) (2nd edition, 2026), the
+  stream processing chapters.

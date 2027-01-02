@@ -498,7 +498,7 @@ raw text over HTTPS. Common abuse classes:
 | Credential and data dumps | Lists of emails and passwords, database exports | Pattern and volume heuristics, known-breach hash matching |
 | Accidentally leaked secrets | Cloud keys, tokens and private keys in logs or configs | Provider-specific secret patterns plus entropy checks |
 | Malware staging | Base64 or hex payloads fetched by a loader from the raw URL | Decode-and-scan, malware signature rules, unusual raw fetch patterns (same paste fetched by many non-browser clients) |
-| Phishing and scam text | Links to credential-harvesting sites | URL extraction plus reputation lookups (for example the [Google Safe Browsing API](https://developers.google.com/safe-browsing)) |
+| Phishing and scam text | Links to credential-harvesting sites | URL extraction plus reputation lookups (for example Google's [Web Risk API](https://cloud.google.com/web-risk/docs/overview); the Safe Browsing API is for non-commercial use only) |
 | Spam and SEO | Thousands of near-identical public pastes with links | Near-duplicate detection (MinHash; see [probabilistic structures](../building-blocks/probabilistic.md)), per-account velocity |
 | Illegal content | Content you are legally required to remove or report | Reports, trusted-flagger channels, legal workflow |
 
@@ -772,7 +772,8 @@ their own tables, because a KV store will not give you arbitrary secondary queri
   why user content lives on separate domains.
 - [MDN: X-Content-Type-Options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options) —
   disabling MIME sniffing.
-- [Google Safe Browsing](https://developers.google.com/safe-browsing) — URL reputation lookups.
+- [Google Web Risk](https://cloud.google.com/web-risk/docs/overview) (commercial) and
+  [Safe Browsing](https://developers.google.com/safe-browsing/reference) (non-commercial use only) — URL reputation lookups.
 - [Regulation (EU) 2016/679 (GDPR)](https://eur-lex.europa.eu/eli/reg/2016/679/oj) — Article 17 (right
   to erasure) and Article 12 (response deadlines).
 - Related pages: [URL shortener](url-shortener.md), [unique ID generation](../building-blocks/id-generation.md),

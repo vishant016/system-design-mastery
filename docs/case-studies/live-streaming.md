@@ -271,7 +271,7 @@ sequenceDiagram
 
 | Protocol | Transport | Strengths | Weaknesses | Use for |
 |---|---|---|---|---|
-| RTMP / RTMPS | TCP | Every encoder supports it; simple | Head-of-line blocking on lossy links; legacy codec limits (extensions exist) | Default desktop ingest |
+| RTMP / RTMPS | TCP | Every encoder supports it; simple | Head-of-line blocking on lossy links; HEVC, AV1 and multitrack need [Enhanced RTMP](https://veovera.org/docs/enhanced/enhanced-rtmp-v2) on both ends | Default desktop ingest |
 | [SRT](https://github.com/Haivision/srt) | UDP with ARQ retransmission and a configurable latency window | Survives packet loss on long or mobile paths; encryption built in | Fewer consumer tools; tuning the latency window matters | Professional and remote production, contribution links |
 | WebRTC via WHIP | UDP (SRTP), congestion control | Browser and mobile native, sub-second | Encoder quality and bitrate control vary by browser; more CPU per stream at ingest | In-browser broadcasting, interactive guests |
 
@@ -320,7 +320,8 @@ player buffer is the only large term you control freely, and it is also your onl
 network jitter — latency and rebuffering trade against each other directly.
 
 **How LL-HLS works.** The [HLS spec, RFC 8216](https://datatracker.ietf.org/doc/html/rfc8216), was
-extended with low-latency features now in the [second-edition draft](https://datatracker.ietf.org/doc/draft-pantos-hls-rfc8216bis/):
+extended with low-latency features in the [second-edition draft](https://datatracker.ietf.org/doc/draft-pantos-hls-rfc8216bis/)
+(in final review at the RFC Editor as of January 2027, and due to replace RFC 8216):
 segments are published as smaller **partial segments**; a player can ask for a playlist version that does
 not exist yet and the server **blocks** until it does; **preload hints** let the player request the next
 part before it is complete, so bytes stream as they are encoded; and **rendition reports** let a player
@@ -350,7 +351,16 @@ with per-session steering; Meta has written about
 forwarding unit (SFU) forwards each packet to its subscribers, cascaded for larger audiences, holding
 per-viewer state and congestion control. **Decision:** LL-HLS for everyone by default; WebRTC only for
 participants (broadcaster plus guests) and small interactive rooms. A guest panel is composed server-side
-and delivered to the mass audience over LL-HLS.
+and delivered to the mass audience over LL-HLS. WHEP, the playback counterpart of WHIP, is widely
+implemented but was still an [Internet-Draft](https://datatracker.ietf.org/doc/draft-ietf-wish-whep/) as of
+January 2027.
+
+**Media over QUIC (MoQ) is the one to watch.** [MoQ Transport](https://datatracker.ietf.org/doc/draft-ietf-moq-transport/)
+publishes media as named objects over QUIC or WebTransport, and relays cache and fan them out, so it aims for
+WebRTC-like delay with CDN-like scaling. As of January 2027 it is still an Internet-Draft, and a new
+draft version can break deployed clients, although [Cloudflare runs public relays](https://developers.cloudflare.com/moq/).
+Keep the packager's output (CMAF) independent of the delivery protocol so you can add MoQ later; do not make
+it the only path for a mass audience yet.
 
 **DVR and VOD.** The packager writes every part to the recording store and maintains a long "event"
 playlist beside the short live-edge one; rewind traffic is spread over time and behaves like VOD. When the

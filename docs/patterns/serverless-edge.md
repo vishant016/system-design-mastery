@@ -41,7 +41,7 @@ platform:
    on a queue, a record on a stream, a schedule, a database change.
 2. Finds a **warm execution environment** for that function version, or creates one: a cold start.
 3. Invokes the handler with the event, one event at a time per environment (for AWS Lambda's
-   standard model).
+   standard model; the variants below relax this).
 4. Keeps the environment around for a while for reuse, then reclaims it. Idle functions **scale to
    zero** and cost nothing.
 
@@ -52,19 +52,28 @@ strong isolation between customers
 such as Cloudflare Workers instead run many tenants' code as **V8 isolates** inside one process,
 trading some isolation strength for much faster startup and lower memory per tenant (more below).
 
+**One request per environment is no longer the only model.** Google Cloud Run has long let one instance
+serve many requests at once, and AWS now has two options beside standard Lambda.
+[Managed Instances](https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances.html) run
+functions on EC2 instances in your account, at EC2 prices plus a 15% fee.
+[Web Functions](https://docs.aws.amazon.com/lambda/latest/dg/web-functions.html) (October 2026) run a
+normal HTTP server that scales to zero and bills CPU only while it is active, plus memory for as long as
+the environment exists. Both serve concurrent requests per environment. The rest of this page describes
+standard Lambda unless it says otherwise.
+
 ### Limits that shape designs
 
 Serverless platforms have hard limits. These are AWS Lambda's, from the
-[Lambda quotas page](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html) at the
-time of writing; always check the current page before you design around them:
+[Lambda quotas page](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html) as of
+December 2026; always check the current page before you design around them:
 
 | Limit | AWS Lambda value | Design consequence |
 |---|---|---|
-| Maximum timeout | 1,800 s (30 min); it was 900 s (15 min) for many years | Long jobs must be chunked or moved to workflows or containers |
+| Maximum timeout | 1,800 s (30 min) since [November 2026](https://aws.amazon.com/blogs/compute/announcing-30-minute-timeout-for-on-demand-aws-lambda-event-functions/), 900 s before that; 90 min for asynchronous work on Managed Instances | Long jobs must be chunked or moved to workflows or containers |
 | Memory | 128 MB to 10,240 MB; about 1 vCPU at 1,769 MB | CPU scales with memory, so CPU-bound code may need more memory |
 | Concurrent executions | 1,000 per Region by default, raisable | Shared across all functions in the account and Region |
 | Scaling rate | 1,000 new execution environments every 10 s per function | A burst from 0 to 10,000 concurrent takes on the order of 100 s |
-| Synchronous payload | 6 MB request and 6 MB response | Pass references (object keys), not large payloads |
+| Synchronous payload | 6 MB request and 6 MB response (200 MB if streamed) | Pass references (object keys), not large payloads |
 | Asynchronous payload | 1 MB | Same |
 | `/tmp` storage | 512 MB to 10,240 MB | Scratch space only; not shared, not durable |
 | Deployment package | 50 MB zipped, 250 MB unzipped; container images up to 10 GB | Large ML models push you to images or external storage |
@@ -126,7 +135,7 @@ Mitigations, from cheapest to most expensive:
    Ahead-of-time compilation (GraalVM native image) narrows the gap for Java.
 3. **Snapshot-based start.** Lambda **SnapStart** initializes the function when you publish a version,
    snapshots the initialized microVM, and resumes new environments from the snapshot. It supports Java
-   11+, Python 3.12+ and .NET 8+ at the time of writing, and requires care with anything that must be
+   11+, Python 3.12+ and .NET 8+ as of December 2026, and requires care with anything that must be
    unique per environment (random seeds, IDs, credentials) because the snapshot is shared
    ([SnapStart docs](https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html)).
 4. **Provisioned concurrency.** Keep N environments initialized at all times. Cold starts disappear
@@ -144,7 +153,7 @@ away cold starts buys back the always-on cost model.
 ### When serverless wins and loses on cost
 
 Lambda bills per request and per GB-second of wall-clock duration. In US East (x86), that is $0.20
-per million requests and $0.0000166667 per GB-second
+per million requests and $0.0000166667 per GB-second as of December 2026
 ([Lambda pricing](https://aws.amazon.com/lambda/pricing/)). Take a typical API handler with 512 MB
 memory and a 100 ms average duration:
 
@@ -177,7 +186,8 @@ average**. Your numbers will differ, but the shape does not:
   bill.
 - **Containers win** for steady load above a few tens of RPS per service, I/O-heavy handlers (Lambda
   bills wall-clock time while you wait on a database, whereas a container serves hundreds of
-  concurrent requests while waiting), and anything long-running.
+  concurrent requests while waiting), and anything long-running. Concurrent serverless options (Cloud
+  Run, Lambda Web Functions or Managed Instances) sit in between and narrow this gap.
 - **Memory tuning changes the math.** CPU scales with memory, so a CPU-bound function at 1,769 MB may
   finish many times faster than at 128 MB for a similar total cost. Measure duration at several
   memory sizes before deciding.
@@ -207,8 +217,9 @@ records each step's result and resumes after failures:
 - **Azure Durable Functions** let you write orchestrations as ordinary code; the framework replays
   the orchestrator from its event history, which is why orchestrator code must be deterministic
   ([Durable Functions overview](https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-overview)).
-- **Temporal** and similar engines provide the same model on any infrastructure, and AWS has added
-  durable execution directly to Lambda as well.
+- **[Lambda durable functions](https://docs.aws.amazon.com/lambda/latest/dg/durable-functions.html)**
+  apply the same replay model inside Lambda, for executions of up to a year.
+- **Temporal** and similar engines provide it on any infrastructure.
 
 Use a workflow engine whenever a process has more than two or three steps, needs compensation on
 failure (a saga), waits for humans or external callbacks, or runs longer than a function's timeout.
@@ -252,15 +263,16 @@ Rules that keep these systems sane:
 
 CDNs started running customer code at their points of presence for request shaping, and the model has
 grown into general-purpose edge platforms: Cloudflare Workers, Fastly Compute, AWS Lambda@Edge and
-CloudFront Functions, Vercel and Netlify edge functions. The key design difference is the isolation
-unit:
+CloudFront Functions, and Netlify Edge Functions. Not every provider stayed on this path:
+[Vercel now recommends](https://vercel.com/docs/functions/runtimes/edge) moving from its edge runtime to
+Node.js functions. The key design difference is the isolation unit:
 
 | | Containers or microVMs (regional FaaS) | V8 isolates (Workers-style edge) |
 |---|---|---|
 | Startup | Tens of ms (microVM) to seconds (runtime and code init) | Milliseconds; Cloudflare says roughly 100× faster than starting a Node process in a container |
 | Memory per tenant | Tens to hundreds of MB | Much smaller; Cloudflare says an order of magnitude less |
 | Tenants per machine | Hundreds to low thousands of microVMs | Thousands of isolates in one process |
-| Languages | Any (custom runtimes, containers) | JavaScript, TypeScript and WebAssembly |
+| Languages | Any (custom runtimes, containers) | JavaScript, TypeScript, Python, and Rust or others through WebAssembly ([Workers](https://developers.cloudflare.com/workers/languages/)) |
 | Limits | Long durations, large memory | Tight CPU time per request, 128 MB memory per isolate (Workers) |
 | Isolation | Hardware virtualization boundary | Language-runtime sandbox, plus platform hardening |
 
@@ -268,8 +280,8 @@ Figures from Cloudflare's [How Workers works](https://developers.cloudflare.com/
 and [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) pages. Because an
 isolate is so cheap, an edge platform can keep code for many customers resident in every location,
 which is how cold starts become nearly invisible. The cost is a constrained runtime: no arbitrary
-native binaries, limited CPU per request (Workers allows 10 ms on the free plan and up to 5 minutes on
-paid plans), and limited memory. See [CDN & Edge](../building-blocks/cdn.md) for how the CDN
+native binaries, limited CPU per request (Workers allows 10 ms on the free plan; paid plans default to
+30 s and can be raised to 5 minutes), and limited memory. See [CDN & Edge](../building-blocks/cdn.md) for how the CDN
 around these functions works, and [Cloudflare](../real-world/cloudflare.md) for its architecture.
 
 ### Data at the edge and its consistency limits
@@ -356,7 +368,7 @@ mitigations:
 | Cold start | 100s of ms to seconds; mitigations cost money | None once running | Near zero |
 | Cost at low or spiky load | Lowest | Pays for idle | Lowest |
 | Cost at steady high load | Highest | Lowest | Low for light work, but CPU-limited |
-| Long-running work | Capped (30 min on Lambda) | Unlimited | Very limited CPU time |
+| Long-running work | Capped (30 min on standard Lambda) | Unlimited | Very limited CPU time |
 | State and connections | External only; connection storms | Pools, in-memory caches | External or edge stores |
 | Latency to users | Regional | Regional | Lowest, near users |
 | Latency to data | Regional, near DB | Regional, near DB | High if data is central |
@@ -365,7 +377,7 @@ mitigations:
 
 ## Numbers to remember
 
-- AWS Lambda: 30 min maximum timeout (15 min for most of its history), 128 MB–10 GB memory, about
+- AWS Lambda: 30 min maximum timeout (15 min until November 2026), 128 MB–10 GB memory, about
   1 vCPU at 1,769 MB, 1,000 concurrent executions per Region by default, +1,000 environments per 10 s
   per function, 6 MB synchronous payload.
 - Lambda price (US East, x86): $0.20 per million requests + $0.0000166667 per GB-second;
@@ -389,7 +401,7 @@ mitigations:
   It can run thousands of times per second until someone notices the bill.
 - **Silent loss on async paths.** Asynchronous invocations that fail after retries are dropped unless
   a dead-letter queue or failure destination is configured.
-- **Timeout mismatch.** An API gateway that times out at 29 s in front of a function that runs for
+- **Timeout mismatch.** An API gateway that times out at 29–30 s (the Amazon API Gateway default) in front of a function that runs for
   60 s leaves the function doing work nobody waits for, then the client retries and doubles it. Align
   timeouts from the outside in.
 - **Snapshot uniqueness bugs.** With SnapStart-style snapshots, random seeds and unique IDs generated
@@ -469,10 +481,11 @@ Sample questions:
     concurrency, aggressive downstream timeouts and a circuit breaker on the dependency.
 
 ??? question "Why does a function that spends 90 ms of a 100 ms request waiting on a database cost more on Lambda than in a container, relative to the work done?"
-    Lambda bills wall-clock duration per environment, and each environment handles one request at a
-    time, so you pay for the 90 ms of waiting. A container serving many concurrent requests overlaps
+    Standard Lambda bills wall-clock duration per environment, and each environment handles one request
+    at a time, so you pay for the 90 ms of waiting. A container serving many concurrent requests overlaps
     those waits and uses the CPU for other requests in the meantime. I/O-bound, steady workloads are
-    where containers' cost advantage is largest.
+    where containers' cost advantage is largest, and where serverless options that serve concurrent
+    requests and bill only active CPU help most.
 
 ??? question "What does provisioned concurrency buy, and why is it a partial return to the server model?"
     It keeps N environments initialized so the first N concurrent requests never see a cold start.

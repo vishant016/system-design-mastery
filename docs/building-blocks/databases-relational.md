@@ -92,6 +92,10 @@ The trade-off is best expressed as three **amplification factors**:
   runs together. Write amplification is low, but read and space amplification are higher.
 - **Time-window** (Cassandra TWCS) and **FIFO**: for append-only, TTL'd data, group by time and
   drop whole files when they expire. Compaction then barely runs.
+- **Unified** (Cassandra UCS, new in 5.0): one strategy whose settings move it between tiered and
+  leveled behaviour, so you can change the trade-off without changing strategy. The Cassandra docs
+  recommend it for new workloads, although STCS is still the default
+  ([Cassandra compaction](https://cassandra.apache.org/doc/latest/cassandra/managing/operating/compaction/overview.html)).
 
 ### Write-ahead logging and crash recovery
 
@@ -147,7 +151,11 @@ fill nearly completely, and only the rightmost path needs to be in memory.
   AND created_at > ?`, and `ORDER BY created_at` within a tenant. It cannot efficiently serve
   `WHERE created_at > ?` alone, because those rows are scattered across every tenant's segment.
   Put equality columns first and the range or sort column after them. A range condition stops
-  later columns from narrowing the scan.
+  later columns from narrowing the scan. The exception is a **skip scan** (PostgreSQL 18+, and MySQL
+  in limited cases): the engine probes the index once per distinct value of the leading column. That
+  pays off only when the leading column has few distinct values, so it does not rescue an index that
+  starts with `tenant_id`
+  ([PostgreSQL docs](https://www.postgresql.org/docs/current/indexes-multicolumn.html)).
 - **Covering index:** if the index contains every column the query needs, the engine answers from
   the index alone, with no table lookup. Postgres calls this an index-only scan and supports
   `INCLUDE (...)` columns. In InnoDB, any secondary index covers the PK columns for free.
@@ -162,7 +170,7 @@ the working set instead of only its right edge. Splits happen everywhere, leavin
 half to two-thirds full, so the index is larger and caches worse. In PostgreSQL every touched
 page also produces a full-page image in the WAL after a checkpoint, so WAL volume and replica lag
 grow too. The fix is a **time-ordered unique ID**: UUIDv7 (standardized in RFC 9562, 2024), a
-Snowflake-style 64-bit ID, or ULID. These keep inserts at the right edge while still being
+Snowflake-style 64-bit ID, or ULID. PostgreSQL 18 generates UUIDv7 natively with `uuidv7()`. These keep inserts at the right edge while still being
 globally unique. See [Unique ID Generation](id-generation.md).
 
 Every index speeds some reads and slows **every** write: each insert updates every index on the
@@ -271,7 +279,7 @@ How they work:
   committed** version and take **next-key locks**: a record lock plus a lock on the gap before
   it. These stop other transactions from inserting into scanned ranges and so prevent phantoms
   for locking reads
-  ([MySQL docs](https://dev.mysql.com/doc/refman/8.0/en/innodb-next-key-locking.html)). There is
+  ([MySQL docs](https://dev.mysql.com/doc/refman/9.7/en/innodb-next-key-locking.html)). There is
   no first-updater-wins check. If your app reads `balance` with a plain `SELECT`, computes a new
   value and writes it, a concurrent update is silently overwritten. Either use
   `SELECT ... FOR UPDATE` or write `UPDATE ... SET balance = balance + 10`.
@@ -337,7 +345,7 @@ The HikariCP team's
 [pool sizing guide](https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing)
 makes the same argument.
 
-**PgBouncer** (or RDS Proxy, Odyssey, PgCat) sits between apps and Postgres and multiplexes many
+**PgBouncer** (or RDS Proxy, Odyssey, PgDog) sits between apps and Postgres and multiplexes many
 client connections onto a small server pool:
 
 - **Session pooling:** a server connection is held for the client's whole session. This is safe
@@ -380,7 +388,8 @@ flowchart LR
    user or workspace. This scales writes and storage nearly linearly. The costs: cross-shard
    queries, cross-shard transactions, resharding, and operational tooling. Notion sharded
    Postgres by workspace ID into 480 logical shards over 32 physical databases, and later
-   resharded. Figma built a proxy that routes queries by a small set of shard keys
+   [moved them onto 96 databases](https://www.notion.com/blog/the-great-re-shard) without changing
+   the logical shard count. Figma built a proxy that routes queries by a small set of shard keys
    ("colos" of tables that share a key). See [Partitioning](partitioning.md).
 5. **Distributed SQL / NewSQL.** These systems do the sharding, replication and distributed
    transactions for you. **Spanner** uses Paxos-replicated splits and TrueTime for externally
@@ -390,7 +399,9 @@ flowchart LR
    large MySQL fleets. The costs are higher per-query latency (a consensus round trip per
    write), new failure modes, and sometimes cost or lock-in. **Aurora** is a different axis: it
    moves the storage layer into a distributed, replicated log service but keeps a single writer
-   ([Aurora](../papers/aurora.md)).
+   ([Aurora](../papers/aurora.md)). **Aurora DSQL**, a separate AWS service, is distributed SQL in
+   the Spanner sense: PostgreSQL-compatible, serverless and active-active across Regions
+   ([docs](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/what-is-aurora-dsql.html)).
 
 ### Online schema migrations
 
@@ -407,7 +418,11 @@ Schema changes on big tables are a top cause of self-inflicted outages. There ar
 Techniques:
 
 - **Metadata-only changes where possible.** In Postgres 11+, `ADD COLUMN` with a constant default
-  is metadata-only. MySQL 8.0 supports `ALGORITHM=INSTANT` for adding columns.
+  is metadata-only. MySQL 8.0+ supports `ALGORITHM=INSTANT` for adding columns.
+- **Rewrite without blocking:** PostgreSQL 19 adds
+  [`REPACK (CONCURRENTLY)`](https://www.postgresql.org/docs/release/19.0/), which rebuilds a bloated
+  table while reads and writes continue. Before 19 this needed the `pg_repack` extension, because
+  `VACUUM FULL` locks the table for the whole rewrite.
 - **Build indexes without blocking writes:** Postgres `CREATE INDEX CONCURRENTLY`, and online DDL
   in InnoDB.
 - **Shadow-table tools for MySQL:** [gh-ost](https://github.com/github/gh-ost) creates a ghost
@@ -475,9 +490,14 @@ abandoning SQL. See [NoSQL Databases](databases-nosql.md).
 - **Transaction ID wraparound (Postgres).** Transaction IDs are 32-bit. If vacuum falls far
   behind, Postgres eventually stops accepting writes to protect data. Monitor
   `age(datfrozenxid)` and never disable autovacuum.
+- **Running past end of life.** PostgreSQL supports each major version for five years (14 ended in
+  [November 2026](https://www.postgresql.org/support/versioning/)). MySQL 8.0 ended in
+  [April 2026](https://endoflife.date/mysql); the long-term-support lines are now 8.4 and 9.7. Budget
+  a major upgrade every few years, and rehearse it with logical replication to a new-version replica.
 - **Plan flips.** Statistics change, the planner switches to a bad plan at 3 a.m., and latency
   rises 100×. Monitor per-query latency (`pg_stat_statements`), and pin or hint critical queries
-  where your engine allows.
+  where your engine allows (MySQL optimizer hints; in Postgres the `pg_hint_plan` extension, or
+  `pg_plan_advice` from version 19).
 - **Connection storms.** A deploy or autoscaling event opens thousands of connections at once,
   and the database spends its CPU on authentication and process creation. Use a pooler and
   cap pool size per pod.
@@ -560,7 +580,8 @@ Related: [Ticket Booking](../case-studies/ticket-booking.md),
     The index is sorted by `a` first, then by `b` within each `a`. With `a = 1` the engine jumps
     to that contiguous segment and range-scans `b`. With only `b > 5`, matching entries are
     scattered across every value of `a`, so the engine must scan the whole index or table. Some
-    engines can do a "skip scan" when `a` has few distinct values, but you should not count on it.
+    engines (PostgreSQL 18+, MySQL in limited cases) can do a "skip scan" when `a` has few distinct
+    values, but you should not count on it.
 
 ??? question "In PostgreSQL Repeatable Read, two transactions read balance 100 and both try to set it to 110. What happens? And in MySQL InnoDB Repeatable Read?"
     PostgreSQL: the second updater blocks on the first's row lock. When the first commits, the
@@ -599,7 +620,7 @@ Related: [Ticket Booking](../case-studies/ticket-booking.md),
 ## Further reading
 
 - [PostgreSQL docs: Transaction Isolation](https://www.postgresql.org/docs/current/transaction-iso.html)
-- [MySQL docs: InnoDB transaction isolation levels](https://dev.mysql.com/doc/refman/8.0/en/innodb-transaction-isolation-levels.html)
+- [MySQL docs: InnoDB transaction isolation levels](https://dev.mysql.com/doc/refman/9.7/en/innodb-transaction-isolation-levels.html)
 - [A Critique of ANSI SQL Isolation Levels — Berenson et al., 1995](https://www.microsoft.com/en-us/research/publication/a-critique-of-ansi-sql-isolation-levels/)
 - [Serializable Snapshot Isolation in PostgreSQL — Ports and Grittner, VLDB 2012](https://arxiv.org/abs/1208.4179)
 - [RocksDB wiki: Compaction](https://github.com/facebook/rocksdb/wiki/Compaction)

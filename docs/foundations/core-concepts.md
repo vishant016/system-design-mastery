@@ -177,7 +177,7 @@ to building the wrong safeguards.
   over a period. It includes correctness: a service that returns wrong balances with 100% uptime
   is available but not reliable. Measured as mean time between failures (MTBF), failure rate,
   rate of incorrect results, or change failure rate. The AWS
-  [Reliability Pillar](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/welcome.html)
+  [Reliability Pillar](https://docs.aws.amazon.com/wellarchitected/latest/framework/reliability.html)
   frames it as performing the intended function correctly and consistently when expected.
 - **Scalability** is the ability to handle more load by adding resources, at a cost that grows
   roughly in proportion. It is a *slope*, not a point: you measure it as throughput (at an
@@ -266,7 +266,7 @@ Aggregate histograms instead.
 | | Vertical | Horizontal |
 |---|---|---|
 | Code changes | None | Work must be divisible: stateless instances, partitioned data |
-| Ceiling | The largest instance you can buy (hundreds of vCPUs, several TB of RAM) | Very high, limited by coordination and shared dependencies |
+| Ceiling | The largest instance you can buy (commonly ~200 vCPUs and a few TB of RAM; AWS's [largest in 2024](https://aws.amazon.com/about-aws/whats-new/2024/12/amazon-ec2-high-memory-u7inh-instance) had 1,920 vCPUs and 32 TiB) | Very high, limited by coordination and shared dependencies |
 | Cost curve | Rises steeply near the top end | Roughly linear, plus coordination overhead |
 | Failure domain | One big machine: a single failure takes everything | Losing one of N nodes loses 1/N of capacity |
 | Time to apply | Minutes to hours (resize, restart, failover) | Seconds to minutes once automated |
@@ -286,7 +286,8 @@ Scale stateful tiers up for as long as the economics and the failure domain allo
 splitting state is the most expensive change in this field. Stack Overflow's published
 [2016 architecture](https://nickcraver.com/blog/2016/02/17/stack-overflow-the-architecture-2016-edition/)
 is a well-known example of a very large site served by a deliberately small, vertically scaled
-fleet. Figma ran on a single Postgres instance on the largest hardware available before
+fleet. (It ran on its own hardware until 2025, then
+[moved to the cloud](https://stackoverflow.blog/2025/12/24/the-great-unracking-saying-goodbye-to-the-servers-at-our-physical-datacenter/).) Figma ran on a single Postgres instance on the largest hardware available before
 partitioning ([Figma engineering](https://www.figma.com/blog/how-figmas-databases-team-lived-to-tell-the-scale/)).
 
 ### Stateless vs stateful services

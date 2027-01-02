@@ -78,8 +78,10 @@ operation. This page is about getting the failover path right.
     without coordination.
 
     **Examples:** multi-region active-active setups with bidirectional MySQL replication,
-    Postgres BDR-style extensions, CouchDB, DynamoDB global tables (last-writer-wins
-    across regions), and offline-first clients (each device is a leader). Collaborative editors
+    Postgres BDR-style extensions, CouchDB, DynamoDB global tables in their default mode
+    (last-writer-wins across regions; a newer
+    [strong-consistency mode](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/V2globaltables_HowItWorks.html)
+    replicates synchronously across exactly three regions instead), and offline-first clients (each device is a leader). Collaborative editors
     are the extreme case.
 
 === "Leaderless"
@@ -148,7 +150,7 @@ Real systems offer the knobs:
   before committing to clients, so no client sees a transaction that no replica has. If no
   replica acks within a timeout (10 s by default), it silently **falls back to async**, so
   monitor for that
-  ([docs](https://dev.mysql.com/doc/refman/8.0/en/replication-semisync.html)).
+  ([docs](https://dev.mysql.com/doc/refman/9.7/en/replication-semisync.html)).
 - **Quorum storage:** Amazon Aurora writes 6 copies across 3 availability zones and acknowledges
   at 4 of 6. It reads at 3 of 6 when it needs to, so it survives losing a whole AZ plus one more
   node for reads ([Aurora](../papers/aurora.md)).
@@ -159,7 +161,7 @@ Real systems offer the knobs:
 
 | Format | What ships | Pros | Cons | Examples |
 |---|---|---|---|---|
-| Statement-based | SQL text (`UPDATE ... WHERE ...`) | Compact | Nondeterminism (`NOW()`, `RAND()`, `LIMIT` without `ORDER BY`, triggers) makes replicas diverge | Old MySQL default (`binlog_format=STATEMENT`) |
+| Statement-based | SQL text (`UPDATE ... WHERE ...`) | Compact | Nondeterminism (`NOW()`, `RAND()`, `LIMIT` without `ORDER BY`, triggers) makes replicas diverge | Old MySQL default (`binlog_format=STATEMENT`; the setting is now deprecated) |
 | Physical (WAL shipping) | Byte-level page changes | Exact copy, low CPU on replicas | Tied to engine version and on-disk format (no cross-major-version replication), verbose, all-or-nothing | PostgreSQL streaming replication, Aurora's storage log |
 | Logical / row-based | Before/after images of changed rows | Version-independent, filterable, readable by other systems | Larger for bulk updates | MySQL `ROW` binlog (default since 5.7.7), Postgres logical replication |
 | Change data capture (CDC) | Logical changes exported as events | Feeds caches, search, warehouses, other services | One more pipeline to run; ordering and schema evolution to manage | Debezium, DynamoDB Streams, MongoDB change streams |
@@ -200,8 +202,9 @@ Fixes:
   session).
 - **Causal tokens.** Return the commit position (LSN, GTID, timestamp) on write. On read, send
   the token, and have the follower either wait until it has applied that position or forward the
-  read to the leader. MySQL's `WAIT_FOR_EXECUTED_GTID_SET` and MongoDB's causally consistent
-  sessions implement this.
+  read to the leader. MySQL's `WAIT_FOR_EXECUTED_GTID_SET`, MongoDB's causally consistent
+  sessions and, from version 19, PostgreSQL's
+  [`WAIT FOR LSN`](https://www.postgresql.org/docs/current/sql-wait.html) implement this.
 
 **2. Monotonic reads.** A user refreshes twice. The first read hits a fresh replica and shows a
 new comment; the second hits a staler replica and the comment disappears. Time appears to go
@@ -223,8 +226,9 @@ Leader failover has four steps, and each one can go wrong:
    more false failovers during GC pauses or load spikes. A long timeout (30 s+) means longer
    outages.
 2. **Choose a new leader**, ideally the most up-to-date replica, to minimize loss. Use consensus
-   (etcd, ZooKeeper, Raft inside the database) or an orchestrator such as Orchestrator for MySQL
-   or Patroni for Postgres.
+   (etcd, ZooKeeper, Raft inside the database) or a failover manager such as Patroni for
+   Postgres, or VTOrc (in Vitess) or Orchestrator for MySQL. The original Orchestrator repository was
+   archived in 2025; [Percona maintains a fork](https://github.com/percona/orchestrator).
 3. **Reconfigure.** Clients, proxies and other replicas must point at the new leader: update
    DNS or service discovery, re-point the proxy, re-point replicas.
 4. **Fence the old leader.** If it was only partitioned, it may still believe it is the leader.
@@ -428,7 +432,7 @@ both, and remove replicas from read rotation when lag exceeds what the product t
 
 ## Numbers to remember
 
-- Same-AZ replica RTT ~0.1–0.5 ms; cross-AZ ~1–2 ms; cross-continent 70–150 ms. That is the
+- Same-AZ replica RTT ~0.1–0.5 ms; cross-AZ ~0.5–2 ms; cross-continent 70–150 ms. That is the
   floor for synchronous commit to that replica.
 - Async replica lag: typically milliseconds to a second in steady state; tens of seconds to
   minutes during spikes or big transactions.
@@ -562,7 +566,7 @@ Related: [Key-Value Store](../case-studies/key-value-store.md),
 - [Dynamo: Amazon's Highly Available Key-value Store (SOSP 2007)](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf)
 - [Chain Replication for Supporting High Throughput and Availability (OSDI '04)](https://www.usenix.org/conference/osdi-04/chain-replication-supporting-high-throughput-and-availability)
 - [PostgreSQL docs: Synchronous Replication](https://www.postgresql.org/docs/current/warm-standby.html#SYNCHRONOUS-REPLICATION)
-- [MySQL docs: Semisynchronous Replication](https://dev.mysql.com/doc/refman/8.0/en/replication-semisync.html)
+- [MySQL docs: Semisynchronous Replication](https://dev.mysql.com/doc/refman/9.7/en/replication-semisync.html)
 - [GitHub: October 21 post-incident analysis](https://blog.github.com/news-insights/company-news/oct21-post-incident-analysis/)
 - [Jepsen: consistency models](https://jepsen.io/consistency)
 - [Designing Data-Intensive Applications (book site)](https://dataintensive.net/)

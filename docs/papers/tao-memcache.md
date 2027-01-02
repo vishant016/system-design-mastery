@@ -267,7 +267,11 @@ leader-tier member).
   constraint.
 - **Rare stale reads remain.** Both papers document races (for example, an eviction in a replica
   region racing with replication) that can leave stale data until the next update. The designs
-  minimize them; they do not eliminate them. The memcache team's own lessons add that stateful
+  minimize them; they do not eliminate them. Meta later built **Polaris**, a service that acts as a cache
+  client and checks replicas against invalidation events, and reported raising TAO's measured consistency
+  from 99.9999% to 99.99999999%
+  ([Meta, 2022](https://engineering.fb.com/2022/06/08/core-infra/cache-made-consistent/)). You cannot fix
+  staleness you do not measure. The memcache team's own lessons add that stateful
   components are much harder to operate than stateless ones.
 
 ## Lessons you can reuse

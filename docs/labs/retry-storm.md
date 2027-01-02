@@ -88,10 +88,10 @@ shows the circuit breaker's state. Press *Replay timeline* to watch it unfold.
    which no dashboard shows until the trigger arrives.
 3. **Find the tipping point.** Back at 80%, set *Trigger duration* to 2 s: everything recovers. At 3 s you
    are on the edge: press *Reseed* a few times and most seeds tip immediate retries into the stuck state,
-   while some recover. At 4 s they always tip over. A one-second difference in a transient decides between a
+   while some recover. At 4 s almost every seed tips over. A one-second difference in a transient decides between a
    blip and an outage that lasts until someone intervenes (shedding load, restarting, or blocking clients).
 4. **Backoff moves the tipping point, but does not remove it.** Click *Preset: tipping point* (40% load, a
-   3 s, 80% capacity drop). Immediate retries collapse, while backoff with jitter usually recovers because
+   3 s, 80% capacity drop). At the default seed immediate retries collapse while backoff with jitter recovers, because
    its retries arrive spread out after the queue has started draining. Reseed a few times. Now return to the
    storm preset: backoff is stuck just like immediate retries, because once every attempt fails, each request
    still sends \( k + 1 \) attempts. Backoff controls *when* retries arrive, not *how many*.
